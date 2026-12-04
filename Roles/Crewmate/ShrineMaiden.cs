@@ -165,8 +165,9 @@ public sealed class ShrineMaiden : RoleBase, ISelfVoter
         var t2 = role2.GetCustomRoleTypes();
         var madmate = Options.MadTellOpt().GetCustomRoleTypes();
         //マッドならimpにする
-        if (t1 == CustomRoleTypes.Madmate) t1 = madmate is CustomRoleTypes.Madmate ? CustomRoleTypes.Impostor : madmate;
-        if (t2 == CustomRoleTypes.Madmate) t2 = madmate is CustomRoleTypes.Madmate ? CustomRoleTypes.Impostor : madmate;
+        // わかば村: 占い結果の設定はマッドスニッチだけに効く(ほかのマッドはインポスター陣営として出る)
+        if (t1 == CustomRoleTypes.Madmate) t1 = madmate is CustomRoleTypes.Madmate || role1 is not CustomRoles.MadSnitch ? CustomRoleTypes.Impostor : madmate;
+        if (t2 == CustomRoleTypes.Madmate) t2 = madmate is CustomRoleTypes.Madmate || role2 is not CustomRoles.MadSnitch ? CustomRoleTypes.Impostor : madmate;
 
         if (t1 == t2)
         {

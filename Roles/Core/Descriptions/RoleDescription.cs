@@ -69,7 +69,8 @@ public abstract class RoleDescription
             else if (RoleInfo.RoleName is CustomRoles.Braid) UtilsShowOption.ShowChildrenSettings(Options.CustomRoleSpawnChances[CustomRoles.Driver], ref sb);
             else if (RoleInfo.RoleName is CustomRoles.Altair) UtilsShowOption.ShowChildrenSettings(Options.CustomRoleSpawnChances[CustomRoles.Vega], ref sb);
             else if (RoleInfo.RoleName is CustomRoles.Nue) UtilsShowOption.ShowChildrenSettings(Options.CustomRoleSpawnChances[CustomRoles.Nue], ref sb);
-            if (RoleInfo.CustomRoleType == CustomRoleTypes.Madmate)
+            // わかば村: マッドの設定はマッドスニッチだけに効くので、マッドスニッチにだけ表示する
+            if (RoleInfo.RoleName is CustomRoles.MadSnitch)
             {
                 string rule = "┣ ";
                 string ruleFooter = "┗ ";

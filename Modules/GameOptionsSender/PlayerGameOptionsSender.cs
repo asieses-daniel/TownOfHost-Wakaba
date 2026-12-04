@@ -189,7 +189,8 @@ namespace TownOfHost.Modules
                         AURoleOptions.ShapeshifterCooldown = DefaultShapeshiftCooldown.GetFloat();
                         AURoleOptions.ShapeshifterDuration = DefaultShapeshiftDuration.GetFloat();
                         break;
-                    case CustomRoleTypes.Madmate:
+                    // わかば村: マッドの設定はマッドスニッチだけに効く
+                    case CustomRoleTypes.Madmate when role is CustomRoles.MadSnitch:
                         AURoleOptions.EngineerCooldown = MadmateVentCooldown.GetFloat();
                         AURoleOptions.EngineerInVentMaxTime = MadmateVentMaxTime.GetFloat();
                         HasLithing |= MadmateHasLighting.GetBool();
@@ -339,7 +340,7 @@ namespace TownOfHost.Modules
                             case CustomRoles.LastNeutral: HaveWatching |= LastImpostor.GiveWatching.GetBool(); break;
                         }
                     }
-                    if (role.IsMadmate() && MadmateCanSeeOtherVotes.GetBool()) HaveWatching = true;
+                    if (role is CustomRoles.MadSnitch && MadmateCanSeeOtherVotes.GetBool()) HaveWatching = true;
                 }
 
                 if (HaveWatching) opt.SetBool(BoolOptionNames.AnonymousVotes, false);

@@ -740,7 +740,8 @@ public static class MeetingHudPatch
                                 }
                             }
 
-                            if (isMadmate && !IsAddRoleAddon && deathReason == CustomDeathReason.Vote && Options.MadmateRevengePlayer.GetBool())
+                            // わかば村: 道連れはマッドスニッチだけ(マッドの設定はマッドスニッチだけに効く)
+                            if (role is CustomRoles.MadSnitch && !IsAddRoleAddon && deathReason == CustomDeathReason.Vote && Options.MadmateRevengePlayer.GetBool())
                             {
                                 if ((candidate.Is(CustomRoleTypes.Impostor) && Options.MadmateRevengeCanImpostor.GetBool()) ||
                                 (candidate.Is(CustomRoleTypes.Neutral) && Options.MadmateRevengeNeutral.GetBool()) ||

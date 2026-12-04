@@ -255,8 +255,9 @@ public sealed class SchrodingerCat : RoleBase, IAdditionalWinner, IDeathReasonSe
     // マッド属性化までの間マッド状態時に特別扱いするための応急処置的個別実装
     // マッドが属性化したらマッド状態のシュレ猫にマッド属性を付与することで削除
     // 上にあるApplyMadCatOptions，MeetingHudPatchにある道連れ処理，ShipStatusPatchにあるサボ直しキャンセル処理も同様 - Hyz-sui
-    public bool? CheckSeeDeathReason(PlayerControl seen) => AmMadmate && Options.MadmateCanSeeDeathReason.GetBool();
-    public bool? CheckKillFlash(MurderInfo info) => AmMadmate && Options.MadmateCanSeeKillFlash.GetBool();
+    // わかば村: マッドの設定はマッドスニッチだけに効く
+    public bool? CheckSeeDeathReason(PlayerControl seen) => false;
+    public bool? CheckKillFlash(MurderInfo info) => false;
 
     public static Color GetCatColor(TeamType catType)
     {

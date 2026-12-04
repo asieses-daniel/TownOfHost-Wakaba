@@ -31,8 +31,9 @@ public sealed class Madmate : RoleBase, IKillFlashSeeable, IDeathReasonSeeable
         player
     )
     {
-        canSeeKillFlash = Options.MadmateCanSeeKillFlash.GetBool();
-        canSeeDeathReason = Options.MadmateCanSeeDeathReason.GetBool();
+        // わかば村: マッドの設定はマッドスニッチだけに効く
+        canSeeKillFlash = false;
+        canSeeDeathReason = false;
     }
     private static OptionItem OptionCanVent;
     private static bool canSeeKillFlash;
@@ -44,5 +45,4 @@ public sealed class Madmate : RoleBase, IKillFlashSeeable, IDeathReasonSeeable
     }
     public bool? CheckKillFlash(MurderInfo info) => canSeeKillFlash;
     public bool? CheckSeeDeathReason(PlayerControl seen) => canSeeDeathReason;
-    public override CustomRoles TellResults(PlayerControl player) => Options.MadTellOpt();
 }

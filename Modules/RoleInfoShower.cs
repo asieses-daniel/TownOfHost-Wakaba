@@ -591,7 +591,7 @@ class MainMenuManagerUpdatePatch
                 TabGroup.ImpostorRoles => buttongameobjectdata.Key.IsImpostor(),
                 TabGroup.MadmateRoles => buttongameobjectdata.Key.IsMadmate(),
                 TabGroup.NeutralRoles => buttongameobjectdata.Key.IsNeutral(),
-                TabGroup.CrewmateRoles => buttongameobjectdata.Key.IsCrewmate() || buttongameobjectdata.Key is CustomRoles.MadSnitch,
+                TabGroup.CrewmateRoles => buttongameobjectdata.Key.IsCrewmate() || buttongameobjectdata.Key is CustomRoles.MadSnitch or CustomRoles.MadBreaker,
                 TabGroup.GhostRoles => buttongameobjectdata.Key.IsGhostRole(),
                 TabGroup.Addons => buttongameobjectdata.Key.IsAddOn(),
                 TabGroup.Combinations => buttongameobjectdata.Key.IsCombinationRole(),

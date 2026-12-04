@@ -327,10 +327,6 @@ namespace TownOfHost
             {
                 role = target.GetCustomRole();
             }
-            if (role is CustomRoles.SKMadmate)
-            {
-                role = Options.MadTellOpt() is CustomRoles.NotAssigned ? role : Options.MadTellOpt();
-            }
             return role;
         }
         public static void ResetKillCooldown(this PlayerControl player)
@@ -498,7 +494,7 @@ namespace TownOfHost
 
             // IDeathReasonSeeable未対応役職はこちら
             return check ||
-            (seer.Is(CustomRoleTypes.Madmate) && Options.MadmateCanSeeDeathReason.GetBool())
+            (seer.Is(CustomRoles.MadSnitch) && Options.MadmateCanSeeDeathReason.GetBool())
             || (seer.Is(CustomRoles.Autopsy) && (!Utils.IsActive(SystemTypes.Comms) || Autopsy.CanUseActiveComms.GetBool()));
         }
         public static string GetRoleDesc(this PlayerControl player, bool InfoLong = false)

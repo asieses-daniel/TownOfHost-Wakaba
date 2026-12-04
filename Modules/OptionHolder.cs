@@ -701,7 +701,7 @@ namespace TownOfHost
 
             SetupRoleOptions(102800, TabGroup.MainSettings, CustomRoles.NotAssigned, new(1, 1, 1));
             RoleAddAddons.Create(102810, TabGroup.MainSettings, CustomRoles.NotAssigned);
-            // Madmate Common Options (わかば村: マッドスニッチの設定として表示する)
+            // Madmate Options (わかば村: マッドスニッチだけの設定。MadMateOption以下はマッドスニッチにだけ効く)
             var madSnitchOption = CustomRoleSpawnChances[CustomRoles.MadSnitch];
             CanMakeMadmateCount = IntegerOptionItem.Create(102000, "CanMakeMadmateCount", new(0, 15, 1), 0, TabGroup.CrewmateRoles, false)
                 .SetParent(madSnitchOption)
@@ -1251,7 +1251,7 @@ namespace TownOfHost
             }
             assignCountRule ??= new(1, 15, 1);
             // わかば村: 元ネタ表示がない役職は TOH-K 由来なので、そう分かるようにする(わかば村で作った役職と仕様を変えた役職は除く)
-            if (fromtext.RemoveHtmlTags().Trim() == "" && !role.IsVanilla() && role is not (CustomRoles.HazyDetective or CustomRoles.HardWorker or CustomRoles.OddityHunter or CustomRoles.Berserker or CustomRoles.PureLover or CustomRoles.EvilHacker))
+            if (fromtext.RemoveHtmlTags().Trim() == "" && !role.IsVanilla() && role is not (CustomRoles.HazyDetective or CustomRoles.HardWorker or CustomRoles.OddityHunter or CustomRoles.MadBreaker or CustomRoles.Berserker or CustomRoles.PureLover or CustomRoles.EvilHacker))
                 fromtext = UtilsOption.GetFrom(From.TownOfHost_K, role);
             var from = "<line-height=25%><size=25%>\n</size><size=60%><pos=10%></color> <b>" + fromtext + "</b></size>";
 

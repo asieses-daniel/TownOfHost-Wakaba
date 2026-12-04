@@ -956,6 +956,7 @@ public enum CustomRoles
     HazyDetective,
     HardWorker,
     OddityHunter,
+    MadBreaker,
     // Sub-roll after 500
     NotAssigned = 500,
     LastImpostor,

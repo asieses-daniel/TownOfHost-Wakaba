@@ -152,7 +152,7 @@ namespace TownOfHost
             return check || seer.GetCustomRole() switch
             {
                 // IKillFlashSeeable未適用役職はここに書く
-                _ => (seer.Is(CustomRoleTypes.Madmate) && Options.MadmateCanSeeKillFlash.GetBool())
+                _ => (seer.Is(CustomRoles.MadSnitch) && Options.MadmateCanSeeKillFlash.GetBool())
                 || (seer.Is(CustomRoles.Seeing) && (!IsActive(SystemTypes.Comms) || Seeing.OptionCanSeeActiveComms.GetBool()))
             };
         }
