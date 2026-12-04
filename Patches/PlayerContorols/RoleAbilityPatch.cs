@@ -486,7 +486,8 @@ namespace TownOfHost
 
                 //マッドでベント移動できない設定なら矢印を消す
                 if ((!roleClass?.CanVentMoving(__instance, id) ?? false) ||
-                    (user.Is(CustomRoles.MadSnitch) && !Options.MadmateCanMovedByVent.GetBool()))
+                    (user.Is(CustomRoles.MadSnitch) && !Options.MadmateCanMovedByVent.GetBool()) ||
+                    (user.Is(CustomRoles.MadBreaker) && !TownOfHost.Roles.Madmate.MadBreaker.OptionCanMovedByVent.GetBool()))
                 {
                     if (!MadBool && user.PlayerId == PlayerControl.LocalPlayer.PlayerId)
                         MadBool = true;

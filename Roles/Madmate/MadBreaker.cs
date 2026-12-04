@@ -38,9 +38,8 @@ public sealed class MadBreaker : RoleBase, IKillFlashSeeable, IDeathReasonSeeabl
         player,
         () => HasTask.ForRecompute)
     {
-        // わかば村: マッドの設定はマッドスニッチだけに効く
-        canSeeKillFlash = false;
-        canSeeDeathReason = false;
+        canSeeKillFlash = OptionCanSeeKillFlash.GetBool();
+        canSeeDeathReason = OptionCanSeeDeathReason.GetBool();
 
         canAlsoBeExposedToImpostor = OptionCanAlsoBeExposedToImpostor.GetBool();
         TaskTrigger = OptionTaskTrigger.GetInt();
@@ -66,7 +65,43 @@ public sealed class MadBreaker : RoleBase, IKillFlashSeeable, IDeathReasonSeeabl
     {
         MadSnitchCanAlsoBeExposedToImpostor,
         MadSnitchExposedTaskTrigger,
+        MadmateCanFixLightsOut,
+        MadmateCanFixComms,
+        MadmateHasLighting,
+        MadmateHasMoon,
+        MadmateCanSeeKillFlash,
+        MadmateCanSeeOtherVotes,
+        MadmateCanSeeDeathReason,
+        MadmateCanSeeImpostor,
+        MadmateTellOption,
+        MadmateVentCooldown,
+        MadmateVentMaxTime,
+        MadmateCanMovedByVent,
     }
+
+    // マッドブレーカーだけの設定(マッドスニッチの設定とは別。道連れの設定はない)
+    public static OptionItem OptionCanFixLightsOut;
+    public static OptionItem OptionCanFixComms;
+    public static OptionItem OptionHasLighting;
+    public static OptionItem OptionHasMoon;
+    public static OptionItem OptionCanSeeKillFlash;
+    public static OptionItem OptionCanSeeOtherVotes;
+    public static OptionItem OptionCanSeeDeathReason;
+    public static OptionItem OptionCanSeeImpostor;
+    public static OptionItem OptionTell;
+    public static OptionItem OptionVentCooldown;
+    public static OptionItem OptionVentMaxTime;
+    public static OptionItem OptionCanMovedByVent;
+    static readonly string[] TellChoices = { "NoProcessing", "Crewmate", "Madmate", "Impostor" };
+    /// <summary>占われたときの結果(NotAssignedならそのまま)</summary>
+    public static CustomRoles TellOpt()
+        => TellChoices[OptionTell.GetValue()] switch
+        {
+            "Crewmate" => CustomRoles.Crewmate,
+            "Madmate" => CustomRoles.Madmate,
+            "Impostor" => CustomRoles.Impostor,
+            _ => CustomRoles.NotAssigned,
+        };
 
     private static bool canSeeKillFlash;
     private static bool canSeeDeathReason;
@@ -86,6 +121,21 @@ public sealed class MadBreaker : RoleBase, IKillFlashSeeable, IDeathReasonSeeabl
         OptionTaskTrigger = IntegerOptionItem.Create(RoleInfo, 12, GeneralOption.TaskTrigger, new(0, 99, 1), 1, false).SetValueFormat(OptionFormat.Pieces);
         Tasks = OverrideTasksData.Create(RoleInfo, 20);
         RoleAddAddons.Create(RoleInfo, 25);
+
+        OptionCanFixLightsOut = BooleanOptionItem.Create(RoleInfo, 80, OptionName.MadmateCanFixLightsOut, false, false).SetColorcode("#ffcc66");
+        OptionCanFixComms = BooleanOptionItem.Create(RoleInfo, 81, OptionName.MadmateCanFixComms, false, false).SetColorcode("#999999");
+        OptionHasLighting = BooleanOptionItem.Create(RoleInfo, 82, OptionName.MadmateHasLighting, false, false).SetColorcode("#ec6800");
+        OptionHasMoon = BooleanOptionItem.Create(RoleInfo, 83, OptionName.MadmateHasMoon, false, false).SetColorcode("#ffff33");
+        OptionCanSeeKillFlash = BooleanOptionItem.Create(RoleInfo, 84, OptionName.MadmateCanSeeKillFlash, false, false).SetColorcode("#61b26c");
+        OptionCanSeeOtherVotes = BooleanOptionItem.Create(RoleInfo, 85, OptionName.MadmateCanSeeOtherVotes, false, false).SetColorcode("#800080");
+        OptionCanSeeDeathReason = BooleanOptionItem.Create(RoleInfo, 86, OptionName.MadmateCanSeeDeathReason, false, false).SetColorcode("#80ffdd");
+        OptionCanSeeImpostor = BooleanOptionItem.Create(RoleInfo, 87, OptionName.MadmateCanSeeImpostor, false, false).SetColor(UtilsRoleText.GetRoleColor(CustomRoles.Snitch));
+        OptionTell = StringOptionItem.Create(RoleInfo, 88, OptionName.MadmateTellOption, TellChoices, 0, false).SetColor(UtilsRoleText.GetRoleColor(CustomRoles.FortuneTeller));
+        OptionVentCooldown = FloatOptionItem.Create(RoleInfo, 89, OptionName.MadmateVentCooldown, new(0f, 180f, 0.5f), 0f, false, OptionCanVent)
+            .SetColorcode("#8cffff").SetValueFormat(OptionFormat.Seconds);
+        OptionVentMaxTime = FloatOptionItem.Create(RoleInfo, 90, OptionName.MadmateVentMaxTime, new(0f, 180f, 0.5f), 0f, false, OptionCanVent)
+            .SetZeroNotation(OptionZeroNotation.Infinity).SetColorcode("#8cffff").SetValueFormat(OptionFormat.Seconds);
+        OptionCanMovedByVent = BooleanOptionItem.Create(RoleInfo, 91, OptionName.MadmateCanMovedByVent, true, false, OptionCanVent).SetColorcode("#8cffff");
     }
 
     #region マッドスニッチと同じ部分
@@ -136,6 +186,7 @@ public sealed class MadBreaker : RoleBase, IKillFlashSeeable, IDeathReasonSeeabl
 
     public bool? CheckKillFlash(MurderInfo info) => canSeeKillFlash;
     public bool? CheckSeeDeathReason(PlayerControl seen) => canSeeDeathReason;
+    public override CustomRoles TellResults(PlayerControl player) => TellOpt();
     #endregion
 
     #region 会議の強制終了

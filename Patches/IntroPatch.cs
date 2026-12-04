@@ -476,7 +476,7 @@ namespace TownOfHost
                         PlayerCatch.AllPlayerControls.DoIf(pl => pl != pc, pl => NameColorManager.Add(pc.PlayerId, pl.PlayerId, Main.PlayerColors[pl.PlayerId].ColorCode()));
                     }
                     //マッドメイトの最初からの内通
-                    if (role is CustomRoles.MadSnitch && Options.MadCanSeeImpostor.GetBool())
+                    if ((role is CustomRoles.MadSnitch && Options.MadCanSeeImpostor.GetBool()) || (role is CustomRoles.MadBreaker && TownOfHost.Roles.Madmate.MadBreaker.OptionCanSeeImpostor.GetBool()))
                     {
                         if (PlayerCatch.AllPlayerFirstTypes.Where(x => x.Value is CustomRoleTypes.Impostor).Any())
                             foreach (var imp in PlayerCatch.AllPlayerFirstTypes.Where(x => x.Value is CustomRoleTypes.Impostor))

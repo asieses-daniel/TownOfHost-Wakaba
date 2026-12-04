@@ -198,6 +198,15 @@ namespace TownOfHost.Modules
                         if (MadmateCanSeeOtherVotes.GetBool())
                             opt.SetBool(BoolOptionNames.AnonymousVotes, false);
                         break;
+                    // わかば村: マッドブレーカーはマッドブレーカーの設定を使う
+                    case CustomRoleTypes.Madmate when role is CustomRoles.MadBreaker:
+                        AURoleOptions.EngineerCooldown = TownOfHost.Roles.Madmate.MadBreaker.OptionVentCooldown.GetFloat();
+                        AURoleOptions.EngineerInVentMaxTime = TownOfHost.Roles.Madmate.MadBreaker.OptionVentMaxTime.GetFloat();
+                        HasLithing |= TownOfHost.Roles.Madmate.MadBreaker.OptionHasLighting.GetBool();
+                        HasMoon |= TownOfHost.Roles.Madmate.MadBreaker.OptionHasMoon.GetBool();
+                        if (TownOfHost.Roles.Madmate.MadBreaker.OptionCanSeeOtherVotes.GetBool())
+                            opt.SetBool(BoolOptionNames.AnonymousVotes, false);
+                        break;
                 }
                 if (role is CustomRoles.Egoist)
                 {
@@ -340,7 +349,7 @@ namespace TownOfHost.Modules
                             case CustomRoles.LastNeutral: HaveWatching |= LastImpostor.GiveWatching.GetBool(); break;
                         }
                     }
-                    if (role is CustomRoles.MadSnitch && MadmateCanSeeOtherVotes.GetBool()) HaveWatching = true;
+                    if ((role is CustomRoles.MadSnitch && MadmateCanSeeOtherVotes.GetBool()) || (role is CustomRoles.MadBreaker && TownOfHost.Roles.Madmate.MadBreaker.OptionCanSeeOtherVotes.GetBool())) HaveWatching = true;
                 }
 
                 if (HaveWatching) opt.SetBool(BoolOptionNames.AnonymousVotes, false);
