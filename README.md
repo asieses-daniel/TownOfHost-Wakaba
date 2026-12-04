@@ -1,191 +1,124 @@
-# Town Of Host-K
+# Town Of Host-Wakaba
 
-[English version here](https://github.com/KYMario/TownOfHost-K/blob/main/README-EN.md)<br>
+**わかば村**で利用・改変するために開発している、Among Us のホスト Mod です。<br>
+[Town Of Host-K](https://github.com/KYMario/TownOfHost-K) をフォークしたものです。Town Of Host-K は [Town Of Host](https://github.com/tukasa0001/TownOfHost) のフォークです。
 
-[![Discord](./Images/TownOfHostK_readme.png)](https://discord.gg/5DPqH8seFq)
+> [!IMPORTANT]
+> この Mod は Town Of Host / Town Of Host-K の**非公式なプライベートフォーク**です。<br>
+> Town Of Host-K 本体ではありません。この Mod についての質問や不具合報告を Town Of Host・Town Of Host-K・その他の Mod の開発者へ送らないでください。
 
-<p align="center"><a href="https://github.com/KYMario/TownOfHost-K/releases/"><img src="https://badgen.net/github/release/KYMario/TownOfHost-K"></a></p>
+## Among Us / Innersloth について
+
+この Mod は非公式のものです。開発元の Innersloth はこの Mod の開発に一切関わっていません。<br>
+この Mod の問題について Among Us の公式サポートへ問い合わせないでください。
+
+This mod is not affiliated with Among Us or Innersloth LLC, and the content contained therein is not endorsed or otherwise sponsored by Innersloth LLC. Portions of the materials contained herein are property of Innersloth LLC. © Innersloth LLC.
+
+この Mod は Innersloth の [Among Us Mod Policy](https://www.innersloth.com/among-us-mod-policy/) に従って開発・利用します。
+
+## 配布について
+
+- ソースコードはこのリポジトリで公開しています。
+- **ビルド済みファイル（DLL）は配布していません。** GitHub の Release も作成しません。
+- 使いたい方は、ご自身でビルドしてご利用ください（[ビルド方法](#ビルド方法)）。
+
+### ビルドして利用する方へのお願い
+
+この Mod はフォーク元の[フォークガイドライン](./ForkGuideline.md)でいう「プライベートフォーク」です。ビルドして利用する場合も、次のことを守ってください。
+
+- ビルド済みファイルを、誰でもアクセスできる場所（Web サイト、SNS、公開 Discord サーバーなど）で公開・再配布しないでください。
+- ゲームを始める前に、参加者全員へ「Town Of Host-K の非公式フォークを使っている」と伝えてください。
+- この Mod を導入した状態で**公開ルームを建てないでください**。
+- Town Of Host-K や Town Of Host の公式版だと名乗って使わないでください。
+- Among Us やこの Mod で不正行為ができる機能を追加しないでください。
+
+## 不具合報告・要望
+
+不具合報告は、このリポジトリの [GitHub Issues](https://github.com/asieses-daniel/TownOfHost-Wakaba/issues) **のみ**で受け付けています。
+
+- 報告するときは、Among Us のバージョン、この Mod のバージョン（コミット）、再現手順を書いてください。ログ（`BepInEx/LogOutput.log`）があると助かります。
+- Issues 以外（DM・SNS など）での報告や問い合わせには対応しません。
+- この Mod の不具合を Town Of Host・Town Of Host-K・Innersloth へ報告しないでください。
+
+## 勧誘部屋について
+
+公開ルームからこの Mod の部屋へ人を誘うこと（いわゆる勧誘部屋）は禁止です。<br>
+Mod だと知らない一般のプレイヤーが参加してしまう可能性があるためです。
+
+**禁止される行為**
+- 非公開の Mod 部屋のコードを公開ルームで伝え、公開ルームの利用者を誘う
+  - 部屋主や参加者がサブアカウントなどで公開ルームを建て、そこから非公開ルームへ誘う
+  - 部屋主や参加者が公開ルームに入り、そこから非公開ルームへ誘う
+
+**禁止されない行為**
+- わかば村のコミュニティ内で非公開ルームのコードを共有し、身内で Mod 部屋を開く
+- 上の禁止行為に当たらない参加型・身内村の配信
+
+## ビルド方法
+
+### 必要なもの
+- [.NET SDK](https://dotnet.microsoft.com/download)（`net6.0` をビルドできるもの）
+- [BepInEx](https://github.com/BepInEx/BepInEx)（IL2CPP 版）を導入済みの Among Us（Steam 版など）
+  - ビルドには、BepInEx の `core` と `interop` の DLL を参照します。一度 Among Us を起動して `BepInEx/interop` を生成しておいてください。
+
+### 手順
+1. このリポジトリをクローンします。
+   ```powershell
+   git clone https://github.com/asieses-daniel/TownOfHost-Wakaba.git
+   ```
+2. 環境変数 `AmongUs` に、BepInEx を導入した Among Us のフォルダを設定してビルドします。
+   ```powershell
+   $env:AmongUs = "C:\Program Files (x86)\Steam\steamapps\common\Among Us"
+   dotnet build -c Release
+   ```
+3. ビルドが成功すると、`TownOfHost-Wakaba.dll` が `$(AmongUs)\BepInEx\plugins\` に自動でコピーされます。
+4. Among Us を起動します。
+
+> [!WARNING]
+> - クローン先のフォルダのパスに日本語などの全角文字が含まれていると、ビルドに失敗します（GitInfo パッケージが Git を実行できないため）。`C:\src\TownOfHost-Wakaba` のように半角英数字だけのパスでビルドしてください。
+> - Town Of Host-K（`TownOfHost-K.dll`）と同時に `plugins` フォルダへ入れないでください。
+
+> [!NOTE]
+> 対応する Among Us のバージョンは、フォーク元の Town Of Host-K に準じます（**19.0.0** 以降）。
 
 ## この Mod について
 
-この Mod は非公式のものであり、この Mod の開発に関して Among Us の開発元である"Innersloth"は一切関与していません。<br>
-この Mod の問題などに関して公式に問い合わせないでください。<br>
+ホスト Mod なので、部屋主が Mod を導入していれば、参加者は Mod の導入やカスタムサーバーの追加なしで遊べます。
 
-この Mod はTOHに役職や機能など追加したModです
-TOH-Kで起きたバグは本家や他MODには報告しないでまずはkに報告してください。<br>
+役職・モード・機能の詳細は、フォーク元の [Town Of Host-K Wiki](https://github.com/KYMario/TownOfHost-K/wiki) やゲーム内でご確認ください。<br>
+わかば村向けに変更した内容は、このリポジトリのコミット履歴をご確認ください。
 
-また、TOH-Kに関する質問、バグ報告は基本、[DiscordServer](https://discord.gg/5DPqH8seFq)でのみ受け付けております。<br>
+> [!NOTE]
+> - 読み上げ設定は、棒読みちゃんを起動しているときだけ ON にしてください（自動で OFF になります）。
+> - ポートは `TOHK_DATA\options.txt` で設定できます。
 
-機能面などを開発者にDMで聞くのは超大迷惑なので基本おやめください。<br>
+## ライセンス
 
-[本家TOHはこちら](https://github.com/tukasa0001/TownOfHost)<br>
+[GNU General Public License v3.0](./LICENSE) です。フォーク元のライセンスを引き継いでいます。
 
-## [Wiki](https://github.com/KYMario/TownOfHost-K/wiki)もあるよ!
+`Resources` 内の画像（ボタン・ラベル・タブなど）は Town Of Host-K の開発者・サポーターが作ったものです。利用条件は [TOH-K_ButtonGuideline.md](./TOH-K_ButtonGuideline.md) と [Town Of Host-K Wiki「ボタン等の画像について」](https://github.com/KYMario/TownOfHost-K/wiki/%E3%83%9C%E3%82%BF%E3%83%B3%E7%AD%89%E3%81%AE%E7%94%BB%E5%83%8F%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6)に従ってください。
 
-## リリース
-AmongUsバージョン : **19.0.0**~<br>
+## クレジット
 
-**最新版は[こちら](https://github.com/KYMario/TownOfHost-K/releases/latest)**<br>
-過去バージョンは[こちら](https://github.com/KYMario/TownOfHost-K/releases)<br>
+### フォーク元
+[Town Of Host-K](https://github.com/KYMario/TownOfHost-K)<br>
+　この Mod の直接のフォーク元です。<br>
+　開発者: KY/けーわい、タイガー、夜藍、ねむa、はろん　／　サポーター: りぃりぃ
 
-## 公開ルームについて
-> [!Note]
-> 現在のバージョンではAmongUs公式よりバニラサーバーで公開ルームを開くことができません。
-
-> [**Note**]
-> - 【理由】
-> - 以前からHostMod(Mode含む)部屋での仕様, 不具合がAmongUs公式に問い合わせが多数寄せられた事が主な原因と捉えています。
-> - また、ユーザーが**意図しないMod体験**が行われないよう注意喚起をしています。
-<br>
--これは永続的な変更では有りません。<br>
--非公開ルームへの影響は有りません。<br>
--カスタムサーバーの影響は有りません。<br>
-●公開ルームが開けない等のお問い合わせはご遠慮ください
-
-## 勧誘部屋を開く又は勧誘する,勧誘からの参加は厳禁です。
-**禁止行為**
-> [**Note**]
-> - ・非公開でMod部屋を建て,その部屋へのコードを公開ルームで伝え公開ルーム利用者がその部屋に参加する可能性がある行為。
-> - (例)
-> - 部屋主がサブ垢等で公開ルームを建てそこから非公開ルームへ勧誘する行為
-> - 参加者がサブ垢等で公開ルームを建てそこから非公開ルームへ勧誘する行為
-> - 部屋主,参加者が公開ルームへ参加し、そこから非公開ルームへ勧誘する行為
-
-=>　公開ルーム利用者が意図しないMod体験を行われないようにするためです。<br>
-**禁止されない行為**
-> [**Note**]
-> - Discordや村のオープンチャットで非公開ルームのコードを伝え身内間でMod部屋を開催
-> - Town Of Host-Kのマッチメイキングでの募集
-> - Youtubeなどの配信サイトで上記の禁止行為に該当しない参加型/身内村配信<br>
-
-=>　要するに**Modだと認知していない野良のプレイヤーが交わる可能性がある**とアウトです。<br>
-<br>
-勧誘部屋に遭遇した場合は勧誘先に無闇に参加せずまずは開発者にお知らせください。厳正に対処いたします。<br>
-
-## TOH-Kでの処罰、利用不可について
-v.5.1.61.1以降より[SuperNewRoles](https://github.com/SuperNewRoles/SuperNewRoles/)様等一部のModに搭載されていた<br>
-ブラックリストをTown Of Host-Kでも適応するようにいたしました。<br>
-
-> [!note]
-> - 【処罰に値する利用方法】
-> - ・上記に記載している勧誘部屋,勧誘行為に値する行動を行った場合
-> - ・開発者が不適切かつ処罰するに値する迷惑行為を行った場合
-
-上記に当てはまるプレイヤーはMod開発者の判断によりブラックリストに追加されます。<br>
-**ブラックリストを適応しているMod部屋に永久もしくは一時的に参加/主催することが出来ません。**<br>
-
-**★また、ブラックリスト追加により,ルーム作成にフレンドコードが必須となりました。ご了承ください。★**<br>
-
------------------------------------------------
-
-**【絶対に読むんだ】**<br>
-Town Of Host-Kの利用をもって"処罰に値する利用方法"内で記載されている<br>
-行動をしないと誓い,<br>
-処罰に値する利用を行った場合はいかなる場合でも処罰を受け入れるものとします。<br>
-
------------------------------------------------
-
-要するに<br>
-上の【処罰に値する利用方法】の行動をしたら<br>
-Modが使えなくなるよ!<br>
-このMod使うならMod使えなくなっても受け入れるし、<br>
-その処罰に値する利用方法をしないよ！！<br>
-ってことです。
-
-## TownOfHost-Kってなんだい?
-他のAmongUsのModとはまた一味違った、斬新で独特な機能や役職が多いModです。<br>
-
-HostModなので部屋主のみModを導入すれば、<br>
-参加者はModを導入する必要もカスタムサーバー追加等の面倒な手間なしで<br>
-導入者が部屋を建て、その部屋に入ることでTownOfHost-Kを遊ぶことができます！<br>
-
-詳しい仕様などは[Wiki](https://github.com/KYMario/TownOfHost-K/wiki)やゲーム内確認できます<br>
-
-## 役職について
-かなりの数があるので[Wiki](https://github.com/KYMario/TownOfHost-K/wiki)をご確認ください。
-
-## 機能,モードについて
-
-<details>
-
-<summary>モード</summary>
-
-- [スタンダード](https://github.com/KYMario/TownOfHost-K/wiki/スタンダード)
-- - [役職入りかくれんぼ](https://github.com/KYMario/TownOfHost-K/wiki/役職入りかくれんぼ)
-- - [サドンデスモード](https://github.com/KYMario/TownOfHost-K/wiki/サドンデスモード)
-- [かくれんぼ](https://github.com/KYMario/TownOfHost-K/wiki/かくれんぼ)
-- [タスクバトル](https://github.com/KYMario/TownOfHost-K/wiki/タスクバトル)
-
-</details>
-
-その他機能、変更点などは基本wikiをご覧ください。<br>
-
-> **Note**
-> - 棒読みちゃんを起動してる時のみ読み上げ設定をONにしてください (自動でOFFになります)
-> - [TOHK_DATA\options.txt](#オプションファイル)からポートを設定できます。
-
-#### 外部リンク
-　TownOfHost-K<br>
-　　[Twitter(X)](https://x.com/Tohkserver_k)<br>
-
-**TownOfHost-Kの開発者**<br>
-　暇な人 KY/けーわい<br>
-　　[Youtube](https://www.youtube.com/@MTGC_KY)<br>
-　　[Twitter(X)](https://x.com/ky_mario_ky)<br>
-
-　タイガー<br>
-　　[Youtube](https://www.youtube.com/@torataiga-)<br>
-　　[Twitter(X)](https://x.com/TVppJ90s9G2sPkq)<br>
-
-　夜藍<br>
-　　[Youtube](https://www.youtube.com/@Yoran_Furan)<br>
-　　[Twitter(X)](https://x.com/Yoran_FuranOshi)<br>
-
-　ねむa<br>
-　　[Twitter(X)](https://x.com/nemu_adatoomou)<br>
-
-　はろん<br>
-　　[Twitter(X)](https://x.com/HellWeen11)<br>
-
-**TownOfHost-Kのサポーター**<br>
-　りぃりぃ<br>
-　　[Twitter(X)](https://x.com/rixirixi0202)<br>
-
-※本家TownOfHost様の開発者はここでは省略させていただきます
-#### クレジット
 [Town Of Host](https://github.com/tukasa0001/TownOfHost)<br>
-　Fork元の本家です。<br>TownOfHost様にある機能はTownOfHost-Kでも大体実装されています<br>
+　Town Of Host-K のフォーク元（本家）です。
 
-[Town Of Host_Y](https://github.com/Yumenopai/TownOfHost_Y)<br>
-　会議時の役職表示、会議拡張、ワーカホリック,属性名、一部役職を参考/移植させて頂きました！<br>
+### Town Of Host-K のクレジット
+Town Of Host-K が参考・移植した Mod です（詳しくは [Credits.md](./Credits.md)）。
 
-[Town Of Host For E](https://github.com/AsumuAkaguma/TownOfHost_ForE) <br>
-　機能やコメント取得一部処理の参考にさせて頂きました！<br>
-
-[Revolutionary Host Roles](https://github.com/sansaaaaai/Revolutionary-host-roles)<br>
-　カスタムボタンの参考、リローダー、スタッフ、インセンダーを移行させていただきました！<br>
-
-[Town Of Host-H](https://github.com/Hyz-sui/TownOfHost-H) <br>
-　10.24アプデの対応で参考にさせていただきました！<br>
-
-[SuperNewRoles](https://github.com/ykundesu/SuperNewRoles) <br>
-　天秤、ミーティングシェリフ、トイレファン、イビルギャンブラー、ペンギン、マッドスーサイドを移植/参考<br>
-　ブラックリスト等や様々な部分を参考にさせて頂きました！<br>
-
-[TheOtherRoles](https://github.com/TheOtherRolesAU/TheOtherRoles)<br>
-　カモフラージャー、ゲッサー等を参考/移植させていただきました<br>
-
-[TheOtherRole GM](https://github.com/yukinogatari/TheOtherRoles-GM)<br>
-　一部役職を参考/移植させていただきました<br>
-
-TOR_GM_Haoming_Edition<br>
-　イビルトラッカー、シュレディンガーの猫等を参考/移植させていただきました<br>
-
-[Nebula On The Ship](https://github.com/Dolly1016/Nebula/)<br>
-　ドクター、スナイパーを参考/移植させていただきました<br>
-
-[au.libhalt.net](https://au.libhalt.net/)<br>
-　マッドジェスターの参考/移植させていただきました<br>
-
-[ExtremeRoles](https://github.com/yukieiji/ExtremeRoles)<br>
-　アサシンとマーリンの参考/移植をさせていただきました。<br>
+- [Town Of Host_Y](https://github.com/Yumenopai/TownOfHost_Y): 会議時の役職表示、会議拡張、ワーカホリック、属性名、一部役職
+- [Town Of Host For E](https://github.com/AsumuAkaguma/TownOfHost_ForE): 機能やコメント取得の一部処理
+- [Revolutionary Host Roles](https://github.com/sansaaaaai/Revolutionary-host-roles): カスタムボタン、リローダー、スタッフ、インセンダー
+- [Town Of Host-H](https://github.com/Hyz-sui/TownOfHost-H): 10.24 アップデートへの対応
+- [SuperNewRoles](https://github.com/ykundesu/SuperNewRoles): 天秤、ミーティングシェリフ、トイレファン、イビルギャンブラー、ペンギン、マッドスーサイド、ブラックリストなど
+- [TheOtherRoles](https://github.com/TheOtherRolesAU/TheOtherRoles): カモフラージャー、ゲッサーなど
+- [TheOtherRole GM](https://github.com/yukinogatari/TheOtherRoles-GM): 一部役職
+- TOR_GM_Haoming_Edition: イビルトラッカー、シュレディンガーの猫など
+- [Nebula On The Ship](https://github.com/Dolly1016/Nebula/): ドクター、スナイパー
+- [au.libhalt.net](https://au.libhalt.net/): マッドジェスター
+- [ExtremeRoles](https://github.com/yukieiji/ExtremeRoles): アサシン、マーリン

@@ -19,7 +19,7 @@ using System.IO;
 [assembly: AssemblyInformationalVersionAttribute(TownOfHost.Main.PluginVersion)]
 namespace TownOfHost
 {
-    [BepInPlugin(PluginGuid, "Town Of Host-K", PluginVersion)]
+    [BepInPlugin(PluginGuid, "Town Of Host-Wakaba", PluginVersion)]
     [BepInIncompatibility("jp.ykundesu.supernewrolesnext")]
     [BepInIncompatibility("jp.ykundesu.supernewroles")]
     [BepInIncompatibility("me.yukieiji.extremeroles")]
@@ -29,17 +29,24 @@ namespace TownOfHost
     {
         // == プログラム設定 / Program Config ==
         // modの名前 / Mod Name (Default: Town Of Host)
-        public static readonly string ModName = "Town Of Host-K";
+        public static readonly string ModName = "Town Of Host-Wakaba";
         // modの色 / Mod Color (Default: #00bfff)
         public static readonly string ModColor = "#00c1ff";
         // 公開ルームを許可する / Allow Public Room (Default: true)
-        public static readonly bool AllowPublicRoom = true;
+        // プライベートフォークのため公開ルームは不可 / Private fork: public rooms are not allowed
+        public static readonly bool AllowPublicRoom = false;
         // フォークID / ForkId (Default: OriginalTOH)
-        public static readonly string ForkId = "TOH-K";
+        public static readonly string ForkId = "TOH-Wakaba";
         // Discordボタンを表示するか / Show Discord Button (Default: true)
-        public static readonly bool ShowDiscordButton = true;
+        // 問い合わせはGitHub Issuesのみのため非表示 / Hidden: support is via GitHub Issues only
+        public static readonly bool ShowDiscordButton = false;
         // Discordサーバーの招待リンク / Discord Server Invite URL (Default: https://discord.gg/W5ug6hXB9V)
-        public static readonly string DiscordInviteUrl = "https://discord.gg/5DPqH8seFq";
+        public static readonly string DiscordInviteUrl = "";
+        // このフォークのGitHubリポジトリ(owner/name) / GitHub repository of this fork
+        public const string GitHubRepository = "asieses-daniel/TownOfHost-Wakaba";
+        public const string GitHubUrl = "https://github.com/" + GitHubRepository;
+        // ビルドされるDLLのファイル名(csprojのAssemblyNameと合わせる) / Built DLL name (match AssemblyName in the csproj)
+        public const string DllName = "TownOfHost-Wakaba";
         // ==========
         public const string OriginalForkId = "OriginalTOH"; // Don't Change The Value. / この値を変更しないでください。
         // == 認証設定 / Authentication Config ==
@@ -58,7 +65,7 @@ namespace TownOfHost
 
         // ==========
         //Sorry for many Japanese comments.
-        public const string PluginGuid = "com.kymario.townofhost-k";
+        public const string PluginGuid = "com.asieses-daniel.townofhost-wakaba";
         public const string PluginVersion = "51.14.33.1";//ほんとはx.y.z表記にしたかったけどx.y.z.km.ks表記だと警告だされる
         public const string PluginShowVersion = "51.14.33.1";
         public const string ModVersion = ".14.33.1";//リリースver用バージョン変更

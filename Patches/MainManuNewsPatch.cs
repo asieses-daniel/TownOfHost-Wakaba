@@ -2295,7 +2295,7 @@ public class ModNewsHistory
         }
     }
     //ここもTownOfHost_Y様を参考に..!
-    public const string ModNewsURL = "https://raw.githubusercontent.com/KYMario/TownOfHost-K/refs/heads/main/ModNews.json";
+    public const string ModNewsURL = "https://raw.githubusercontent.com/" + Main.GitHubRepository + "/refs/heads/main/ModNews.json";
     static bool downloaded = false;
 
     [HarmonyPatch(typeof(MainMenuManager), nameof(MainMenuManager.Start)), HarmonyPostfix]

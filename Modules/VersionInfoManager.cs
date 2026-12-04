@@ -16,7 +16,7 @@ namespace TownOfHost.Modules;
 [HarmonyPatch]
 class VersionInfoManager
 {
-    public static readonly string URL = "https://raw.githubusercontent.com/KYMario/TownOfHost-K/main/versions.json";
+    public static readonly string URL = "https://raw.githubusercontent.com/" + Main.GitHubRepository + "/main/versions.json";
     //public static readonly string URL = "https://raw.githubusercontent.com/KYMario/TOHk-Test/main/versions.json";
     public static Dictionary<string, VersionInfo> Versions { get; protected set; }
     public static VersionInfo version { get; protected set; }
@@ -275,7 +275,7 @@ class VersionInfoManager
         try
         {
             UnityWebRequest request = UnityWebRequest.Get(URL);
-            request.SetRequestHeader("User-Agent", "TownOfHost-K VersionChecker");
+            request.SetRequestHeader("User-Agent", "TownOfHost-Wakaba VersionChecker");
 
             var co = request.SendWebRequest();
             while (!co.isDone) { System.Threading.Thread.Sleep(10); }

@@ -72,7 +72,7 @@ namespace TownOfHost
                     new(-0.8f, -1f, 1f),//-1f
                     new(153, 153, 153, byte.MaxValue),
                     new(209, 209, 209, byte.MaxValue),
-                    () => Application.OpenURL("https://github.com/KYMario/TownOfHost-K"),
+                    () => Application.OpenURL(Main.GitHubUrl),
                     "GitHub");
             }
 
@@ -85,7 +85,8 @@ namespace TownOfHost
                     new(0, 202, 255, byte.MaxValue),
                     new(60, 255, 255, byte.MaxValue),
                     () => Application.OpenURL("https://twitter.com/Tohkserver_k"),
-                    "Twitter(X)");
+                    "Twitter(X)",
+                    isActive: false); // TOH-KのX(Twitter)アカウントのため非表示 / Hidden: links to TOH-K's account
             }
             // TOHkBOTボタンを生成
             if (SimpleButton.IsNullOrDestroyed(TOHkBOTButton))
