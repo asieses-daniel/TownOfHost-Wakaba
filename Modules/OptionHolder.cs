@@ -166,15 +166,6 @@ namespace TownOfHost
         public static OptionItem ExChatMonochrome;
 
         //幽霊役職
-        public static OptionItem GhostRoleOption;
-        public static OptionItem GhostRoleCanSeeOtherRoles;
-        public static OptionItem GhostRoleCanSeeOtherTasks;
-        public static OptionItem GhostRoleCanSeeOtherVotes;
-        public static OptionItem GhostRoleCanSeeDeathReason;
-        public static OptionItem GhostRoleCanSeeKillerColor;
-        public static OptionItem GhostRoleCanSeeAllTasks;
-        public static OptionItem GhostRoleCanSeeKillflash;
-        public static OptionItem GhostRoleCanSeeNumberOfButtonsOnOthers;
 
         public static OptionItem KillFlashDuration;
 
@@ -575,6 +566,8 @@ namespace TownOfHost
 
         public static int GetRoleChance(CustomRoles role)
         {
+            // わかば村: マッドメイトは配役しない(マドンナ等で後から変化する場合のみ存在する)
+            if (role is CustomRoles.Madmate) return 0;
             if (CustomRoleSpawnChances.TryGetValue(role, out var option))
             {
                 if (option.GetBool())
@@ -708,41 +701,65 @@ namespace TownOfHost
 
             SetupRoleOptions(102800, TabGroup.MainSettings, CustomRoles.NotAssigned, new(1, 1, 1));
             RoleAddAddons.Create(102810, TabGroup.MainSettings, CustomRoles.NotAssigned);
-            // Madmate Common Options
-            CanMakeMadmateCount = IntegerOptionItem.Create(102000, "CanMakeMadmateCount", new(0, 15, 1), 0, TabGroup.MadmateRoles, false)
+            // Madmate Common Options (わかば村: マッドスニッチの設定として表示する)
+            var madSnitchOption = CustomRoleSpawnChances[CustomRoles.MadSnitch];
+            CanMakeMadmateCount = IntegerOptionItem.Create(102000, "CanMakeMadmateCount", new(0, 15, 1), 0, TabGroup.CrewmateRoles, false)
+                .SetParent(madSnitchOption)
                 .SetValueFormat(OptionFormat.Players)
                 .SetHeader(true)
-                .SetColor(Palette.ImpostorRed);
-            SkMadCanUseVent = BooleanOptionItem.Create(102001, "SkMadCanUseVent", false, TabGroup.MadmateRoles, false)
-                .SetParent(CanMakeMadmateCount);
-            ImpostorCanSeeSKMadmate = BooleanOptionItem.Create(102020, "ImpostorCanSeeSKMadmate", false, TabGroup.MadmateRoles, false)
+                .SetColor(Palette.ImpostorRed)
+                .SetParentRole(CustomRoles.MadSnitch);
+            SkMadCanUseVent = BooleanOptionItem.Create(102001, "SkMadCanUseVent", false, TabGroup.CrewmateRoles, false)
                 .SetParent(CanMakeMadmateCount)
-                .SetColor(Palette.ImpostorRed);
-            MadMateOption = BooleanOptionItem.Create(102002, "MadmateOption", false, TabGroup.MadmateRoles, false)
+                .SetParentRole(CustomRoles.MadSnitch);
+            ImpostorCanSeeSKMadmate = BooleanOptionItem.Create(102020, "ImpostorCanSeeSKMadmate", false, TabGroup.CrewmateRoles, false)
+                .SetParent(CanMakeMadmateCount)
+                .SetColor(Palette.ImpostorRed)
+                .SetParentRole(CustomRoles.MadSnitch);
+            MadMateOption = BooleanOptionItem.Create(102002, "MadmateOption", false, TabGroup.CrewmateRoles, false)
+                .SetParent(madSnitchOption)
                 .SetHeader(true)
-                .SetColorcode("#ffa3a3");
-            MadmateCanFixLightsOut = BooleanOptionItem.Create(102003, "MadmateCanFixLightsOut", false, TabGroup.MadmateRoles, false).SetColorcode("#ffcc66").SetParent(MadMateOption);
-            MadmateCanFixComms = BooleanOptionItem.Create(102004, "MadmateCanFixComms", false, TabGroup.MadmateRoles, false).SetColorcode("#999999").SetParent(MadMateOption);
-            MadmateHasLighting = BooleanOptionItem.Create(102005, "MadmateHasLighting", false, TabGroup.MadmateRoles, false).SetColorcode("#ec6800").SetParent(MadMateOption);
-            MadmateHasMoon = BooleanOptionItem.Create(102006, "MadmateHasMoon", false, TabGroup.MadmateRoles, false).SetColorcode("#ffff33").SetParent(MadMateOption);
+                .SetColorcode("#ffa3a3")
+                .SetParentRole(CustomRoles.MadSnitch);
+            MadmateCanFixLightsOut = BooleanOptionItem.Create(102003, "MadmateCanFixLightsOut", false, TabGroup.CrewmateRoles, false).SetColorcode("#ffcc66").SetParent(MadMateOption)
+                .SetParentRole(CustomRoles.MadSnitch);
+            MadmateCanFixComms = BooleanOptionItem.Create(102004, "MadmateCanFixComms", false, TabGroup.CrewmateRoles, false).SetColorcode("#999999").SetParent(MadMateOption)
+                .SetParentRole(CustomRoles.MadSnitch);
+            MadmateHasLighting = BooleanOptionItem.Create(102005, "MadmateHasLighting", false, TabGroup.CrewmateRoles, false).SetColorcode("#ec6800").SetParent(MadMateOption)
+                .SetParentRole(CustomRoles.MadSnitch);
+            MadmateHasMoon = BooleanOptionItem.Create(102006, "MadmateHasMoon", false, TabGroup.CrewmateRoles, false).SetColorcode("#ffff33").SetParent(MadMateOption)
+                .SetParentRole(CustomRoles.MadSnitch);
 
-            MadmateCanSeeKillFlash = BooleanOptionItem.Create(102007, "MadmateCanSeeKillFlash", false, TabGroup.MadmateRoles, false).SetColorcode("#61b26c").SetParent(MadMateOption);
-            MadmateCanSeeOtherVotes = BooleanOptionItem.Create(102008, "MadmateCanSeeOtherVotes", false, TabGroup.MadmateRoles, false).SetColorcode("#800080").SetParent(MadMateOption);
-            MadmateCanSeeDeathReason = BooleanOptionItem.Create(102009, "MadmateCanSeeDeathReason", false, TabGroup.MadmateRoles, false).SetColorcode("#80ffdd").SetParent(MadMateOption);
-            MadmateRevengePlayer = BooleanOptionItem.Create(102010, "MadmateExileCrewmate", false, TabGroup.MadmateRoles, false).SetColorcode("#00fa9a").SetParent(MadMateOption);
-            MadmateRevengeCanImpostor = BooleanOptionItem.Create(102011, "NekoKabochaImpostorsGetRevenged", false, TabGroup.MadmateRoles, false).SetParent(MadmateRevengePlayer);
-            MadmateRevengeCrewmate = BooleanOptionItem.Create(102012, "RevengeToCrewmate", true, TabGroup.MadmateRoles, false).SetParent(MadmateRevengePlayer);
-            MadmateRevengeMadmate = BooleanOptionItem.Create(102013, "NekoKabochaMadmatesGetRevenged", true, TabGroup.MadmateRoles, false).SetParent(MadmateRevengePlayer);
-            MadmateRevengeNeutral = BooleanOptionItem.Create(102014, "RevengeToNeutral", true, TabGroup.MadmateRoles, false).SetParent(MadmateRevengePlayer);
-            MadCanSeeImpostor = BooleanOptionItem.Create(102015, "MadmateCanSeeImpostor", false, TabGroup.MadmateRoles, false).SetColor(UtilsRoleText.GetRoleColor(CustomRoles.Snitch)).SetParent(MadMateOption);
-            MadmateTell = StringOptionItem.Create(102016, "MadmateTellOption", Tellopt, 0, TabGroup.MadmateRoles, false).SetColor(UtilsRoleText.GetRoleColor(CustomRoles.FortuneTeller)).SetParent(MadMateOption);
+            MadmateCanSeeKillFlash = BooleanOptionItem.Create(102007, "MadmateCanSeeKillFlash", false, TabGroup.CrewmateRoles, false).SetColorcode("#61b26c").SetParent(MadMateOption)
+                .SetParentRole(CustomRoles.MadSnitch);
+            MadmateCanSeeOtherVotes = BooleanOptionItem.Create(102008, "MadmateCanSeeOtherVotes", false, TabGroup.CrewmateRoles, false).SetColorcode("#800080").SetParent(MadMateOption)
+                .SetParentRole(CustomRoles.MadSnitch);
+            MadmateCanSeeDeathReason = BooleanOptionItem.Create(102009, "MadmateCanSeeDeathReason", false, TabGroup.CrewmateRoles, false).SetColorcode("#80ffdd").SetParent(MadMateOption)
+                .SetParentRole(CustomRoles.MadSnitch);
+            MadmateRevengePlayer = BooleanOptionItem.Create(102010, "MadmateExileCrewmate", false, TabGroup.CrewmateRoles, false).SetColorcode("#00fa9a").SetParent(MadMateOption)
+                .SetParentRole(CustomRoles.MadSnitch);
+            MadmateRevengeCanImpostor = BooleanOptionItem.Create(102011, "NekoKabochaImpostorsGetRevenged", false, TabGroup.CrewmateRoles, false).SetParent(MadmateRevengePlayer)
+                .SetParentRole(CustomRoles.MadSnitch);
+            MadmateRevengeCrewmate = BooleanOptionItem.Create(102012, "RevengeToCrewmate", true, TabGroup.CrewmateRoles, false).SetParent(MadmateRevengePlayer)
+                .SetParentRole(CustomRoles.MadSnitch);
+            MadmateRevengeMadmate = BooleanOptionItem.Create(102013, "NekoKabochaMadmatesGetRevenged", true, TabGroup.CrewmateRoles, false).SetParent(MadmateRevengePlayer)
+                .SetParentRole(CustomRoles.MadSnitch);
+            MadmateRevengeNeutral = BooleanOptionItem.Create(102014, "RevengeToNeutral", true, TabGroup.CrewmateRoles, false).SetParent(MadmateRevengePlayer)
+                .SetParentRole(CustomRoles.MadSnitch);
+            MadCanSeeImpostor = BooleanOptionItem.Create(102015, "MadmateCanSeeImpostor", false, TabGroup.CrewmateRoles, false).SetColor(UtilsRoleText.GetRoleColor(CustomRoles.Snitch)).SetParent(MadMateOption)
+                .SetParentRole(CustomRoles.MadSnitch);
+            MadmateTell = StringOptionItem.Create(102016, "MadmateTellOption", Tellopt, 0, TabGroup.CrewmateRoles, false).SetColor(UtilsRoleText.GetRoleColor(CustomRoles.FortuneTeller)).SetParent(MadMateOption)
+                .SetParentRole(CustomRoles.MadSnitch);
 
-            MadmateVentCooldown = FloatOptionItem.Create(102017, "MadmateVentCooldown", new(0f, 180f, 0.5f), 0f, TabGroup.MadmateRoles, false).SetColorcode("#8cffff").SetParent(MadMateOption)
+            MadmateVentCooldown = FloatOptionItem.Create(102017, "MadmateVentCooldown", new(0f, 180f, 0.5f), 0f, TabGroup.CrewmateRoles, false).SetColorcode("#8cffff").SetParent(MadMateOption)
                 .SetHeader(true)
-                .SetValueFormat(OptionFormat.Seconds);
-            MadmateVentMaxTime = FloatOptionItem.Create(102018, "MadmateVentMaxTime", new(0f, 180f, 0.5f), 0f, TabGroup.MadmateRoles, false).SetZeroNotation(OptionZeroNotation.Infinity).SetColorcode("#8cffff").SetParent(MadMateOption)
-                .SetValueFormat(OptionFormat.Seconds);
-            MadmateCanMovedByVent = BooleanOptionItem.Create(102019, "MadmateCanMovedByVent", true, TabGroup.MadmateRoles, false).SetColorcode("#8cffff").SetParent(MadMateOption);
+                .SetValueFormat(OptionFormat.Seconds)
+                .SetParentRole(CustomRoles.MadSnitch);
+            MadmateVentMaxTime = FloatOptionItem.Create(102018, "MadmateVentMaxTime", new(0f, 180f, 0.5f), 0f, TabGroup.CrewmateRoles, false).SetZeroNotation(OptionZeroNotation.Infinity).SetColorcode("#8cffff").SetParent(MadMateOption)
+                .SetValueFormat(OptionFormat.Seconds)
+                .SetParentRole(CustomRoles.MadSnitch);
+            MadmateCanMovedByVent = BooleanOptionItem.Create(102019, "MadmateCanMovedByVent", true, TabGroup.CrewmateRoles, false).SetColorcode("#8cffff").SetParent(MadMateOption)
+                .SetParentRole(CustomRoles.MadSnitch);
 
             //Com
 
@@ -753,34 +770,6 @@ namespace TownOfHost
             GhostRoleCore.SetupCustomOptionAddonAndIsGhostRole();
 
             SlotRoleAssign.SetupOptionItem();
-            //幽霊役職の設定
-            GhostRoleOption = BooleanOptionItem.Create(106000, "GhostRoleOptions", false, TabGroup.GhostRoles, false)
-                .SetHeader(true)
-                .SetColorcode("#666699");
-            GhostRoleCanSeeOtherRoles = BooleanOptionItem.Create(106001, "GhostRoleCanSeeOtherRoles", false, TabGroup.GhostRoles, false)
-                .SetColorcode("#7474ab")
-                .SetParent(GhostRoleOption);
-            GhostRoleCanSeeOtherTasks = BooleanOptionItem.Create(106002, "GhostRoleCanSeeOtherTasks", false, TabGroup.GhostRoles, false)
-                .SetColor(Color.yellow)
-                .SetParent(GhostRoleOption);
-            GhostRoleCanSeeOtherVotes = BooleanOptionItem.Create(106003, "GhostRoleCanSeeOtherVotes", false, TabGroup.GhostRoles, false)
-                .SetColorcode("#800080")
-                .SetParent(GhostRoleOption);
-            GhostRoleCanSeeDeathReason = BooleanOptionItem.Create(106004, "GhostRoleCanSeeDeathReason", false, TabGroup.GhostRoles, false)
-                .SetColorcode("#80ffdd")
-                .SetParent(GhostRoleOption);
-            GhostRoleCanSeeKillerColor = BooleanOptionItem.Create(106005, "GhostRoleCanSeeKillerColor", false, TabGroup.GhostRoles, false)
-                .SetColorcode("#80ffdd")
-                .SetParent(GhostRoleCanSeeDeathReason);
-            GhostRoleCanSeeAllTasks = BooleanOptionItem.Create(106006, "GhostRoleCanSeeAllTasks", false, TabGroup.GhostRoles, false)
-                .SetColorcode("#cee4ae")
-                .SetParent(GhostRoleOption);
-            GhostRoleCanSeeNumberOfButtonsOnOthers = BooleanOptionItem.Create(106007, "GhostRoleCanSeeNumberOfButtonsOnOthers", false, TabGroup.GhostRoles, false)
-                .SetColorcode("#d7c447")
-                .SetParent(GhostRoleOption);
-            GhostRoleCanSeeKillflash = BooleanOptionItem.Create(106008, "GhostRoleCanSeeKillflash", false, TabGroup.GhostRoles, false)
-                .SetColorcode("#61b26c")
-                .SetParent(GhostRoleOption);
             #endregion
 
             KillFlashDuration = FloatOptionItem.Create(90000, "KillFlashDuration", new(0.1f, 0.45f, 0.05f), 0.3f, TabGroup.MainSettings, false)
@@ -1222,28 +1211,22 @@ namespace TownOfHost
 
             static void CreateRoleOption(IOrderedEnumerable<SimpleRoleInfo> sortedRoleInfo, CustomRoleTypes roleTypes)
             {
-                bool Create = true;
-                int NowTabNum = 0;
-                while (Create)
+                // わかば村: 役職削除で番号が飛んでも途中で止まらないよう、存在する番号を全て順に作る
+                var roles = sortedRoleInfo.Where(role => GetOptionRoleType(role) == roleTypes);
+                foreach (var tabNum in roles.Select(role => role.OptionSort.TabNumber).Distinct().OrderBy(n => n))
                 {
-                    var RoleList = sortedRoleInfo.Where(role => role.CustomRoleType == roleTypes
-                    && role.OptionSort.TabNumber == NowTabNum);
-                    if (RoleList.Count() <= 0)
+                    foreach (var info in roles.Where(role => role.OptionSort.TabNumber == tabNum).OrderBy(role => role.OptionSort.SortNumber))
                     {
-                        Create = false;
-                        break;
-                    }
-                    foreach (var info in RoleList.OrderBy(role => role.OptionSort.SortNumber))
-                    {
-                        if (info.RoleName is CustomRoles.AlienHijack) continue;
                         SetupRoleOptions(info);
                         info.OptionCreator?.Invoke();
                     }
-                    NowTabNum++;
                 }
             }
         }
         private static List<CombinationRoles> Combinations = new();
+        /// <summary>わかば村: クルータブに置いたマッド役職(マッドスニッチ)はクルー役職と一緒に設定を作る</summary>
+        private static CustomRoleTypes GetOptionRoleType(SimpleRoleInfo info)
+            => info.CustomRoleType is CustomRoleTypes.Madmate && info.Tab is TabGroup.CrewmateRoles ? CustomRoleTypes.Crewmate : info.CustomRoleType;
         public static void SetupRoleOptions(SimpleRoleInfo info) => SetupRoleOptions(info.ConfigId, info.Tab, info.RoleName, info.AssignInfo.AssignCountRule, fromtext: UtilsOption.GetFrom(info), combination: info.Combination);
         public static OptionItem SetupRoleOptions(int id, TabGroup tab, CustomRoles role, IntegerValueRule assignCountRule = null, CustomGameMode customGameMode = CustomGameMode.Standard, string fromtext = "", CombinationRoles combination = CombinationRoles.None, int defo = -1)
         {
@@ -1267,6 +1250,9 @@ namespace TownOfHost
                 }
             }
             assignCountRule ??= new(1, 15, 1);
+            // わかば村: 元ネタ表示がない役職は TOH-K 由来なので、そう分かるようにする(わかば村で作った役職と仕様を変えた役職は除く)
+            if (fromtext.RemoveHtmlTags().Trim() == "" && !role.IsVanilla() && role is not (CustomRoles.HazyDetective or CustomRoles.Berserker or CustomRoles.PureLover or CustomRoles.EvilHacker))
+                fromtext = UtilsOption.GetFrom(From.TownOfHost_K, role);
             var from = "<line-height=25%><size=25%>\n</size><size=60%><pos=10%></color> <b>" + fromtext + "</b></size>";
 
             var tag = CustomOptionTags.Role;
@@ -1285,7 +1271,7 @@ namespace TownOfHost
                     .SetValueFormat(OptionFormat.Percent)
                     .SetHeader(true)
                     .SetEnabled(() => role is not CustomRoles.Crewmate and not CustomRoles.Impostor)
-                    .SetHidden(role == CustomRoles.NotAssigned)
+                    .SetHidden(role is CustomRoles.NotAssigned or CustomRoles.Madmate)
                     .SetTag(tag) as IntegerOptionItem;
             var hidevalue = role.IsCombinationRole() || role.IsLovers() || (assignCountRule.MaxValue == assignCountRule.MinValue);
 

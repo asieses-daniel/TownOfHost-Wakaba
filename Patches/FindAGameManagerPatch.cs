@@ -84,7 +84,7 @@ namespace TownOfHost
                 ModSprite = GameObject.Instantiate(baseIcon, __instance.mapBackground.transform, false);
                 ModSprite.transform.position = baseIcon.transform.position;
                 ModSprite.transform.localScale = baseIcon.transform.localScale;
-                ModSprite.sprite = UtilsSprite.LoadSprite("TownOfHost.Resources.TOHK.Tab.TabIcon_MainSettings.png", 200f);
+                // わかば村: TOH-K のアイコン画像は使わず、元のアイコン(地域のアイコン)をそのまま使う
 
                 JoinGame = __instance.transform.FindChild("Join Game")?.GetComponent<PassiveButton>();
 

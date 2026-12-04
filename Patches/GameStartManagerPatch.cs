@@ -251,6 +251,8 @@ namespace TownOfHost
                     }
                     Main.NormalOptions.MapId = nextmapid;
                 }
+                // わかば村: 反転したSKELDは使わないので通常のSKELDに戻す
+                if (Main.NormalOptions.MapId == (byte)MapNames.Dleks) Main.NormalOptions.MapId = (byte)MapNames.Skeld;
 
                 var invalidColor = PlayerCatch.AllPlayerControls.Where(p => p.Data.DefaultOutfit.ColorId < 0 || Palette.PlayerColors.Length <= p.Data.DefaultOutfit.ColorId);
                 if (invalidColor.Any())

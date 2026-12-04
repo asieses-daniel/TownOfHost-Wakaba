@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 using HarmonyLib;
 using TMPro;
@@ -179,19 +179,6 @@ namespace TownOfHost
                     SpecialEventText.text = $"何とは言いませんが、特別な日ですね。\n<size=15%>\n\n末永く爆発しろ</size>";
                     SpecialEventText.color = UtilsRoleText.GetRoleColor(CustomRoles.Lovers);
                 }
-                MainMenuManagerPatch.Statistics_TMP = TMPTemplate.Create(
-                "Statistisc",
-                "",
-                Color.white,
-                3f,
-                TextAlignmentOptions.TopLeft,
-                false,
-                null
-                );
-                {
-                    MainMenuManagerPatch.Statistics_TMP.transform.localPosition = new Vector3(0.8f, 1.7f);
-                }
-                CreateStreameMenu.CreateText();
             }
         }
 
@@ -241,7 +228,35 @@ namespace TownOfHost
                 logoTransform.parent = rightpanel;
                 logoTransform.localPosition = new(0f, 0.15f, 1f);
                 logoTransform.localScale *= 1.0f;
-                TohkLogo.sprite = UtilsSprite.LoadSprite(Event.April || Event.Special ? "TownOfHost.Resources.TOHK.TownOfHost-K_A.png" : "TownOfHost.Resources.TOHK.TownOfHost-K.png", 300f);
+                // TOH-Kのロゴ画像は使わず、Mod名を文字で表示する
+                // (ほかのボタンや表示がこのオブジェクトを親にしているので、オブジェクト自体は残す)
+                TohkLogo.sprite = null;
+                CreateTextLogo(logoTransform);
+                CreateMenuImage(logoTransform);
+            }
+            /// <summary>わかば村: 右側のパネルいっぱいにイラストを表示する(ロゴはその上に重ねる)</summary>
+            static void CreateMenuImage(Transform parent)
+            {
+                var image = new GameObject("titleLogo_WakabaImage").AddComponent<SpriteRenderer>();
+                image.transform.SetParent(parent, false);
+                // パネルの中心に合わせ、ロゴより奥に置く
+                image.transform.localPosition = new(0f, -0.7f, 0.5f);
+                image.sprite = UtilsSprite.LoadSprite("TownOfHost.Resources.Wakaba.MenuImage.png", 160f);
+                image.sortingOrder = -1;
+                image.gameObject.SetActive(true);
+            }
+            static void CreateTextLogo(Transform parent)
+            {
+                var text = new GameObject("titleLogo_Text").AddComponent<TextMeshPro>();
+                text.transform.SetParent(parent, false);
+                // わかば村: イラストの左上の空いているところに斜めに置く
+                text.transform.localPosition = new(-2.05f, 0.7f, 0f);
+                text.transform.localRotation = Quaternion.Euler(0f, 0f, 15f);
+                text.alignment = TextAlignmentOptions.Center;
+                text.enableWordWrapping = false;
+                text.fontSize = text.fontSizeMax = text.fontSizeMin = 3.0f;
+                text.text = $"<b><{Main.ModColor}>Town Of Host</color>\n<size=130%><{Main.ModColor}>-Wakaba-</color></size></b>";
+                text.gameObject.SetActive(true);
             }
         }
         [HarmonyPatch(typeof(ModManager), nameof(ModManager.LateUpdate))]

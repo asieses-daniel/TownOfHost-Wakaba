@@ -239,7 +239,6 @@ class RoleInfoShower
                         var numItems = 0;
                         List<CustomRoles> rolelist = new();
                         CustomRoleManager.SortCustomRoles.DoIf(r => r.IsStartedRole(), r => rolelist.Add(r));
-                        var achievementmedal = UtilsSprite.LoadSprite("TownOfHost.Resources.TOHK.Label.AchievementMedal.png");
                         foreach (var customrole in rolelist.OrderBy(role => role.IsVanilla() is false))
                         {
                             if (!Event.CheckRole(customrole)) continue;
@@ -263,12 +262,6 @@ class RoleInfoShower
                                 achievementtext.gameObject.SetActive(false);
                                 pilldown.gameObject.SetActive(false);
                                 tabbuttons.Do(button => button.gameObject.SetActive(false));
-                                var marksprite = UtilsSprite.LoadSprite($"TownOfHost.Resources.TOHK.Label.{customrole}.png");
-                                if (marksprite is not null)
-                                {
-                                    RoleSprite.sprite = marksprite;
-                                    RoleSprite.gameObject.SetActive(true);
-                                }
                                 IsShowRoleInfo = true;
                                 buttons.Values.Do(button => button.gameObject.SetActive(false));
                                 if (RoleInfo.IsNullOrDestroyed())
@@ -445,7 +438,6 @@ class RoleInfoShower
                                                 ToolTip.Show(AchievementPassiveButton, AchievementText, null);
                                             }));
                                         AchievementText += $"<align=\"left\"><size=120%>{GetString("Achievement")}\n{text}";
-                                        achievementButton.Background.GetComponent<SpriteRenderer>().sprite = achievementmedal;
                                     }
                                     RoleInfo.gameObject.SetActive(true);
                                 }
@@ -599,7 +591,7 @@ class MainMenuManagerUpdatePatch
                 TabGroup.ImpostorRoles => buttongameobjectdata.Key.IsImpostor(),
                 TabGroup.MadmateRoles => buttongameobjectdata.Key.IsMadmate(),
                 TabGroup.NeutralRoles => buttongameobjectdata.Key.IsNeutral(),
-                TabGroup.CrewmateRoles => buttongameobjectdata.Key.IsCrewmate(),
+                TabGroup.CrewmateRoles => buttongameobjectdata.Key.IsCrewmate() || buttongameobjectdata.Key is CustomRoles.MadSnitch,
                 TabGroup.GhostRoles => buttongameobjectdata.Key.IsGhostRole(),
                 TabGroup.Addons => buttongameobjectdata.Key.IsAddOn(),
                 TabGroup.Combinations => buttongameobjectdata.Key.IsCombinationRole(),

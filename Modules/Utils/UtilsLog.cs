@@ -24,7 +24,7 @@ namespace TownOfHost
     {
         public static DirectoryInfo GetLogFolder(bool auto = false)
         {
-            var folder = Directory.CreateDirectory($"{Application.persistentDataPath}/TownOfHost_K/Logs");
+            var folder = Directory.CreateDirectory($"{Application.persistentDataPath}/{Main.DataFolderName}/Logs");
             if (auto)
             {
                 folder = Directory.CreateDirectory($"{folder.FullName}/AutoLogs");
@@ -65,7 +65,7 @@ namespace TownOfHost
             string t = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
             string subver = CredentialsPatch.Subver.RemoveHtmlTags();
             if (subver != "") subver = $"({subver})";
-            string fileName = $"{path}/TownOfHost_K-v{Main.PluginVersion}{subver}-{t}.log";
+            string fileName = $"{path}/{Main.DataFolderName}-v{Main.PluginVersion}{subver}-{t}.log";
             FileInfo file = new(@$"{Environment.CurrentDirectory}/BepInEx/LogOutput.log");
             var logFile = file.CopyTo(fileName);
             return logFile.FullName;
@@ -190,6 +190,7 @@ namespace TownOfHost
                 case CustomWinner.WhiteLovers: barColor = GetRoleColor(CustomRoles.WhiteLovers); break;
                 case CustomWinner.PurpleLovers: barColor = GetRoleColor(CustomRoles.PurpleLovers); break;
                 case CustomWinner.MadonnaLovers: barColor = GetRoleColor(CustomRoles.MadonnaLovers); break;
+                case CustomWinner.PureLovers: barColor = GetRoleColor(CustomRoles.PureLovers); break;
                 case CustomWinner.OneLove: CustomWinnerText = ColorString(GetRoleColor(CustomRoles.OneLove), GetString("OneLoveWin")); barColor = GetRoleColor(CustomRoles.OneLove); break;
                 case CustomWinner.MilkyWay: var MilkyWayColor = StringHelper.CodeColor(Roles.Neutral.Vega.TeamColor); CustomWinnerText = ColorString(MilkyWayColor, GetString("TeamMilkyWay")); barColor = MilkyWayColor; break;
                 case CustomWinner.TaskPlayerB:

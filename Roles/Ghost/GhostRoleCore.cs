@@ -12,15 +12,6 @@ class GhostRoleCore
     [Attributes.GameModuleInitializer]
     public static void Init()
     {
-        AsistingAngel.Init();
-        DemonicCrusher.Init();
-        DemonicTracker.Init();
-        DemonicVenter.Init();
-        DemonicSupporter.Init();
-        Ghostbuttoner.Init();
-        GhostNoiseSender.Init();
-        GhostReseter.Init();
-        GhostRumour.Init();
         GuardianAngel.Init();
         SpiritGuide.Init();
 
@@ -113,22 +104,7 @@ class GhostRoleCore
         Water.SetupCustomOption();
         Clumsy.SetupCustomOption();
         Slacker.SetupCustomOption();
-        //ゆーれーやくしょく
-        ObjectOptionitem.Create(1_000_118, "Madmate", true, null, TabGroup.GhostRoles)
-            .SetOptionName(() => "Mad Ghost").SetColor(ModColors.MadMateOrenge).SetTag(CustomOptionTags.Role);
-        DemonicTracker.SetupCustomOption();
-        DemonicCrusher.SetupCustomOption();
-        DemonicVenter.SetupCustomOption();
-        DemonicSupporter.SetupCustomOption();
-        ObjectOptionitem.Create(1_000_119, "Madmate", true, null, TabGroup.GhostRoles)
-            .SetOptionName(() => "Neutral Ghost").SetColor(ModColors.NeutralGray).SetTag(CustomOptionTags.Role);
-        AsistingAngel.SetupCustomOption();
-        ObjectOptionitem.Create(1_000_120, "Madmate", true, null, TabGroup.GhostRoles)
-            .SetOptionName(() => "Crew Ghost").SetColor(ModColors.CrewMateBlue).SetTag(CustomOptionTags.Role);
-        Ghostbuttoner.SetupCustomOption();
-        GhostNoiseSender.SetupCustomOption();
-        GhostReseter.SetupCustomOption();
-        GhostRumour.SetupCustomOption();
+        //ゆーれーやくしょく(わかば村: バニラ由来の役職のみ)
         GuardianAngel.SetupCustomOption();
         SpiritGuide.SetupCustomOption();
     }

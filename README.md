@@ -58,7 +58,7 @@ Mod だと知らない一般のプレイヤーが参加してしまう可能性�
 
 ### 必要なもの
 - [.NET SDK](https://dotnet.microsoft.com/download)（`net6.0` をビルドできるもの）
-- [BepInEx](https://github.com/BepInEx/BepInEx)（IL2CPP 版）を導入済みの Among Us（Steam 版など）
+- [BepInEx](https://builds.bepinex.dev/projects/bepinex_be) **6.0.0-be.735**（`BepInEx-Unity.IL2CPP-win-x64`）を導入済みの Among Us（Steam 版など）
   - ビルドには、BepInEx の `core` と `interop` の DLL を参照します。一度 Among Us を起動して `BepInEx/interop` を生成しておいてください。
 
 ### 手順
@@ -96,7 +96,7 @@ Mod だと知らない一般のプレイヤーが参加してしまう可能性�
 
 [GNU General Public License v3.0](./LICENSE) です。フォーク元のライセンスを引き継いでいます。
 
-`Resources` 内の画像（ボタン・ラベル・タブなど）は Town Of Host-K の開発者・サポーターが作ったものです。利用条件は [TOH-K_ButtonGuideline.md](./TOH-K_ButtonGuideline.md) と [Town Of Host-K Wiki「ボタン等の画像について」](https://github.com/KYMario/TownOfHost-K/wiki/%E3%83%9C%E3%82%BF%E3%83%B3%E7%AD%89%E3%81%AE%E7%94%BB%E5%83%8F%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6)に従ってください。
+Town Of Host-K のボタン・ラベル・タブなどの画像は使用していません。
 
 ## クレジット
 

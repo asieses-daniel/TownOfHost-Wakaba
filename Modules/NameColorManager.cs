@@ -23,14 +23,6 @@ namespace TownOfHost
                 if (KnowTargetRoleColor(seer, target, isMeeting))
                     colorCode = target.GetRoleColorCode();
             }
-            // 会議中はブラッドラストの赤を隠す（インポとバレるのを防ぐ）
-            if (isMeeting && target.Is(CustomRoles.Bloodlust) && target.GetRoleClass() is Bloodlust blMeeting && blMeeting.IsNameExposed
-                && (colorCode == "#ff1919" || string.Equals(colorCode, "ff1919", StringComparison.OrdinalIgnoreCase)))
-            {
-                colorCode = "";
-                if (KnowTargetRoleColor(seer, target, isMeeting))
-                    colorCode = target.GetRoleColorCode();
-            }
             string openTag = "", closeTag = "";
             if (!SuddenDeathMode.NowSuddenDeathMode)
             {
@@ -49,12 +41,12 @@ namespace TownOfHost
                 var targetRole = target.GetCustomRole();
                 if (seer != target && seerRole.IsImpostor() && targetRole.IsImpostor())
                 {
-                    var skipTeammateRecolor = target.GetRoleClass() is Bloodlust bloodlustExposed && bloodlustExposed.IsNameExposed;
+                    var skipTeammateRecolor = false;
                     if (!skipTeammateRecolor)
                     {
                         if (targetRole.GetRoleInfo()?.IsCantSeeTeammates == true)
                             colorCode = Roles.Vanilla.Impostor.RoleInfo.RoleColorCode;
-                        if ((seerRole.GetRoleInfo()?.IsCantSeeTeammates == true && !(roleClass as Amnesiac).Realized) || seer.Is(CustomRoles.OneWolf) || target.Is(CustomRoles.OneWolf))
+                        if ((seerRole.GetRoleInfo()?.IsCantSeeTeammates == true) || seer.Is(CustomRoles.OneWolf) || target.Is(CustomRoles.OneWolf))
                             colorCode = "#ffffff"; //white
                     }
                 }
@@ -74,9 +66,7 @@ namespace TownOfHost
         {
             return seer == target
                 || target.Is(CustomRoles.GM)
-                || (seer.Is(CustomRoleTypes.Impostor) && target.Is(CustomRoleTypes.Impostor)
-                && (!seer.Is(CustomRoles.Amnesiac) || ((PlayerControl.LocalPlayer.GetRoleClass() as Amnesiac)?.Realized ?? false)))
-                || Mare.KnowTargetRoleColor(target, isMeeting)
+                || (seer.Is(CustomRoleTypes.Impostor) && target.Is(CustomRoleTypes.Impostor))
                 || ((seer.Is(CountTypes.Jackal) || seer.Is(CustomRoles.Jackaldoll)) && (target.Is(CountTypes.Jackal) || target.Is(CustomRoles.Jackaldoll)))
                 || (seer.Is(CountTypes.MilkyWay) && target.Is(CountTypes.MilkyWay))
                 || (Options.ImpostorCanSeeSKMadmate.GetBool() && seer.GetCustomRole().IsImpostor() && target.Is(CustomRoles.SKMadmate));

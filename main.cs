@@ -31,7 +31,7 @@ namespace TownOfHost
         // modの名前 / Mod Name (Default: Town Of Host)
         public static readonly string ModName = "Town Of Host-Wakaba";
         // modの色 / Mod Color (Default: #00bfff)
-        public static readonly string ModColor = "#00c1ff";
+        public static readonly string ModColor = "#8fd14f";
         // 公開ルームを許可する / Allow Public Room (Default: true)
         // プライベートフォークのため公開ルームは不可 / Private fork: public rooms are not allowed
         public static readonly bool AllowPublicRoom = false;
@@ -66,9 +66,12 @@ namespace TownOfHost
         // ==========
         //Sorry for many Japanese comments.
         public const string PluginGuid = "com.asieses-daniel.townofhost-wakaba";
-        public const string PluginVersion = "51.14.33.1";//ほんとはx.y.z表記にしたかったけどx.y.z.km.ks表記だと警告だされる
-        public const string PluginShowVersion = "51.14.33.1";
-        public const string ModVersion = ".14.33.1";//リリースver用バージョン変更
+        // Town Of Host-Wakaba 独自のバージョン(TOH-Kの番号とは無関係) / Wakaba's own version (unrelated to TOH-K's numbering)
+        public const string PluginVersion = "1.0.0";
+        public const string PluginShowVersion = "1.0.0";
+        public const string ModVersion = PluginVersion;//リリースver用バージョン変更
+        // 統計・実績・ログを保存するフォルダ名(TOH-Kとは別にする) / Folder for statistics, achievements and logs (kept apart from TOH-K)
+        public const string DataFolderName = "TownOfHost_Wakaba";
 
         /// 配布するデバッグ版なのであればtrue。リリース時にはfalseにすること。
         public static bool DebugVersion = false;
@@ -187,7 +190,7 @@ namespace TownOfHost
             Instance = this;
 
             //Client Options
-            HideName = Config.Bind("Client Options", "Hide Game Code Name", "Town Of Host-K");
+            HideName = Config.Bind("Client Options", "Hide Game Code Name", ModName);
             HideColor = Config.Bind("Client Options", "Hide Game Code Color", $"{ModColor}");
             ForceJapanese = Config.Bind("Client Options", "Force Japanese", false);
             JapaneseRoleName = Config.Bind("Client Options", "Japanese Role Name", true);
@@ -213,7 +216,7 @@ namespace TownOfHost
             DebugKeyInput = Config.Bind("Authentication", "Debug Key", "");
             ExplosionKeyInput = Config.Bind("Authentication", "Explosion Key", "");
 
-            Logger = BepInEx.Logging.Logger.CreateLogSource("TownOfHost-K");
+            Logger = BepInEx.Logging.Logger.CreateLogSource("TownOfHost-Wakaba");
             TownOfHost.Logger.Enable();
             TownOfHost.Logger.Disable("NotifyRoles");
             TownOfHost.Logger.Disable("SendRPC");
@@ -390,6 +393,7 @@ namespace TownOfHost
         WhiteLovers = CustomRoles.WhiteLovers,
         PurpleLovers = CustomRoles.PurpleLovers,
         MadonnaLovers = CustomRoles.MadonnaLovers,
+        PureLovers = CustomRoles.PureLovers,
         OneLove = CustomRoles.OneLove,
         Executioner = CustomRoles.Executioner,
         Arsonist = CustomRoles.Arsonist,

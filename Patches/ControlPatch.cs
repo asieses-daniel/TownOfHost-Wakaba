@@ -66,13 +66,7 @@ namespace TownOfHost
             {
                 Logger.Info($"YRWoKentisitaze", "KeyCommand");
                 Event.Special = GameStates.IsNotJoined;
-                if (Event.Special)
-                {
-                    if (CredentialsPatch.TohkLogo)
-                    {
-                        CredentialsPatch.TohkLogo.sprite = UtilsSprite.LoadSprite("TownOfHost.Resources.TOHK.TownOfHost-K_A.png", 300f);
-                    }
-                }
+                // TOH-Kのロゴ画像に差し替える処理は、文字ロゴにしたため行わない
             }
             //ログファイルのダンプ
             if (GetKeysDown(KeyCode.F1, KeyCode.LeftControl))

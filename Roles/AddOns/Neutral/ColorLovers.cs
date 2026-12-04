@@ -15,6 +15,8 @@ class ColorLovers
     public static Dictionary<CustomRoles, ColorLovers> Alldatas = new();
     public CustomRoles LoverRole { get; private set; }
     public int Id { get; private set; }
+    /// <summary>ランダム配役せず、役職の能力でペアを作る恋人(わかば村: 純愛者)</summary>
+    public bool IsManual { get; private set; }
     public List<PlayerControl> LoverPlayer = new();
     public bool IsLoversDead = true;
     public OptionItem LoverCanSeeRole;
@@ -34,7 +36,8 @@ class ColorLovers
         CustomRoles.King,
         CustomRoles.GM,
         CustomRoles.Vega,
-        CustomRoles.Altair
+        CustomRoles.Altair,
+        CustomRoles.PureLover
     };
     public ColorLovers(CustomRoles role, int id)
     {
@@ -59,6 +62,37 @@ class ColorLovers
 
         if (!Alldatas.TryAdd(role, this)) Logger.Error($"{role}重複したColorLovers", "ColorLovers");
     }
+    /// <summary>
+    /// 役職の能力でペアを作る恋人を登録する。設定は役職側の項目を使う。
+    /// </summary>
+    public ColorLovers(CustomRoles role, OptionItem canSeeRole, OptionItem canAddWin, OptionItem win3player)
+    {
+        LoverRole = role;
+        Id = -1;
+        IsManual = true;
+        LoverCanSeeRole = canSeeRole;
+        LoverCanAddWin = canAddWin;
+        Win3player = win3player;
+
+        if (!Alldatas.TryAdd(role, this)) Logger.Error($"{role}重複したColorLovers", "ColorLovers");
+    }
+    /// <summary>
+    /// 2人を恋人にする(ホストのみ)。
+    /// </summary>
+    public void SetPair(PlayerControl player1, PlayerControl player2)
+    {
+        if (!AmongUsClient.Instance.AmHost) return;
+        LoverPlayer.Clear();
+        foreach (var pc in new[] { player1, player2 })
+        {
+            Lovers.HaveLoverDontTaskPlayers.Add(pc.PlayerId);
+            pc.RpcSetCustomRole(LoverRole);
+            LoverPlayer.Add(pc);
+            Logger.Info($"役職設定{pc.Data.GetLogPlayerName()} => {LoverRole}", "Lover");
+        }
+        IsLoversDead = false;
+        RPC.SyncLoversPlayers(LoverRole);
+    }
     public void Reset()
     {
         LoverPlayer.Clear();
@@ -69,6 +103,7 @@ class ColorLovers
     {
         LoverPlayer.Clear();
         IsLoversDead = false;
+        if (IsManual) return;
         if (!LoverSetRole.GetBool()) return;
         if (!LoverRole.IsPresent()) return;
 
@@ -112,6 +147,7 @@ class ColorLovers
     }
     public void AssingOther()
     {
+        if (IsManual) return;
         if (!LoverRole.IsPresent()) return;
         if (2 <= LoverPlayer.Count) return;
         var count = Math.Clamp(LoverRole.GetRealCount(), 0, PlayerCatch.AllPlayerControls.Where(pc => !Loverremove.Contains(pc.GetCustomRole()) && !pc.IsLovers()).Count());
@@ -186,7 +222,7 @@ class ColorLovers
     #region Suicide
     public void LoversSuicide(byte deathId = 0x7f, bool isExiled = false)
     {
-        if (LoverRole.IsPresent() && IsLoversDead == false)
+        if ((IsManual || LoverRole.IsPresent()) && IsLoversDead == false)
         {
             foreach (var loversPlayer in LoverPlayer)
             {

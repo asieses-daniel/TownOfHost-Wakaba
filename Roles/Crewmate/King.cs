@@ -99,10 +99,6 @@ public sealed class King : RoleBase
     {
         info.GuardPower = 9;
         var (killer, target) = info.AppearanceTuple;
-        if (killer.GetRoleClass() is BountyHunter bountyHunter)
-        {
-            bountyHunter.OnKingKill(this);
-        }
         killer.SetKillCooldown(target: target);
         return false;
     }

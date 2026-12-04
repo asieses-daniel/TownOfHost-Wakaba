@@ -8,8 +8,8 @@ using Hazel;
 using TownOfHost.Modules;
 using TownOfHost.Roles;
 using TownOfHost.Roles.Core;
-using TownOfHost.Roles.Ghost;
 using TownOfHost.Roles.AddOns.Common;
+using TownOfHost.Roles.Ghost;
 
 using static TownOfHost.Translator;
 using TownOfHost.Roles.AddOns.Neutral;
@@ -116,7 +116,6 @@ namespace TownOfHost
                     Main.LastNotifyNames[pair] = target.name;
                 }
             }
-            StreamerInfo.ChangeList(allname);
             List<PlayerControl> players = new();
             PlayerCatch.AllPlayerControls.Do(x => players.Add(x));
             PlayerCatch.AllPlayerNetId = new();

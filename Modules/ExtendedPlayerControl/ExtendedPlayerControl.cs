@@ -102,6 +102,9 @@ namespace TownOfHost
                 {
                     player.ResetKillCooldown();
                 }
+                // わかば村: バーサーカーの自動キルをキルボタンのクールと合わせる
+                if (AmongUsClient.Instance.AmHost && player.GetRoleClass() is Roles.Impostor.Berserker ramuchi)
+                    ramuchi.OnSetKillCooldown(0f <= time ? time : Main.AllPlayerKillCooldown[player.PlayerId]);
                 if (0f <= time)
                 {
                     Main.AllPlayerKillCooldown[player.PlayerId] = time * 2;
@@ -190,7 +193,6 @@ namespace TownOfHost
         {
             var roleClass = player.GetRoleClass();
             var role = player.GetCustomRole();
-            if (role is CustomRoles.Amnesiac && Amnesiac.IsWolf) return UtilsRoleText.GetRoleColor(CustomRoles.WolfBoy);
 
             if (player.Is(CustomRoles.Amnesia))
             {
@@ -458,7 +460,6 @@ namespace TownOfHost
         public static bool IsNeutralKiller(this PlayerControl player)
         {
             if (player.GetRoleClass() is BakeCat bakeCat) return bakeCat.Team is not ISchrodingerCatOwner.TeamType.None;
-            if (player.GetRoleClass() is MadBetrayer) return MadBetrayer.IsMadmate() is false;
 
 
             return player.GetCustomRole().IsNeutralKiller();
@@ -471,7 +472,7 @@ namespace TownOfHost
                 return false;
             }
             // seerが死亡済で，霊界から死因が見える設定がON
-            if (!seer.IsAlive() && (Options.GhostCanSeeDeathReason.GetBool() || !Options.GhostOptions.GetBool()) && !seer.Is(CustomRoles.AsistingAngel) && (!seer.IsGhostRole() || Options.GhostRoleCanSeeDeathReason.GetBool()))
+            if (!seer.IsAlive() && (Options.GhostCanSeeDeathReason.GetBool() || !Options.GhostOptions.GetBool()) && !seer.Is(CustomRoles.AsistingAngel))
             {
                 return true;
             }
@@ -531,13 +532,6 @@ namespace TownOfHost
                         break;
                 }
 
-            if (role is CustomRoles.Amnesiac)
-            {
-                if (roleClass is Amnesiac amnesiac && !amnesiac.Realized)
-                {
-                    text = Amnesiac.IsWolf ? CustomRoles.WolfBoy.ToString() : CustomRoles.Sheriff.ToString();
-                }
-            }
 
             var Info = (role.IsVanilla() ? "Blurb" : "Info") + (InfoLong ? "Long" : "");
             if (player.IsGhostRole())

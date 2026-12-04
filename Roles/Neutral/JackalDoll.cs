@@ -72,7 +72,6 @@ public sealed class JackalDoll : RoleBase
     public static int GetSideKickCount()
     {
         if ((CustomRoles.Jackal.IsEnable() && Jackal.OptionCanMakeSidekick.GetBool())
-        || (CustomRoles.JackalAlien.IsEnable() && JackalAlien.OptionCanMakeSidekick.GetBool())
         || (CustomRoles.JackalMafia.IsEnable() && JackalMafia.OptionCanMakeSidekick.GetBool())
         || (CustomRoles.JackalWolf.IsEnable() && JackalWolf.OptionHaveRole.GetRole().CanMakeMadmate()))
         {
@@ -159,32 +158,6 @@ public sealed class JackalDoll : RoleBase
                 }
             }
             if (JackalMafia.OptionImpostorCanSeeNameColor.GetBool())
-            {
-                foreach (var imp in PlayerCatch.AllPlayerFirstTypes.Where(x => x.Value is CustomRoleTypes.Impostor))
-                {
-                    var impostorstate = PlayerState.GetByPlayerId(imp.Key);
-                    if (impostorstate.TargetColorData.ContainsKey(doll.PlayerId)) NameColorManager.Remove(imp.Key, doll.PlayerId);
-                    NameColorManager.Add(imp.Key, doll.PlayerId, "ffffff");
-                }
-            }
-        }
-        if (owner.Is(CustomRoles.JackalAlien))
-        {
-            if (JackalAlien.OptionSidekickPromotion.GetBool())
-            {
-                Main.AllPlayerKillCooldown[doll.PlayerId] = JackalAlien.OptionKillCooldown.GetFloat();
-                BossAndSidekicks.Add(doll.PlayerId, (owner.PlayerId, CustomRoles.JackalAlien));
-                (doll.GetRoleClass() as JackalDoll).SetSidekick(owner.PlayerId, CustomRoles.JackalAlien);
-            }
-            if (JackalAlien.OptionSidekickCanSeeOldImpostorTeammates.GetBool())
-            {
-                foreach (var imp in PlayerCatch.AllPlayerFirstTypes.Where(x => x.Value is CustomRoleTypes.Impostor))
-                {
-                    if (state.TargetColorData.ContainsKey(imp.Key)) NameColorManager.Remove(doll.PlayerId, imp.Key);
-                    NameColorManager.Add(doll.PlayerId, imp.Key, "ffffff");
-                }
-            }
-            if (JackalAlien.OptionImpostorCanSeeNameColor.GetBool())
             {
                 foreach (var imp in PlayerCatch.AllPlayerFirstTypes.Where(x => x.Value is CustomRoleTypes.Impostor))
                 {

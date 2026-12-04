@@ -8,8 +8,8 @@ using AmongUs.GameOptions;
 
 using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
-using TownOfHost.Roles.Core.Interfaces;
 using TownOfHost.Roles.Ghost;
+using TownOfHost.Roles.Core.Interfaces;
 using TownOfHost.Roles.AddOns.Common;
 using TownOfHost.Patches.ISystemType;
 using TownOfHost.Roles.Neutral;
@@ -636,15 +636,7 @@ namespace TownOfHost
 
             if (__instance.IsGhostRole())
             {
-                Ghostbuttoner.UseAbility(__instance);
-                GhostNoiseSender.UseAbility(__instance, target);
-                GhostReseter.UseAbility(__instance, target);
-                GhostRumour.UseAbility(__instance, target);
                 GuardianAngel.UseAbility(__instance, target);
-                DemonicTracker.UseAbility(__instance, target);
-                DemonicCrusher.UseAbility(__instance);
-                DemonicVenter.UseAbility(__instance, target);
-                AsistingAngel.UseAbility(__instance, target);
                 return false;
             }
 

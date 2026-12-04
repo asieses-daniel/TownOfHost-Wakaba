@@ -37,7 +37,6 @@ namespace TownOfHost
             Main.ForcedGameEndColl = 0;
             GameStates.canmusic = true;
             MainMenuManagerPatch.DestroyButton();
-            StreamerInfo.JoinGame();
             SlotRoleAssign.Reset();
             ErrorText.Instance.Clear();
             foreach (var pc in PlayerCatch.AllPlayerControls)
@@ -108,7 +107,6 @@ namespace TownOfHost
     {
         public static void Prefix(InnerNetClient __instance, DisconnectReasons reason, string stringReason)
         {
-            StreamerInfo.DisconnectInternal();
             // 部屋変わる時のみ更新
             OnPlayerJoinedPatch.kickpuidlist = [];
             Logger.Info($"切断(理由:{reason}:{stringReason}, ping:{__instance.Ping},FriendCode:{__instance?.GetClient(__instance.ClientId)?.FriendCode},PUID:{__instance?.GetClient(__instance.ClientId)?.ProductUserId})", "Session");
@@ -220,13 +218,6 @@ namespace TownOfHost
             {
                 BanManager.CheckDenyNamePlayer(client);
             }
-            if (StreamerInfo.JoinPlayer(client) is false)
-            {
-                AmongUsClient.Instance.KickPlayer(client.Id, false);
-                Logger.seeingame($"{client?.PlayerName}は参加希望者ではないため、kickしました");
-                Logger.Info($"参加希望に無いプレイヤー{client?.PlayerName}({client.FriendCode})をKickしました。", "Kick");
-                return;
-            }
         }
     }
     [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnPlayerLeft))]
@@ -322,7 +313,6 @@ namespace TownOfHost
                 {
                     SelectRolesPatch.Disconnected.Add(info.PlayerId);
                 }
-                StreamerInfo.LeftPlayer(info);
             }
         }
     }
@@ -365,14 +355,14 @@ namespace TownOfHost
                 var text2 = "</size><#ff1919>公開ルームからMod部屋へ勧誘/誘導をするのは<b>禁止</b>です</color>。<size=40%>\n<#ff1919>勧誘/誘導行為</color>にあった場合はスクリーンショット等と一緒に開発者にお知らせください。";
                 var text3 = "\n\nコマンド一覧は「/cmd /h」と送信することで確認できます。";//"</size>\n<size=60%>\n☆参加型配信を行ったり、SNSで募集するのは?\n<size=50%>→<#352ac9>全然大丈夫です!!やっちゃってください!!</color>\n　<#fc8803>バニラAmongUsの公開ルーム</color>での<red>宣伝/勧誘/誘導</color>がダメなのです!!</size>";
                 var text4 = "";//"\n☆開発者から許可貰ってるって言ってる?　　\n<size=50%>→<#c9145a>個々で許可を出しておりません</color>!!大噓つきですよ!!</size>\n☆公開ルームに参加し、コード宣伝して「来てね～」って言うのは?\n<size=50%>→<#ff1919>勧誘/誘導</color>に当たるのでダメです。迷惑考えてくださいよ!!";
-                Utils.SendMessage($"{text}{text2}{text3}{text4}", Sendto, $"<{Main.ModColor}>【This Room Use \"Town Of Host-K\"】</color>");
+                Utils.SendMessage($"{text}{text2}{text3}{text4}", Sendto, $"<{Main.ModColor}>【This Room Use \"{Main.ModName}\"】</color>");
             }
             else
             {
                 var varsion = Main.PluginShowVersion;
                 var text = $"<size=70%>This Room Use \n<{Main.ModColor}><size=180%><b>{Main.ModName}</color></b></size> v.{varsion}\n<size=40%>\n\n</size>Mods are currently not available in <#fc8803> public rooms in AmongUs.</color><size=80%>\n";
                 var text2 = "</size><#ff1919>Solicitation or inducement from a public room to a mod room is <b>forbidden</b></color>. <size=40%>\nIf you encounter any <#ff1919>solicitation or inducement</color>, please notify the developer with a screenshot or other information.";
-                Utils.SendMessage($"{text}{text2}", Sendto, $"<{Main.ModColor}>【This Room Use \"Town Of Host-K\"】</color>");
+                Utils.SendMessage($"{text}{text2}", Sendto, $"<{Main.ModColor}>【This Room Use \"{Main.ModName}\"】</color>");
             }
 
             if (Options.AutoDisplayLastResult.GetBool() && PlayerState.AllPlayerStates.Count != 0 && (Sendto == byte.MaxValue || Main.clientIdList.Contains(Sendto.GetPlayerControl()?.GetClientId() ?? -1)))
@@ -394,7 +384,7 @@ namespace TownOfHost
                 if (Main.UseingJapanese)
                     Utils.SendMessage($"<size=120%>☆これはデバッグ版です☆</size>\n<line-height=80%><size=70%>\n・正式リリース版ではありません。\n・バグが発生する場合があります。\nバグが発生した場合はTOH-KのDiscordで報告すること!", Sendto, "<#ff1919>【=====　これはデバッグ版です　=====】</color>");
                 else
-                    Utils.SendMessage($"<size=120%>☆This is a debug version☆</size=120%>\n<line-height=80%><size=70%>This is not an official release version. \n If you encounter a bug, report it on TOH-K Discord!", Sendto, "<#ff1919>【==　This is Debug version　==】</color>");
+                    Utils.SendMessage($"<size=120%>☆This is a debug version☆</size=120%>\n<line-height=80%><size=70%>This is not an official release version. \n If you encounter a bug, report it on GitHub Issues!", Sendto, "<#ff1919>【==　This is Debug version　==】</color>");
             }
         }
     }

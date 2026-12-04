@@ -34,7 +34,8 @@ class Lovers
         CustomRoles.King,
         CustomRoles.GM,
         CustomRoles.Vega,
-        CustomRoles.Altair
+        CustomRoles.Altair,
+        CustomRoles.PureLover
     };
     public static void SetLoversOptions()
     {
@@ -80,7 +81,9 @@ class Lovers
 
         if (ColorLovers.Alldatas.TryGetValue(role, out var data))
         {
-            for (int i = 0; i < reader.ReadInt32(); i++)
+            var count = reader.ReadInt32();
+            data.LoverPlayer.Clear();
+            for (int i = 0; i < count; i++)
             {
                 var targetid = reader.ReadByte();
                 data.LoverPlayer.Add(targetid.GetPlayerControl());
@@ -104,6 +107,7 @@ class Lovers
             if (player.Is(CustomRoles.King)) continue;
             if (player.Is(CustomRoles.Vega)) continue;
             if (player.Is(CustomRoles.Altair)) continue;
+            if (player.Is(CustomRoles.PureLover)) continue;
             allPlayers.Add(player);
         }
 

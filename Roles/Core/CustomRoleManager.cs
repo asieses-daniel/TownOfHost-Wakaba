@@ -8,8 +8,8 @@ using HarmonyLib;
 using AmongUs.GameOptions;
 
 using TownOfHost.Roles.Core.Interfaces;
-using TownOfHost.Roles.AddOns.Common;
 using TownOfHost.Roles.Ghost;
+using TownOfHost.Roles.AddOns.Common;
 using TownOfHost.Roles.Crewmate;
 using TownOfHost.Roles.Impostor;
 using TownOfHost.Modules;
@@ -84,13 +84,6 @@ public static class CustomRoleManager
         {
             if (killer.IsKiller)
             {
-                if (killerRole is EarnestWolf earnestWolf)//最優先
-                {
-                    if (Amnesia.CheckAbility(attemptKiller))
-                        if (earnestWolf.OnCheckMurderAsEarnestWolf(info))
-                            return true;
-                }
-
                 if (targetRole != null && info.DontRoleAbility is not true)
                 {
                     if (Amnesia.CheckAbility(attemptTarget))
@@ -104,15 +97,6 @@ public static class CustomRoleManager
                     }
                 }
 
-                if (AsistingAngel.Guard)
-                {
-                    if (attemptTarget == AsistingAngel.Asist)
-                    {
-                        GuardreasonNumber = 2;
-                        info.GuardPower = 1;
-                        Achievements.RpcCompleteAchievement(AsistingAngel.AsistingAngelId, 0, AsistingAngel.achievements[0]);
-                    }
-                }
                 //守護天使ちゃんの天使チェック
                 if (GuardianAngel.GuardianAngelGuarding.ContainsKey(attemptTarget.PlayerId))
                 {
@@ -202,10 +186,6 @@ public static class CustomRoleManager
                         if (GuardianAngel.GuardianAngelGuarding.ContainsKey(attemptTarget.PlayerId))
                             GuardianAngel.GuardianAngelGuarding[attemptTarget.PlayerId] = (999f, owner);
                         break;
-                    case 2://AsistingAngel
-                        UtilsGameLog.AddGameLog($"AsistingAngel", UtilsName.GetPlayerColor(PlayerCatch.AllPlayerControls.FirstOrDefault(x => x.Is(CustomRoles.AsistingAngel)))
-                        + ":  " + string.Format(Translator.GetString("GuardMaster.Guard"), UtilsName.GetPlayerColor(attemptKiller, true)));
-                        break;
                     case 3://Role
                         break;
                     case 4:
@@ -248,24 +228,6 @@ public static class CustomRoleManager
                             else
                                 appearanceTarget.RpcSetRoleDesync(RoleTypes.Noisemaker, pc.GetClientId());
                         }
-                }
-            }
-            if (GhostNoiseSender.Nois.ContainsValue(appearanceTarget.PlayerId))
-            {
-                if (AmongUsClient.Instance.AmHost)
-                {
-                    foreach (var gn in GhostNoiseSender.Nois.Where(n => n.Value == appearanceTarget.PlayerId))
-                    {
-                        Achievements.RpcCompleteAchievement(gn.Key, 0, GhostNoiseSender.achievements[0]);
-                    }
-                    foreach (var pc in PlayerCatch.AllPlayerControls)
-                    {
-                        if (pc == PlayerControl.LocalPlayer)
-                            appearanceTarget.StartCoroutine(appearanceTarget.CoSetRole(RoleTypes.Noisemaker, true));
-                        else
-                            appearanceTarget.RpcSetRoleDesync(RoleTypes.Noisemaker, pc.GetClientId());
-                        appearanceTarget.SyncSettings();
-                    }
                 }
             }
 
@@ -567,17 +529,9 @@ public static class CustomRoleManager
                 case CustomRoles.OneWolf: OneWolf.Add(pc.PlayerId); break;
                 case CustomRoles.Stack: Stack.Add(pc.PlayerId); break;
 
-                case CustomRoles.Ghostbuttoner: Ghostbuttoner.Add(pc.PlayerId); break;
-                case CustomRoles.GhostNoiseSender: GhostNoiseSender.Add(pc.PlayerId); break;
-                case CustomRoles.GhostReseter: GhostReseter.Add(pc.PlayerId); break;
-                case CustomRoles.GhostRumour: GhostRumour.Add(pc.PlayerId); break;
                 case CustomRoles.GuardianAngel: GuardianAngel.Add(pc.PlayerId); break;
-                case CustomRoles.DemonicTracker: DemonicTracker.Add(pc.PlayerId); break;
-                case CustomRoles.DemonicVenter: DemonicVenter.Add(pc.PlayerId); break;
-                case CustomRoles.DemonicCrusher: DemonicCrusher.Add(pc.PlayerId); break;
-                case CustomRoles.DemonicSupporter: DemonicSupporter.Add(pc.PlayerId); break;
-                case CustomRoles.AsistingAngel: AsistingAngel.Add(pc.PlayerId); break;
                 case CustomRoles.SpiritGuide: SpiritGuide.Add(pc.PlayerId); break;
+
             }
         }
     }
@@ -996,6 +950,10 @@ public enum CustomRoles
     Braid,
     Vega,
     Altair,
+    //わかば村
+    PureLover,
+    Berserker,
+    HazyDetective,
     // Sub-roll after 500
     NotAssigned = 500,
     LastImpostor,
@@ -1060,6 +1018,8 @@ public enum CustomRoles
     GhostRumour,
     //NeutralGhost
     AsistingAngel,
+    //わかば村: 純愛者で結ばれた恋人
+    PureLovers,
 }
 public enum CustomRoleTypes
 {

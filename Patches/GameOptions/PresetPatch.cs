@@ -23,87 +23,67 @@ class PresetMenu
 
         var RoleReset = CreatePresetButton(GetString("RoleReset"), new Color32(255, 100, 255, byte.MaxValue), 0, () =>
         {
-            foreach (var roleopt in Options.CustomRoleSpawnChances)
-            {
-                if (roleopt.Value.GetValue() is not 0)
-                    roleopt.Value.SetValue(0, false, false);
-            }
-            foreach (var slotopt in OptionItem.AllOptions.Where(opt => opt.Name.Contains("SlotRole")))
-            {
-                if (slotopt is AssignOptionItem assignOption)
-                {
-                    assignOption.SetRoleValue([]);
-                }
-            }
+            ResetRoles();
             OptionItem.SyncAllOptions();
             OptionSaver.Save();
         });
 
-        var SheriffAndMad = CreatePresetButton(GetString("SheriffAndMadPreset"), new Color32(255, 178, 40, byte.MaxValue), 1, () =>
+        // わかば村6人レギュ: MAP POLUS / インポスター イビルハッカー
+        var Wakaba6 = CreatePresetButton("わかば村6人レギュ\n<size=60%>イビルハッカー</size>", new Color32(143, 209, 79, byte.MaxValue), 1, () =>
         {
-            foreach (var roleopt in Options.CustomRoleSpawnChances)
-            {
-                bool IsShrima = roleopt.Key is CustomRoles.Sheriff or CustomRoles.MadSnitch or CustomRoles.EvilHacker or CustomRoles.EvilTracker;
-                roleopt.Value.SetValue(IsShrima ? 10 : 0, false, false);
-            }
-            OptionItem.SyncAllOptions();
-            OptionSaver.Save();
+            ApplyWakabaRegulation(MapNames.Polus, CustomRoles.EvilHacker);
         });
 
-        var SetMenyRole = CreatePresetButton(GetString("SetMenyRole"), new Color32(255, 0, 40, byte.MaxValue), 2, () =>
+        // わかば村7人レギュ: MAP POLUS / インポスター イビルハッカー / クルー マッドスニッチ・メイヤー
+        var Wakaba7 = CreatePresetButton("わかば村7人レギュ\n<size=60%>イビルハッカー・マッドスニッチ・メイヤー</size>", new Color32(110, 170, 60, byte.MaxValue), 2, () =>
         {
-            foreach (var roleopt in Options.CustomRoleSpawnChances)
-            {
-                bool IsShrima = roleopt.Key is CustomRoles.Jumper or CustomRoles.EvilSatellite or CustomRoles.MadGuardian or CustomRoles.SwitchSheriff or CustomRoles.PonkotuTeller or CustomRoles.Insider
-                or CustomRoles.Stolener or CustomRoles.Snowman or CustomRoles.Walker or CustomRoles.Jackal or CustomRoles.Jester;
-                if ((IsShrima ? 10 : 0) != roleopt.Value.GetValue()) roleopt.Value.SetValue(IsShrima ? 10 : 0, false, false);
-            }
-            OptionItem.SyncAllOptions();
-            OptionSaver.Save();
+            ApplyWakabaRegulation(MapNames.Polus, CustomRoles.EvilHacker, CustomRoles.MadSnitch, CustomRoles.Mayor);
         });
+    }
 
-        var SetAllRole = CreatePresetButton($"<#aa84f0>{GetString("AllRole")}</color>", new Color32(69, 24, 153, byte.MaxValue), 3, () =>
+    /// <summary>全役職の出現率を0にし、スロット指定も空にする</summary>
+    private static void ResetRoles()
+    {
+        foreach (var roleopt in Options.CustomRoleSpawnChances)
         {
-            foreach (var option in Options.CustomRoleSpawnChances)
+            if (roleopt.Value.GetValue() is not 0)
+                roleopt.Value.SetValue(0, false, false);
+        }
+        foreach (var slotopt in OptionItem.AllOptions.Where(opt => opt.Name.Contains("SlotRole")))
+        {
+            if (slotopt is AssignOptionItem assignOption)
             {
-                var role = option.Key;
-                if (role is CustomRoles.NotAssigned) continue;
-                if (Event.CheckRole(role) is false) continue;
-                if (role.IsImpostor() || role.IsCrewmate() || role.IsMadmate() || role.IsNeutral())
-                {
-                    if (option.Value.GetValue() is not 10)
-                        option.Value.SetValue(10, false, false);
-                }
+                assignOption.SetRoleValue([]);
             }
-            OptionItem.SyncAllOptions();
-            OptionSaver.Save();
-        });
+        }
+    }
 
-        var SetAllRoleAndAddon = CreatePresetButton($"<#aa84f0>{GetString("AllRoleAndSubRole")}</color>", new Color32(60, 60, 60, byte.MaxValue), 4, () =>
+    /// <summary>わかば村のレギュレーションを適用する(指定役職は100%・1人、マップ固定)</summary>
+    private static void ApplyWakabaRegulation(MapNames map, params CustomRoles[] roles)
+    {
+        ResetRoles();
+        foreach (var role in roles)
         {
-            foreach (var option in Options.CustomRoleSpawnChances)
-            {
-                var role = option.Key;
-                if (role is CustomRoles.NotAssigned) continue;
-                if (Event.CheckRole(role) is false) continue;
-                if (option.Value.GetValue() is not 10)
-                    option.Value.SetValue(10, false, false);
-            }
-            OptionItem.SyncAllOptions();
-            OptionSaver.Save();
-        });
+            if (Options.CustomRoleSpawnChances.TryGetValue(role, out var chance)) chance.SetValue(10, false, false);
+            // 人数オプションは値ではなくインデックスで持っているので、「1人」に当たるインデックスを入れる
+            if (Options.CustomRoleCounts.TryGetValue(role, out var count))
+                count.SetValue(count is IntegerOptionItem intOpt ? intOpt.Rule.GetNearestIndex(1) : 0, false, false);
+        }
 
-        var SetSuddenDeathMode = CreatePresetButton($"<#ffaf8a>{GetString("SetSuddenDeathMode")}</color>", new Color32(242, 125, 70, byte.MaxValue), 5, () =>
+        // マップを固定する(ランダムマップは切る)
+        if (Options.RandomMapsMode.GetBool()) Options.RandomMapsMode.SetValue(0, false, false);
+        Main.NormalOptions.MapId = (byte)map;
+        GameManager.Instance?.LogicOptions?.SyncOptions();
+
+        // POLUSはランダムスポーンをONにする
+        if (map is MapNames.Polus)
         {
-            foreach (var option in Options.CustomRoleSpawnChances.Where(option => option.Key is not CustomRoles.NotAssigned && Event.CheckRole(option.Key)))
-            {
-                int IsShrima = option.Key is CustomRoles.Jumper or CustomRoles.Evilgambler or CustomRoles.EvilHacker or CustomRoles.Mole or CustomRoles.QuickKiller or CustomRoles.Sniper
-                or CustomRoles.UltraStar or CustomRoles.Shyboy or CustomRoles.DoppelGanger or CustomRoles.Terrorist or CustomRoles.Vulture ? 10 : 0;
-                if (option.Value.GetValue() != IsShrima) option.Value.SetValue(IsShrima, false, false);
-            }
-            OptionItem.SyncAllOptions();
-            OptionSaver.Save();
-        });
+            if (Options.EnableRandomSpawn.CurrentValue is 0) Options.EnableRandomSpawn.SetValue(1, false, false);
+            if (Options.RandomSpawnPolus.CurrentValue is 0) Options.RandomSpawnPolus.SetValue(1, false, false);
+        }
+
+        OptionItem.SyncAllOptions();
+        OptionSaver.Save();
     }
 
     private static PassiveButton CreatePresetButton(string text, Color32 color, int yNum, Action onClick)

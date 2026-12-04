@@ -170,7 +170,7 @@ namespace TownOfHost
                 RoleSettingsButton.gameObject.SetActive(false);
 
                 ModSettingsButton.gameObject.name = "TownOfHostSetting";
-                ModSettingsButton.buttonText.text = "TownOfHost-K";
+                ModSettingsButton.buttonText.text = Main.ModName;
                 var activeSprite = ModSettingsButton.activeSprites.GetComponent<SpriteRenderer>();
                 var selectedSprite = ModSettingsButton.selectedSprites.GetComponent<SpriteRenderer>();
                 activeSprite.color = StringHelper.CodeColor(Main.ModColor);
@@ -297,9 +297,6 @@ namespace TownOfHost
 
                 ErrorNumber = 7;
                 var templateTabButton = ModSettingsTab.AllButton;
-                {
-                    Object.Destroy(templateTabButton.buttonText.gameObject);
-                }
 
                 ModSettingsTab.roleTabs = new();
                 tabButtons = new();
@@ -316,13 +313,17 @@ namespace TownOfHost
 
                     var tabButton = Object.Instantiate(templateTabButton, templateTabButton.transform.parent);
                     tabButton.name = tab.ToString();
-                    tabButton.transform.position = templateTabButton.transform.position + new Vector3((0.762f * i * 0.8f) + (0.762f * i * 0.2f), 0, -300f);
-                    tabButton.inactiveSprites.GetComponent<SpriteRenderer>().sprite = UtilsSprite.LoadSprite($"TownOfHost.Resources.TOHK.Tab.TabIcon_{tab}.png", 60);
-                    tabButton.activeSprites.GetComponent<SpriteRenderer>().sprite = UtilsSprite.LoadSprite($"TownOfHost.Resources.TOHK.Tab.TabIcon_S_{tab}.png", 120);
-                    tabButton.selectedSprites.GetComponent<SpriteRenderer>().sprite = UtilsSprite.LoadSprite($"TownOfHost.Resources.TOHK.Tab.TabIcon_{tab}.png", 120);
+                    // わかば村: マッド役職タブは使わないので隠して詰める
+                    var pos = i > (int)TabGroup.MadmateRoles ? i - 1 : i;
+                    tabButton.transform.position = templateTabButton.transform.position + new Vector3((0.762f * pos * 0.8f) + (0.762f * pos * 0.2f), 0, -300f);
+                    if (tab is TabGroup.MadmateRoles) tabButton.gameObject.SetActive(false);
+                    // わかば村: TOH-K のタブアイコン画像は使わず、バニラのタブに短い文字を出す
+                    tabButton.buttonText.DestroyTranslator();
+                    tabButton.buttonText.text = GetTabShortName(tab);
 
                     tabButtons.Add(tabButton);
                 }
+                Object.Destroy(templateTabButton.buttonText.gameObject);
                 ErrorNumber = 8;
 
                 foreach (var role in EnumHelper.GetAllValues<CustomRoles>())
@@ -352,12 +353,10 @@ namespace TownOfHost
                             var tabButton = tabButtons[i];
                             if (tab != n) menus[n].SetActive(false);
                             tabButton.SelectButton(false);
-                            tabButton.selectedSprites.GetComponent<SpriteRenderer>().sprite = UtilsSprite.LoadSprite($"TownOfHost.Resources.TOHK.Tab.TabIcon_{n}.png", 120);
                         }
                         crmenus[NowRoleTab].SetActive(false);
                         NowRoleTab = CustomRoles.NotAssigned;
                         tabButton.SelectButton(true);
-                        tabButton.selectedSprites.GetComponent<SpriteRenderer>().sprite = UtilsSprite.LoadSprite($"TownOfHost.Resources.TOHK.Tab.TabIcon_S_{tab}.png", 120);
                         menus[tab].SetActive(true);
                         var tabTitle = ModSettingsTab.quotaHeader;
                         CategoryHeaderEditRole[] tabSubTitle = tabTitle.transform.parent.GetComponentsInChildren<CategoryHeaderEditRole>();
@@ -492,19 +491,19 @@ namespace TownOfHost
                     VanillaOptionHolder.ResetVanilla();
                     OptionItem.SyncAllOptions();
                     OptionSaver.Save();
-                }), UtilsSprite.LoadSprite("TownOfHost.Resources.TOHK.RESET-STG.png", 150f));
+                }), "リセット");
                 CreateButton("OptionCopy", Color.green, -3.9f, new Action(() =>
                 {
                     OptionSerializer.SaveToClipboard();
                     GameSettingMenuChangeTabPatch.meg = GetString("OptionCopyMeg");
                     timer = 3;
-                }), UtilsSprite.LoadSprite("TownOfHost.Resources.TOHK.COPY-STG.png", 180f));
+                }), "コピー");
                 CreateButton("OptionLoad", Color.green, -3.25f, new Action(() =>
                 {
                     OptionSerializer.LoadFromClipboard();
                     GameSettingMenuChangeTabPatch.meg = GetString("OptionLoadMeg");
                     timer = 3;
-                }), UtilsSprite.LoadSprite("TownOfHost.Resources.TOHK.LOAD-STG.png", 180f));
+                }), "ロード");
                 ErrorNumber = 13;
 
                 CreateLobbyInfo();
@@ -517,19 +516,22 @@ namespace TownOfHost
                 Logger.Error($"Error:{ErrorNumber}\n{Error.ToString()}", "OptionMenu");
             }
 
-            void CreateButton(string text, Color color, float xPos, Action action, Sprite sprite = null)
+            void CreateButton(string text, Color color, float xPos, Action action, string label)
             {
                 settingsButton ??= HudManager.Instance.SettingsButton.GetComponent<PassiveButton>();
                 var ToggleButton = Object.Instantiate(settingsButton, __instance.transform);
 
                 ToggleButton.transform.localScale -= new Vector3(0.25f, 0.25f);
                 ToggleButton.name = text;
-                if (sprite != null)
-                {
-                    ToggleButton.inactiveSprites.GetComponent<SpriteRenderer>().sprite = sprite;
-                    ToggleButton.activeSprites.GetComponent<SpriteRenderer>().sprite = sprite;
-                    ToggleButton.selectedSprites.GetComponent<SpriteRenderer>().sprite = sprite;
-                }
+                // わかば村: TOH-K のボタン画像は使わず、バニラの歯車ボタンの下に文字で用途を出す
+                var labelText = new GameObject("Label_TMP").AddComponent<TMPro.TextMeshPro>();
+                labelText.transform.SetParent(ToggleButton.transform, false);
+                labelText.gameObject.layer = ToggleButton.gameObject.layer; // UIカメラに映るレイヤーにそろえる
+                labelText.transform.localPosition = new Vector3(0f, -0.55f, -1f);
+                labelText.alignment = TMPro.TextAlignmentOptions.Center;
+                labelText.enableWordWrapping = false;
+                labelText.fontSize = 1.6f;
+                labelText.text = $"<b>{Utils.ColorString(color, label)}</b>";
 
                 ToggleButton.OnClick = new();
                 ToggleButton.OnClick.AddListener(action);
@@ -569,14 +571,32 @@ namespace TownOfHost
             }
         }
 
+        static Sprite LabelSprite;
+        /// <summary>わかば村: タブボタンに出す短い名前(TOH-K のタブアイコン画像の代わり)</summary>
+        static string GetTabShortName(TabGroup tab) => tab switch
+        {
+            // 白いタブの上でも読めるよう、各陣営の色を濃いめにしている
+            TabGroup.MainSettings => "<#4c8a1c>設定</color>",
+            TabGroup.ImpostorRoles => "<#d01010>インポ</color>",
+            TabGroup.MadmateRoles => "<#c8502a>マッド</color>",
+            TabGroup.CrewmateRoles => "<#1a7fa0>クルー</color>",
+            TabGroup.NeutralRoles => "<#555555>第三</color>",
+            TabGroup.Combinations => "<#a07800>コンビ</color>",
+            TabGroup.Addons => "<#02704f>属性</color>",
+            TabGroup.GhostRoles => "<#5050b0>幽霊</color>",
+            _ => tab.ToString(),
+        };
+
         public static void CreateOptions(TabGroup tab, Dictionary<TabGroup, GameObject> menus, Dictionary<CustomRoles, GameObject> crmenus, Transform tabtransfrom, bool forceAllTabs = false)
         {
             if (!forceAllTabs && tabGenerated.Contains(tab)) return;
             var template = GetTeamplate();
             if (template == null) return;
-            var LabelBackgroundSprite = UtilsSprite.LoadSprite($"TownOfHost.Resources.TOHK.Label.LabelBackground.png");
-            var LabelBackgroundToolSprite = UtilsSprite.LoadSprite($"TownOfHost.Resources.TOHK.Label.LabelBackgroundTool.png");
-            var ShowOptionSprite = UtilsSprite.LoadSprite($"TownOfHost.Resources.TOHK.ShowOption.png");
+            // わかば村: TOH-K のラベル画像は使わず、同じ大きさの白い四角を描く(色は行ごとに付く)
+            // ※バニラのラベル背景は暗い灰色なので、色を付けると全体が暗くなってしまう
+            if (!LabelSprite) LabelSprite = UtilsSprite.CreateWhiteSprite(202, 26);
+            var LabelBackgroundSprite = LabelSprite;
+            var LabelBackgroundToolSprite = LabelBackgroundSprite;
 
             foreach (var option in OptionItem.AllOptions)
             {
@@ -697,26 +717,6 @@ namespace TownOfHost
 
                         stringOption.LabelBackground.sprite = option.Tooltip.Invoke() == "" ? LabelBackgroundSprite : LabelBackgroundToolSprite;
 
-                        if (option.IsHeader)
-                        {
-                            var marksprite = UtilsSprite.LoadSprite($"TownOfHost.Resources.TOHK.Label.{option.Name}.png");
-                            if (UtilsRoleInfo.GetRoleByInputName(GetString(option.Name), out var role, true) && role.IsVanilla())
-                            {
-                                var roleb = RoleManager.Instance.AllRoles.ToArray().Where(x => x.Role == role.GetRoleTypes()).FirstOrDefault();
-
-                                if (roleb is not null)
-                                {
-                                    marksprite = roleb.RoleIconSolid;
-                                }
-                            }
-                            if (marksprite is not null)
-                            {
-                                var mark = Object.Instantiate(stringOption.LabelBackground, stringOption.transform);
-                                mark.sprite = marksprite;
-                                mark.transform.localPosition = new Vector3(0.53f, -0.062f, -10.1f);
-                                mark.transform.localScale = new Vector3(0.26f, 0.85f, 1);
-                            }
-                        }
                         if (option.HideValue)
                         {
                             stringOption.PlusBtn.transform.localPosition = new Vector3(100, 100, 100);
@@ -879,8 +879,8 @@ namespace TownOfHost
                                 var Showoptionbutton = Object.Instantiate(stringOption.MinusBtn, stringOption.transform);
                                 {
                                     Showoptionbutton.gameObject.name = $"{option.Name}-SetOption";
-                                    Showoptionbutton.transform.FindChild("Text_TMP").GetComponent<TMPro.TextMeshPro>().text = "";
-                                    Showoptionbutton.buttonSprite.sprite = ShowOptionSprite;
+                                    // わかば村: 画像の代わりに「>」で設定を開くボタンだと分かるようにする
+                                    Showoptionbutton.transform.FindChild("Text_TMP").GetComponent<TMPro.TextMeshPro>().text = ">";
 
                                     Showoptionbutton.OnClick = new();
                                     Showoptionbutton.OnClick.AddListener((System.Action)(() =>

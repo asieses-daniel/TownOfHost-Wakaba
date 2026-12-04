@@ -110,7 +110,6 @@ public sealed class ConnectSaver : RoleBase, IImpostor, ISelfVoter
     public override bool CheckVoteAsVoter(byte votedForId, PlayerControl voter)
     {
         if (!Canuseability()) return true;
-        if (Madmate.MadAvenger.Skill) return true;
         if (PlayerCatch.AllAlivePlayersCount < OptionMinimumPlayerCount.GetInt()) return true;
         if (Is(voter) && Max > usedcount && (target1 == byte.MaxValue || target2 == byte.MaxValue))
         {

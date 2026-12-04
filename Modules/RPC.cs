@@ -134,7 +134,8 @@ namespace TownOfHost
                     {
                         Version version = Version.Parse(reader.ReadString());
                         string tag = reader.ReadString();
-                        string forkId = 3 <= version.Major ? reader.ReadString() : Main.OriginalForkId;
+                        // 独自番号(1.x)でもフォークIDを読めるよう、残りデータの有無で判定する
+                        string forkId = reader.BytesRemaining > 0 ? reader.ReadString() : Main.OriginalForkId;
 
                         Main.playerVersion[__instance.PlayerId] = new PlayerVersion(version, tag, forkId);
                         //バージョンが一致した場合送信

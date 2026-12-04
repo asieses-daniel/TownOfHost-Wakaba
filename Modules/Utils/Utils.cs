@@ -17,7 +17,6 @@ using TownOfHost.Roles.Crewmate;
 using TownOfHost.Roles.AddOns.Common;
 using TownOfHost.Roles.AddOns.Impostor;
 using TownOfHost.Roles.AddOns.Neutral;
-using TownOfHost.Roles.Ghost;
 using static TownOfHost.Translator;
 using static TownOfHost.UtilsRoleText;
 using TownOfHost.Patches;
@@ -125,7 +124,7 @@ namespace TownOfHost
 
             if (seer.Is(CustomRoles.GM)) return true;
 
-            if (seer.Data.IsDead && (Options.GhostCanSeeKillflash.GetBool() || !Options.GhostOptions.GetBool()) && !seer.Is(CustomRoles.AsistingAngel) && (!seer.IsGhostRole() || Options.GhostRoleCanSeeKillflash.GetBool()) && target != seer) return true;
+            if (seer.Data.IsDead && (Options.GhostCanSeeKillflash.GetBool() || !Options.GhostOptions.GetBool()) && !seer.Is(CustomRoles.AsistingAngel) && target != seer) return true;
             if (seer.Data.IsDead || killer == seer || target == seer) return false;
 
             //ラスポスで付いてるのに！とかが一応ありえる。
@@ -241,7 +240,6 @@ namespace TownOfHost
             if (pc == null) return false;
             var isAlive = pc.IsAlive();
             var GhostRole = pc.IsGhostRole();
-            if (!isAlive && GhostRole) return Options.GhostRoleCanSeeKillerColor.GetBool();
             if (!isAlive && !GhostRole) return Options.GhostCanSeeKillerColor.GetBool() || !Options.GhostOptions.GetBool();
             return false;
         }
@@ -468,7 +466,7 @@ namespace TownOfHost
                         case SuffixModes.None:
                             break;
                         case SuffixModes.TOH:
-                            name += $"<size=75%>(<{Main.ModColor}>TOH-K v{Main.PluginShowVersion})</color></size>";
+                            name += $"<size=75%>(<{Main.ModColor}>{Main.ModName} v{Main.PluginShowVersion})</color></size>";
                             break;
                         case SuffixModes.Streaming:
                             name += $"<size=75%>(<{Main.ModColor}>{GetString("SuffixMode.Streaming")})</color></size>";
@@ -524,7 +522,7 @@ namespace TownOfHost
                     case CustomGameMode.SuddenDeath: sb.Append("\r\n").Append(ColorString(GetRoleColor(CustomRoles.Comebacker), GetString("SuddenDeathMode"))); break;
                     case CustomGameMode.MurderMystery: sb.Append("\r\n").Append($"<#1a389c>{GetString("MurderMystery")}"); break;
                 }
-                n = "<line-height=-100%>\n<b></line-height>" + name + $"\n<line-height=-{(sb.Length is 0 ? "200" : "300")}%>\n<size=60%><line-height=0%><{Main.ModColor}>TownOfHost-K <#ffffff>v{Main.PluginShowVersion}<line-height=100%>{sb.ToString()}</size>\n<size=0> ";
+                n = "<line-height=-100%>\n<b></line-height>" + name + $"\n<line-height=-{(sb.Length is 0 ? "200" : "300")}%>\n<size=60%><line-height=0%><{Main.ModColor}>{Main.ModName} <#ffffff>v{Main.PluginShowVersion}<line-height=100%>{sb.ToString()}</size>\n<size=0> ";
                 if (force)
                     PlayerCatch.AllPlayerControls.DoIf(x => x.name != "Player(Clone)" && x.PlayerId != PlayerControl.LocalPlayer.PlayerId && !x.IsModClient(), x => PlayerControl.LocalPlayer.RpcSetNamePrivate(n, true, x, true));
                 else if (pc.PlayerId != PlayerControl.LocalPlayer.PlayerId)
@@ -717,11 +715,6 @@ namespace TownOfHost
                 }
                 if (!Options.firstturnmeeting || !MeetingStates.First)
                 {
-                    if (AsistingAngel.CanSetAsistTarget())
-                    {
-                        AsistingAngel.Limit++;
-                    }
-
                     UtilsGameLog.day++;
                     UtilsGameLog.AddGameLogsub("\n" + string.Format(GetString("Message.Day").RemoveDeltext("【").RemoveDeltext("】"), UtilsGameLog.day).Color(Palette.Orange));
                 }
@@ -964,7 +957,6 @@ namespace TownOfHost
             CustomButtonHud.CantJikakuIsPresent = null;
             RoleSendList.Clear();
             UtilsNotifyRoles.ExtendedMeetingText = "";
-            Roles.Madmate.MadAvenger.Skill = false;
             Roles.Neutral.JackalDoll.NowSideKickCount = 0;
             Balancer.Id = 255;
             Main.DisableTaskPlayerList = new();

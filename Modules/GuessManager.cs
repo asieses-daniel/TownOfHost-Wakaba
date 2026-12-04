@@ -86,11 +86,6 @@ public static class GuessManager
                 Utils.SendMessage(error, pc.PlayerId, "<#e6b422>" + GetString("GuessErrortitle") + "</color>");
                 return true;
             }
-            if (MadAvenger.Skill)//マッドアベンジャー中は処理しないぜ★
-            {
-                Utils.SendMessage(GetString("GuessErrorMadAvenger"), pc.PlayerId, $"<#ff1919>{GetString("GuessErrorMadAvengerTitle")}</color>");
-                return true;
-            }
             if (!SelfVoteManager.Canuseability())
             {
                 return true;

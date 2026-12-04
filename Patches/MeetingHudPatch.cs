@@ -12,7 +12,6 @@ using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Crewmate;
 using TownOfHost.Roles.Impostor;
 using TownOfHost.Roles.Neutral;
-using TownOfHost.Roles.Ghost;
 using TownOfHost.Roles.Core.Interfaces;
 using TownOfHost.Roles.AddOns.Impostor;
 using TownOfHost.Roles.AddOns.Neutral;
@@ -273,11 +272,6 @@ public static class MeetingHudPatch
             {
                 var RoleText = roleClass.MeetingAddMessage();
                 if (RoleText != "") Send += RoleText + "\n\n";
-            }
-            var Ghostrumortext = GhostRumour.SendMes();
-            if (Ghostrumortext != "")
-            {
-                Send += Ghostrumortext + "\n";
             }
             if (Oniku != "")
             {

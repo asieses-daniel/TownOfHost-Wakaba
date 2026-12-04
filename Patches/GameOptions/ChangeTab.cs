@@ -69,30 +69,8 @@ namespace TownOfHost
                 if (Last == 1) VanillaOptionHolder.SetOptinItem();
                 Last = tabNum;
             }
-            if (100 > ClickCount)
-            {
-                var rand = IRandom.Instance;
-                int rect = IRandom.Instance.Next(1, 101);
-                if (rect < 40)
-                    meg = GetString("ModSettingInfo0");
-                else if (rect < 50)
-                    meg = GetString("ModSettingInfo10");
-                else if (rect < 60)
-                    meg = GetString("ModSettingInfo1");
-                else if (rect < 70)
-                    meg = GetString("ModSettingInfo2");
-                else if (rect < 80)
-                    meg = GetString("ModSettingInfo3");
-                else if (rect < 90)
-                    meg = GetString("ModSettingInfo4");
-                else if (rect < 95)
-                    meg = GetString("ModSettingInfo5");
-                else if (rect < 99)
-                    meg = GetString("ModSettingInfo6");
-                else
-                    meg = GetString("ModSettingInfo7");
-            }
-            else meg = GetString("ModSettingInfo9");
+            // わかば村: ランダムな一言は出さず、MOD設定の説明だけを出す
+            meg = GetString("ModSettingInfo0");
 
             if (tabNum == 1)
             {

@@ -37,18 +37,6 @@ namespace TownOfHost
 
             foreach (var pc in PlayerCatch.AllAlivePlayerControls)
             {
-                if (pc.GetCustomRole() is CustomRoles.MadBetrayer)
-                {
-                    if (Roles.Madmate.MadBetrayer.IsMadmate() is false)
-                    {
-                        MadBetrayer++;
-                    }
-                    else
-                    {
-                        Crew++;
-                    }
-                    continue;
-                }
                 switch (pc.GetCountTypes())
                 {
                     case CountTypes.Fox:

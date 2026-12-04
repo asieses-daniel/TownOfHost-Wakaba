@@ -121,6 +121,7 @@ class AddondataInfo
                     {CustomRoles.PurpleLovers, "#af0082"},
                     {CustomRoles.MadonnaLovers, "#f09199"},
                     {CustomRoles.OneLove , "#ff7961"},
+                    {CustomRoles.PureLovers, "#3F484E"}, // わかば村: 純愛者
 
                     // 幽霊役職
                     {CustomRoles.Ghostbuttoner,"#d0af4c"},

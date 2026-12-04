@@ -45,26 +45,8 @@ namespace TownOfHost
                 {
                     timer = -100;
 
-                    var rand = IRandom.Instance;
-                    int rect = IRandom.Instance.Next(1, 101);
-                    if (rect < 40)
-                        GameSettingMenuChangeTabPatch.meg = GetString("ModSettingInfo0");
-                    else if (rect < 50)
-                        GameSettingMenuChangeTabPatch.meg = GetString("ModSettingInfo10");
-                    else if (rect < 60)
-                        GameSettingMenuChangeTabPatch.meg = GetString("ModSettingInfo1");
-                    else if (rect < 70)
-                        GameSettingMenuChangeTabPatch.meg = GetString("ModSettingInfo2");
-                    else if (rect < 80)
-                        GameSettingMenuChangeTabPatch.meg = GetString("ModSettingInfo3");
-                    else if (rect < 90)
-                        GameSettingMenuChangeTabPatch.meg = GetString("ModSettingInfo4");
-                    else if (rect < 95)
-                        GameSettingMenuChangeTabPatch.meg = GetString("ModSettingInfo5");
-                    else if (rect < 99)
-                        GameSettingMenuChangeTabPatch.meg = GetString("ModSettingInfo6");
-                    else
-                        GameSettingMenuChangeTabPatch.meg = GetString("ModSettingInfo7");
+                    // わかば村: ランダムな一言は出さず、MOD設定の説明に戻す
+                    GameSettingMenuChangeTabPatch.meg = GetString("ModSettingInfo0");
                 }
 
                 var isOnline = AmongUsClient.Instance.NetworkMode == NetworkModes.OnlineGame;

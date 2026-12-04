@@ -104,6 +104,7 @@ namespace TownOfHost
                 roleCommands.Add(CustomRoles.Lovers, "lo");
                 roleCommands.Add(CustomRoles.OneLove, "ol");
                 roleCommands.Add(CustomRoles.MadonnaLovers, "Ml");
+                roleCommands.Add(CustomRoles.PureLovers, "Akl");
                 roleCommands.Add(CustomRoles.Amanojaku, "Ama");
 
                 roleCommands.Add((CustomRoles)(-7), $"== {GetString("GhostRole")} ==");  // 区切り用

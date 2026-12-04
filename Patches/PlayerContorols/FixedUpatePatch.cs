@@ -69,7 +69,7 @@ namespace TownOfHost
                     }
 
                     //梯子バグ対応策。
-                    if (isAlive && !((roleclass as Jumper)?.Jumping == true) && timer is 5)
+                    if (isAlive && timer is 5)
                     {
                         var nowpos = __instance.GetTruePosition();
                         if (state.LastKillPosition != new Vector2(100, 100))
@@ -177,7 +177,6 @@ namespace TownOfHost
 
                     VentManager.CheckVentLimit();
                     SuddenDeathMode.UpdateTeam();
-                    StreamerInfo.FixUpdate();
                 }
                 //Utils.ApplySuffix(__instance);
             }
@@ -188,7 +187,7 @@ namespace TownOfHost
 
                 {
                     OcCoVentUsePatch.timer += Time.fixedDeltaTime;
-                    var kiruta = GameStates.IsInTask && !GameStates.Intro && ((__instance.Is(CustomRoles.Amnesiac) && !(roleclass as Amnesiac).Realized) || __instance.Is(CustomRoles.OneWolf));
+                    var kiruta = GameStates.IsInTask && !GameStates.Intro && (__instance.Is(CustomRoles.OneWolf));
                     //キルターゲットの上書き処理
                     if (GameStates.IsInTask && !GameStates.Intro && ((!(__instance.Is(CustomRoleTypes.Impostor) || __instance.Is(CustomRoles.Egoist)) && (roleinfo?.IsDesyncImpostor ?? false)) || kiruta) && !__instance.Data.IsDead)
                     {
@@ -354,15 +353,6 @@ namespace TownOfHost
                         {
                             Mark.Append(seerRole?.GetMark(seer, target, false));
 
-                            if (target.Is(CustomRoles.Workhorse))
-                            {
-                                if (((seerRole as Alien)?.mode == Alien.AlienMode.ProgressKiller && Alien.ProgressWorkhorseseen)
-                                || ((seerRole as JackalAlien)?.mode == Alien.AlienMode.ProgressKiller == true && JackalAlien.ProgressWorkhorseseen)
-                                || ((seerRole as AlienHijack)?.mode == Alien.AlienMode.ProgressKiller && Alien.ProgressWorkhorseseen))
-                                {
-                                    Mark.Append($"<#0000ff>♦</color>");
-                                }
-                            }
                             Suffix.Append(seerRole?.GetSuffix(seer, target));
                         }
 

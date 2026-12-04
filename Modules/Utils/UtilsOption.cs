@@ -245,6 +245,7 @@ namespace TownOfHost
             {
                 if (date.Key.IsEnable() || date.Key is CustomRoles.Impostor or CustomRoles.Crewmate ||
                 (date.Key is CustomRoles.MadonnaLovers && CustomRoles.Madonna.IsEnable()) ||
+                (date.Key is CustomRoles.PureLovers && CustomRoles.PureLover.IsEnable()) ||
                 (date.Key is CustomRoles.Jackal) && (CustomRoles.JackalAlien.IsEnable() || CustomRoles.JackalMafia.IsEnable() || CustomRoles.JackalWolf.IsEnable()))
                 {
                     sort.Add(date.Key, date.Value.OptionWin.GetInt());
@@ -623,11 +624,6 @@ namespace TownOfHost
             if (player.GetMisidentify(out var missrole))
                 role = missrole;
 
-            if (role is CustomRoles.Amnesiac)
-            {
-                if (roleclas is Amnesiac amnesiac && !amnesiac.Realized)
-                    role = Amnesiac.IsWolf ? CustomRoles.WolfBoy : CustomRoles.Sheriff;
-            }
 
             if (role is CustomRoles.Crewmate or CustomRoles.Impostor)
             {
@@ -779,7 +775,7 @@ namespace TownOfHost
                 //第三属性
                 CustomRoles.Amanojaku => AddonInfo(role),
                 CustomRoles.Lovers or CustomRoles.RedLovers or CustomRoles.BlueLovers or CustomRoles.YellowLovers or CustomRoles.GreenLovers
-                or CustomRoles.WhiteLovers or CustomRoles.PurpleLovers or CustomRoles.MadonnaLovers => AddonInfo(role, "♥", role != CustomRoles.Lovers ? From.None : From.Love_Couple_Mod),
+                or CustomRoles.WhiteLovers or CustomRoles.PurpleLovers or CustomRoles.MadonnaLovers or CustomRoles.PureLovers => AddonInfo(role, "♥", role != CustomRoles.Lovers ? From.None : From.Love_Couple_Mod),
                 CustomRoles.OneLove => AddonInfo(role),
                 //ラスト系
                 CustomRoles.LastImpostor => AddonInfo(role, from: From.TownOfHost),
@@ -926,6 +922,7 @@ namespace TownOfHost
                 case From.TownOfHost_E: Fromtext += $"<#ffc0cb>TownOfHost E</color>"; break;
                 case From.RevolutionaryHostRoles: Fromtext += $"<#3cb371>RevolutionaryHostRoles</color>"; break;
                 case From.Love_Couple_Mod: Fromtext += "<#ff6be4>Love Couple Mod</color>"; break;
+                case From.TownOfHost_K: Fromtext += "<#0099cc>TownOfHost-K</color>"; break;
             }
             if (role is CustomRoles.MadSuicide) Fromtext += "  <#000000>(<#ff1919>崇拝者</color>)</color>";
             return Fromtext;

@@ -9,11 +9,11 @@ using Mathf = UnityEngine.Mathf;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.AddOns.Impostor;
 using TownOfHost.Roles.AddOns.Neutral;
-using TownOfHost.Roles.Ghost;
 using static TownOfHost.Options;
 using TownOfHost.Roles.Core.Interfaces;
 using TownOfHost.Roles.AddOns.Common;
 using TownOfHost.Roles.Vanilla;
+using TownOfHost.Roles.Ghost;
 
 namespace TownOfHost.Modules
 {
@@ -327,7 +327,7 @@ namespace TownOfHost.Modules
                 bool HaveWatching = player.Is(CustomRoles.Watching);
 
                 if (HasRoleAddon && data.GiveWatching.GetBool()) HaveWatching = true;
-                if ((GhostCanSeeOtherVotes.GetBool() || !GhostOptions.GetBool()) && !player.Is(CustomRoles.AsistingAngel) && (!player.IsGhostRole() || GhostRoleCanSeeOtherVotes.GetBool()))
+                if ((GhostCanSeeOtherVotes.GetBool() || !GhostOptions.GetBool()) && !player.Is(CustomRoles.AsistingAngel))
                     HaveWatching |= true;
                 if (HaveWatching is false)
                 {
@@ -344,21 +344,13 @@ namespace TownOfHost.Modules
 
                 if (HaveWatching) opt.SetBool(BoolOptionNames.AnonymousVotes, false);
 
-                //幽霊役職用の奴
+                //幽霊役職用の奴(バニラ由来の守護天使・スピリットガイド)
                 if (player.IsGhostRole())
                 {
                     var gr = PlayerState.GetByPlayerId(player.PlayerId).GhostRole;
                     switch (gr)
                     {
-                        case CustomRoles.Ghostbuttoner: AURoleOptions.GuardianAngelCooldown = CoolDown(Ghostbuttoner.CoolDown.GetFloat()); break;
-                        case CustomRoles.GhostNoiseSender: AURoleOptions.GuardianAngelCooldown = CoolDown(GhostNoiseSender.CoolDown.GetFloat()); break;
-                        case CustomRoles.GhostReseter: AURoleOptions.GuardianAngelCooldown = CoolDown(GhostReseter.CoolDown.GetFloat()); break;
-                        case CustomRoles.GhostRumour: AURoleOptions.GuardianAngelCooldown = CoolDown(GhostRumour.CoolDown.GetFloat()); break;
                         case CustomRoles.GuardianAngel: AURoleOptions.GuardianAngelCooldown = CoolDown(GuardianAngel.CoolDown.GetFloat()); break;
-                        case CustomRoles.DemonicTracker: AURoleOptions.GuardianAngelCooldown = CoolDown(DemonicTracker.CoolDown.GetFloat()); break;
-                        case CustomRoles.DemonicCrusher: AURoleOptions.GuardianAngelCooldown = CoolDown(DemonicCrusher.CoolDown.GetFloat()); break;
-                        case CustomRoles.DemonicVenter: AURoleOptions.GuardianAngelCooldown = CoolDown(DemonicVenter.CoolDown.GetFloat()); break;
-                        case CustomRoles.AsistingAngel: AURoleOptions.GuardianAngelCooldown = CoolDown(AsistingAngel.GetNowCoolDown()); break;
                         case CustomRoles.SpiritGuide: AURoleOptions.SpiritGuideCooldownSeconds = CoolDown(SpiritGuide.CoolDown.GetFloat()); break;
                     }
                 }

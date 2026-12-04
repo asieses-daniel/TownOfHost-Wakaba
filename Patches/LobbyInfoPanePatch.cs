@@ -22,8 +22,8 @@ namespace TownOfHost.Patches
 
         public static Sprite GetRoleIcon(CustomRoles role)
         {
-            if (role.IsVanilla()) return RoleManager.Instance.GetRole(role.GetRoleTypes()).RoleIconSolid;
-            return UtilsSprite.LoadSprite($"TownOfHost.Resources.TOHK.Label.{role}.png", 30);
+            // わかば村: TOH-K の役職アイコン画像は使わず、元になっているバニラ役職のアイコンを出す
+            return RoleManager.Instance.GetRole(role.GetRoleTypes())?.RoleIconSolid;
         }
         public static string GetRoleText(CustomRoles role) => role.GetCombinationName(false).RemoveColorTags();
         public static int GetParentCount(OptionItem opt)

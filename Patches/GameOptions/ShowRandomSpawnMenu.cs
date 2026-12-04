@@ -87,7 +87,8 @@ class ShowRandomSpawnOption
                     Mapimage.sprite = UtilsSprite.LoadSprite($"TownOfHost.Resources.AmongUs.Map_{map}.png");
                     Mapimage.gameObject.SetActive(true);
 
-                    var pinsprite = UtilsSprite.LoadSprite("TownOfHost.Resources.TOHK.pin.png");
+                    // わかば村: TOH-K のピン画像の代わりに丸を描く(元画像と同じ大きさ)
+                    var pinsprite = UtilsSprite.CreateCircleSprite(128, 1f);
                     var id = 103000 + ((int)map * 100);
                     List<(ToggleButtonBehaviour button, OptionItem opt)> buttons = new();
                     var options = OptionItem.AllOptions.Where(option => option.Id < id + 100 && id < option.Id);

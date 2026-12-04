@@ -344,15 +344,6 @@ namespace TownOfHost
                                 TargetMark.Append(seerRole?.GetMark(seer, target, false) ?? "");
                                 TargetSuffix.Append(seerRole?.GetSuffix(seer, target, isForMeeting: false) ?? "");
 
-                                if (targetsubrole.Contains(CustomRoles.Workhorse))
-                                {
-                                    if (((seerRole as Alien)?.mode == Alien.AlienMode.ProgressKiller && Alien.ProgressWorkhorseseen)
-                                    || ((seerRole as JackalAlien)?.mode == Alien.AlienMode.ProgressKiller == true && JackalAlien.ProgressWorkhorseseen)
-                                    || ((seerRole as AlienHijack)?.mode == Alien.AlienMode.ProgressKiller && Alien.ProgressWorkhorseseen))
-                                    {
-                                        TargetMark.Append($"<#0000ff>♦</color>");
-                                    }
-                                }
                             }
 
                             //RealNameを取得 なければ現在の名前をRealNamesに書き込む
@@ -368,8 +359,7 @@ namespace TownOfHost
                             if (((IsActive(SystemTypes.Comms) && Options.CommsCamouflage.GetBool())
                             || (role is CustomRoles.Monochromer && seerisAlive)
                             //|| Camouflager.NowUse
-                            || (SuddenDeathMode.SuddenCannotSeeName && !TemporaryName))
-                            && (!((targetrole as Jumper)?.Jumping == true)))
+                            || (SuddenDeathMode.SuddenCannotSeeName && !TemporaryName)))
                             {
                                 TargetPlayerName = $"<size=0>{TargetPlayerName}</size> ";
                                 name = $"<size=0>{name}</size>";
@@ -377,7 +367,7 @@ namespace TownOfHost
                             //全てのテキストを合成します。
                             var lineheight = string.Format("<line-height={0}%>", "85");
                             string TargetName = $"{lineheight}{TargetRoleText}{(TemporaryName ? name : TargetPlayerName)}{((TemporaryName && nomarker) ? "" : TargetDeathReason + TargetMark + TargetSuffix)}";
-                            if (!seerisAlive && !((targetrole as Jumper)?.Jumping == true) && !targetisalive)
+                            if (!seerisAlive && !targetisalive)
                                 TargetName = $"<size=65%><line-height=-18%>\n<line-height=85%>{TargetRoleText.RemoveSizeTags()}<line-height=-17%>\n</line-height>{(TemporaryName ? name.RemoveSizeTags() : TargetPlayerName.RemoveSizeTags())}{((TemporaryName && nomarker) ? "" : TargetDeathReason.RemoveSizeTags() + TargetMark.ToString().RemoveSizeTags() + TargetSuffix.ToString().RemoveSizeTags())}";
 
                             TargetName = TargetName.RemoveDeltext("color=#", "#");
@@ -452,7 +442,7 @@ namespace TownOfHost
             if (CustomWinnerHolder.WinnerTeam != CustomWinner.Default && !Main.DontGameSet) return;
 
             /* 会議拡張の奴 */
-            var secondpcMinfo = $"<voffset=20><line-height=0><{Main.ModColor}><size=85%>TownOfHost-K</size>\t\t \n \t\t</color><size=70%><#ffffff>v{Main.PluginShowVersion}</color></size></voffset>";
+            var secondpcMinfo = $"<voffset=20><line-height=0><{Main.ModColor}><size=85%>{Main.ModName}</size>\t\t \n \t\t</color><size=70%><#ffffff>v{Main.PluginShowVersion}</color></size></voffset>";
             var Minfo = $"\n<line-height=0><voffset=17.5><#fc9003>Day.{UtilsGameLog.day}</color>" + Bakery.BakeryMark() + $"<voffset=15>\n{ExtendedMeetingText}";
             if (CustomRolesHelper.CheckGuesser() || PlayerCatch.AllPlayerControls.Any(pc => pc.Is(CustomRoles.Guesser)))
             {
@@ -746,15 +736,6 @@ namespace TownOfHost
                                 TargetMark.Append(seerRole?.GetMark(seer, target, true) ?? "");
                                 TargetSuffix.Append(seerRole?.GetSuffix(seer, target, isForMeeting: true) ?? "");
 
-                                if (targetsubrole.Contains(CustomRoles.Workhorse))
-                                {
-                                    if (((seerRole as Alien)?.mode == Alien.AlienMode.ProgressKiller == true && Alien.ProgressWorkhorseseen)
-                                    || ((seerRole as JackalAlien)?.mode == Alien.AlienMode.ProgressKiller == true && JackalAlien.ProgressWorkhorseseen)
-                                    || ((seerRole as AlienHijack)?.mode == Alien.AlienMode.ProgressKiller && Alien.ProgressWorkhorseseen))
-                                    {
-                                        TargetMark.Append($"<#0000ff>♦</color>");
-                                    }
-                                }
                             }
 
                             //RealNameを取得 なければ現在の名前をRealNamesに書き込む

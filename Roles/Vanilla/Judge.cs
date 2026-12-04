@@ -77,9 +77,6 @@ public sealed class Judge : RoleBase
         LimitAbility--;
         var AlienTairo = false;
         var targetroleclass = votefor.GetRoleClass();
-        if ((targetroleclass as Alien)?.CheckSheriffKill(votefor) == true) AlienTairo = true;
-        if ((targetroleclass as JackalAlien)?.CheckSheriffKill(votefor) == true) AlienTairo = true;
-        if ((targetroleclass as AlienHijack)?.CheckSheriffKill(votefor) == true) AlienTairo = true;
 
         if (AntiBlackout.OverrideExiledPlayer())
         {

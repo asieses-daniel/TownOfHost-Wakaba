@@ -30,7 +30,6 @@ namespace TownOfHost
         }
         public static bool IsMadmate(this CustomRoles role)
         {
-            if (role is CustomRoles.MadBetrayer) return MadBetrayer.IsMadmate();
             var roleInfo = role.GetRoleInfo();
             if (roleInfo != null)
                 return roleInfo.CustomRoleType == CustomRoleTypes.Madmate;
@@ -39,7 +38,6 @@ namespace TownOfHost
         public static bool IsImpostorTeam(this CustomRoles role) => role.IsImpostor() || role.IsMadmate();
         public static bool IsNeutral(this CustomRoles role)
         {
-            if (role is CustomRoles.MadBetrayer) return MadBetrayer.IsMadmate() is false;
             var roleInfo = role.GetRoleInfo();
             if (roleInfo != null)
                 return roleInfo.CustomRoleType == CustomRoleTypes.Neutral || role == CustomRoles.Jackaldoll;
@@ -190,7 +188,8 @@ namespace TownOfHost
             CustomRoles.GreenLovers or
             CustomRoles.WhiteLovers or
             CustomRoles.PurpleLovers or
-            CustomRoles.MadonnaLovers;
+            CustomRoles.MadonnaLovers or
+            CustomRoles.PureLovers;
         }
         public static bool IsLovers(this PlayerControl pc, bool checkonelover = true)
         {
@@ -198,6 +197,7 @@ namespace TownOfHost
             pc.Is(CustomRoles.YellowLovers) || pc.Is(CustomRoles.BlueLovers) ||
             pc.Is(CustomRoles.GreenLovers) || pc.Is(CustomRoles.WhiteLovers) ||
             pc.Is(CustomRoles.PurpleLovers) || pc.Is(CustomRoles.MadonnaLovers) ||
+            pc.Is(CustomRoles.PureLovers) ||
             (pc.Is(CustomRoles.OneLove) && checkonelover);
         }
         public static bool IsLovers(this CustomWinner winner)
@@ -210,6 +210,7 @@ namespace TownOfHost
                             CustomWinner.WhiteLovers or
                             CustomWinner.PurpleLovers or
                             CustomWinner.MadonnaLovers or
+                            CustomWinner.PureLovers or
                             CustomWinner.OneLove;
         }
         public static CustomRoles GetLoverRole(this PlayerControl pc)
@@ -228,6 +229,7 @@ namespace TownOfHost
                     case CustomRoles.PurpleLovers: return CustomRoles.PurpleLovers;
                     case CustomRoles.OneLove: return CustomRoles.OneLove;
                     case CustomRoles.MadonnaLovers: return CustomRoles.MadonnaLovers;
+                    case CustomRoles.PureLovers: return CustomRoles.PureLovers;
                 }
             return CustomRoles.NotAssigned;
         }
@@ -280,7 +282,6 @@ namespace TownOfHost
         {
             CustomRoleTypes type = CustomRoleTypes.Crewmate;
 
-            if (role is CustomRoles.MadBetrayer) return MadBetrayer.IsMadmate() ? type = CustomRoleTypes.Madmate : CustomRoleTypes.Neutral;
             var roleInfo = role.GetRoleInfo();
             if (roleInfo != null)
                 return roleInfo.CustomRoleType;

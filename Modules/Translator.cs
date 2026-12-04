@@ -253,8 +253,6 @@ namespace TownOfHost
                         "News_MeetingNews2" => "<size=90%>【船報】</size>\n<size=70%>{0}はゴールデンウイークはどう過ごすのか?調査してみました!",
                         "spring.Ba" => "桜餅",
                         "PhantomThiefStolenMessage_2" => "会議室にあった桜餅が食べられてる!!!怪盗の仕業か!!!",
-                        "ModSettingInfo2" => "柏餅は食べた?",
-                        "ModSettingInfo3" => "やねよ～り～た～か～い～",
                         _ => res
                     };
                 }

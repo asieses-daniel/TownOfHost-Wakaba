@@ -19,8 +19,11 @@ public sealed class MadSnitch : RoleBase, IKillFlashSeeable, IDeathReasonSeeable
             7500,
             SetupOptionItem,
             "msn",
-            OptionSort: (1, 1),
+            OptionSort: (9, 99),
+            // わかば村: クルー役職として設定・配役する(陣営はインポスターのまま)
+            tab: TabGroup.CrewmateRoles,
             introSound: () => GetIntroSound(RoleTypes.Impostor),
+            assignInfo: new RoleAssignInfo(CustomRoles.MadSnitch, CustomRoleTypes.Crewmate),
             from: From.TownOfHost
         );
     public MadSnitch(PlayerControl player)

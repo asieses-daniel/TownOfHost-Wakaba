@@ -48,14 +48,6 @@ namespace TownOfHost
 
                     __instance.RoleBlurbText.text = PlayerControl.LocalPlayer.GetRoleDesc();
 
-                    //Amnesiacだった場合シェリフと表示させる
-                    if (role == CustomRoles.Amnesiac)
-                    {
-                        __instance.RoleText.text = Amnesiac.IsWolf ? UtilsRoleText.GetRoleName(CustomRoles.WolfBoy) : UtilsRoleText.GetRoleName(CustomRoles.Sheriff);
-                        __instance.YouAreText.color = UtilsRoleText.GetRoleColor(role);
-                        __instance.RoleText.color = UtilsRoleText.GetRoleColor(role);
-                        __instance.RoleBlurbText.color = UtilsRoleText.GetRoleColor(role);
-                    }
                 }
                 else
                     if (role.IsVanilla())
@@ -87,14 +79,6 @@ namespace TownOfHost
 
                     __instance.RoleBlurbText.text = PlayerControl.LocalPlayer.GetRoleDesc();
 
-                    //Amnesiacだった場合シェリフと表示させる
-                    if (role == CustomRoles.Amnesiac)
-                    {
-                        __instance.RoleText.text = Amnesiac.IsWolf ? UtilsRoleText.GetRoleName(CustomRoles.WolfBoy) : UtilsRoleText.GetRoleName(CustomRoles.Sheriff);
-                        __instance.YouAreText.color = UtilsRoleText.GetRoleColor(role);
-                        __instance.RoleText.color = UtilsRoleText.GetRoleColor(role);
-                        __instance.RoleBlurbText.color = UtilsRoleText.GetRoleColor(role);
-                    }
                 }
                 else
                 if (role.IsVanilla())
@@ -242,7 +226,6 @@ namespace TownOfHost
                     else __instance.BackgroundBar.material.color = Palette.DisabledGrey;
                     break;
             }
-            if (role is CustomRoles.Amnesiac) role = Amnesiac.IsWolf ? CustomRoles.WolfBoy : CustomRoles.Sheriff;
             switch (role)
             {
                 case CustomRoles.Sheriff:
@@ -295,14 +278,6 @@ namespace TownOfHost
                 __instance.ImpostorText.text = "";
                 __instance.TeamTitle.color = Color.cyan;
                 StartFadeIntro(__instance, Color.blue, Color.cyan);
-            }
-            if (Input.GetKey(KeyCode.RightControl))
-            {
-                __instance.TeamTitle.text = "Discord Server";
-                __instance.ImpostorText.gameObject.SetActive(true);
-                __instance.ImpostorText.text = "https://discord.gg/v8SFfdebpz";
-                __instance.TeamTitle.color = Color.magenta;
-                StartFadeIntro(__instance, Color.magenta, Color.magenta);
             }*/
 
             if (IsMisidentify)

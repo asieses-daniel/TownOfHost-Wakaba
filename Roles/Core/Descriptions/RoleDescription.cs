@@ -47,6 +47,9 @@ public abstract class RoleDescription
                 default: overrideRoleText = CustomRoles.Crewmate; break;
             }
 
+            // わかば村: 純愛者はクルーではなく、純愛者として表示する
+            if (RoleInfo.RoleName is CustomRoles.PureLover) overrideRoleText = CustomRoles.PureLover;
+
             if (overrideRoleText != CustomRoles.NotAssigned) countText = Translator.GetString(overrideRoleText.ToString());
 
             builder.Append($"{Translator.GetString("Count")}:{countText}    ");

@@ -17,7 +17,8 @@ namespace TownOfHost
 {
     public static class CustomButton
     {
-        public static Sprite Get(string name) => UtilsSprite.LoadSprite($"TownOfHost.Resources.TOHK.Button.{name}.png", 115f);
+        // わかば村: TOH-K のボタン画像は使わない。Resources/Wakaba/Button に画像を置いたときだけ差し替わる(無ければバニラのまま)
+        public static Sprite Get(string name) => UtilsSprite.LoadSprite($"TownOfHost.Resources.Wakaba.Button.{name}.png", 115f);
     }
 
     [HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
@@ -371,9 +372,9 @@ namespace TownOfHost
                         {
                             if (isalive)
                             {
-                                if (roleClass.OverrideAbilityButton(out string abname) == true && Main.CustomSprite.Value)
+                                if (roleClass.OverrideAbilityButton(out string abname) == true && Main.CustomSprite.Value && CustomButton.Get(abname) is { } abilitySprite)
                                 {
-                                    player.Data.Role.Ability.Image = CustomButton.Get(abname);
+                                    player.Data.Role.Ability.Image = abilitySprite;
 
                                     player.Data.Role.Ability.name = "ModRoleAbilityButton";
                                     player.Data.Role.InitializeAbilityButton();
@@ -390,9 +391,9 @@ namespace TownOfHost
                             // Memo
                             // キルボタン非表示してから当てれば大丈夫
                             // キルボタンがバグってもなんかスイッチシェリフのキルボだけ大丈夫なことが多い。
-                            if ((roleClass as IKiller)?.OverrideKillButton(out string name) == true && Main.CustomSprite.Value)
+                            if ((roleClass as IKiller)?.OverrideKillButton(out string name) == true && Main.CustomSprite.Value && CustomButton.Get(name) is { } killSprite)
                             {
-                                __instance.KillButton.ChangeGraphic(CustomButton.Get(name));
+                                __instance.KillButton.ChangeGraphic(killSprite);
                                 //__instance.KillButton.graphic.sprite = CustomButton.Get(name);
                             }
                             else if (MotoKillButton)
@@ -400,9 +401,9 @@ namespace TownOfHost
                                 __instance.KillButton.graphic.sprite = MotoKillButton;
                             }
 
-                            if ((roleClass as IKiller)?.OverrideImpVentButton(out string name2) == true && Main.CustomSprite.Value)
+                            if ((roleClass as IKiller)?.OverrideImpVentButton(out string name2) == true && Main.CustomSprite.Value && CustomButton.Get(name2) is { } ventSprite)
                             {
-                                __instance.ImpostorVentButton.graphic.sprite = CustomButton.Get(name2);
+                                __instance.ImpostorVentButton.graphic.sprite = ventSprite;
                             }
                             else if (ImpVentButton)
                             {
@@ -479,22 +480,6 @@ namespace TownOfHost
             Suffix.Append(CustomRoleManager.GetLowerTextOthers(seer, target));
             if (Amnesia.CheckAbility(seer))
             {
-                //エーリアン
-                if ((seerRole as Alien)?.mode == Alien.AlienMode.ProgressKiller && Alien.ProgressWorkhorseseen)
-                    if (target.Is(CustomRoles.Workhorse))
-                    {
-                        Mark.Append($"<#0000ff>♦</color>");
-                    }
-                if ((seerRole as JackalAlien)?.mode == Alien.AlienMode.ProgressKiller == true && JackalAlien.ProgressWorkhorseseen)
-                    if (target.Is(CustomRoles.Workhorse))
-                    {
-                        Mark.Append($"<#0000ff>♦</color>");
-                    }
-                if ((seerRole as AlienHijack)?.mode == Alien.AlienMode.ProgressKiller && Alien.ProgressWorkhorseseen)
-                    if (target.Is(CustomRoles.Workhorse))
-                    {
-                        Mark.Append($"<#0000ff>♦</color>");
-                    }
                 //seer役職が対象のSuffix
                 Suffix.Append(seerRole?.GetSuffix(seer, target));
             }
@@ -654,11 +639,6 @@ namespace TownOfHost
             if (player.Is(CustomRoles.Amnesia)) role = player.Is(CustomRoleTypes.Crewmate) ? CustomRoles.Crewmate : CustomRoles.Impostor;
             if (player.GetMisidentify(out var missrole)) role = missrole;
 
-            if (role is CustomRoles.Amnesiac)
-            {
-                if (roleClass is Amnesiac amnesiac && !amnesiac.Realized)
-                    role = Amnesiac.IsWolf ? CustomRoles.WolfBoy : CustomRoles.Sheriff;
-            }
             // 役職説明表示
             if (!role.IsVanilla() || player.IsGhostRole())
             {

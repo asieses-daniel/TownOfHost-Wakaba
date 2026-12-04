@@ -247,7 +247,6 @@ public sealed class Missioneer : RoleBase, IKiller, ISelfVoter, IAdditionalWinne
     bool ISelfVoter.CanUseVoted() => Seted is false;
     public override bool CheckVoteAsVoter(byte votedForId, PlayerControl voter)
     {
-        if (Madmate.MadAvenger.Skill) return true;
         if (Impostor.Assassin.NowUse) return true;
 
         if (Is(voter) && !Seted)

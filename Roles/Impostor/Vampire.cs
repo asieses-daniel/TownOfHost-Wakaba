@@ -176,9 +176,7 @@ namespace TownOfHost.Roles.Impostor
         public override void OnMurderPlayerAsTarget(MurderInfo info)
         {
             var roleclass = info.AttemptKiller.GetRoleClass();
-            if ((roleclass as Alien)?.mode is Alien.AlienMode.Vampire ||
-                (roleclass as JackalAlien)?.mode is Alien.AlienMode.Vampire ||
-                roleclass is Vampire)
+            if (roleclass is Vampire)
                 Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[2]);
         }
         public static Dictionary<int, Achievement> achievements = new();
