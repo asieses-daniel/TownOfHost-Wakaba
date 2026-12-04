@@ -2856,3 +2856,6 @@
 "HazyDetectiveNoRoute","{0} did not enter any room this turn.","{0}はこのターン、どの部屋にも入っていなかった"
 "HazyDetectiveFakeChance","Chance of a made-up route","でたらめな経路が届く確率"
 "HazyDetectiveUseLimit","Number of divinations","占える回数"
+"HardWorker","HardWorker","がんばり屋さん"
+"HardWorkerInfo","Tasks left?... I'll do my best!","残りのタスク数？・・・がんばります！"
+"HardWorkerInfoLong","A Crewmate who has fewer tasks to do than other Crewmates.\nOf the tasks assigned, one Common task, one Long task and one Short task are exempted (marked as completed) at the start of the game.","ほかのクルーメイトより、こなすタスクが少ないクルーメイト。\n割り当てられたタスクのうち、通常タスク・ロングタスク・ショートタスクが1個ずつ、試合開始時に免除される（完了済みになる）。"
