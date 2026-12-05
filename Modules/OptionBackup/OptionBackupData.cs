@@ -56,7 +56,8 @@ namespace TownOfHost
         public bool GetBool(BoolOptionNames name) => Get<BoolOptionNames, bool>(name);
         public float GetFloat(FloatOptionNames name) => Get<FloatOptionNames, float>(name);
         public int GetInt(Int32OptionNames name) => Get<Int32OptionNames, int>(name);
-        public uint GetUInt(UInt32OptionNames name) => Get<UInt32OptionNames, uint>(name);
+        // [未使用] 呼び出し元がないため
+        // public uint GetUInt(UInt32OptionNames name) => Get<UInt32OptionNames, uint>(name);
         public TValue Get<TKey, TValue>(TKey name)
         where TKey : Enum
         {

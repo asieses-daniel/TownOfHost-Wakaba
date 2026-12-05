@@ -158,7 +158,8 @@ namespace TownOfHost
         public static OptionItem ExperimentalMode;
         public static OptionItem ExAftermeetingflash;
         public static OptionItem ExHideChatCommand;
-        public static OptionItem ExCsHideChat;
+        // [未使用] 宣言のみで代入も参照もされないため
+        // public static OptionItem ExCsHideChat;
         public static OptionItem FixSpawnPacketSize;
         public static OptionItem ExRpcWeightR;
         public static OptionItem ExCallMeetingBlackout;
@@ -490,12 +491,6 @@ namespace TownOfHost
         public static OptionItem CanseeVoteresult;
         public static OptionItem CommnTaskResetAssing;
         public static OptionItem OutroCrewWinreasonchenge;
-        public static OptionItem TeamHideChat;
-        public static OptionItem ImpostorHideChat;
-        public static OptionItem LoversHideChat;
-        public static OptionItem JackalHideChat;
-        public static OptionItem TwinsHideChat;
-        public static OptionItem ConnectingHideChat;
 
         public static OptionItem DisableTaskWin;
 
@@ -646,24 +641,6 @@ namespace TownOfHost
                 .SetTag(CustomOptionTags.Standard);
             ExHideChatCommand = BooleanOptionItem.Create(105002, "ExHideChatCommand", false, TabGroup.MainSettings, false).SetParent(ExperimentalMode)
                 .SetTag(CustomOptionTags.Standard).SetInfo(Translator.GetString("ExHideChatCommandInfo"));
-            TeamHideChat = BooleanOptionItem.Create(105003, "TeamHideChat", false, TabGroup.MainSettings, false)
-                .SetTag(CustomOptionTags.Standard)
-                .SetParent(ExHideChatCommand);
-            ImpostorHideChat = BooleanOptionItem.Create(105004, "ImpostorHideChat", false, TabGroup.MainSettings, false)
-                .SetTag(CustomOptionTags.Standard)
-                .SetColor(ModColors.ImpostorRed).SetParent(TeamHideChat);
-            JackalHideChat = BooleanOptionItem.Create(105005, "JackalHideChat", false, TabGroup.MainSettings, false)
-                .SetTag(CustomOptionTags.Standard)
-                .SetColor(UtilsRoleText.GetRoleColor(CustomRoles.Jackal)).SetParent(TeamHideChat);
-            LoversHideChat = BooleanOptionItem.Create(105006, "LoversHideChat", false, TabGroup.MainSettings, false)
-                .SetTag(CustomOptionTags.Standard)
-                .SetColor(UtilsRoleText.GetRoleColor(CustomRoles.Lovers)).SetParent(TeamHideChat);
-            TwinsHideChat = BooleanOptionItem.Create(105007, "TwinsCanUseHideChet", false, TabGroup.MainSettings, false)
-                .SetTag(CustomOptionTags.Standard)
-                .SetColor(UtilsRoleText.GetRoleColor(CustomRoles.Twins)).SetParent(TeamHideChat);
-            ConnectingHideChat = BooleanOptionItem.Create(105008, "ConnectingHideChat", false, TabGroup.MainSettings, false)
-                .SetTag(CustomOptionTags.Standard)
-                .SetColor(UtilsRoleText.GetRoleColor(CustomRoles.Connecting)).SetParent(TeamHideChat);
             ExRpcWeightR = BooleanOptionItem.Create(105009, "ExRpcWeightR", false, TabGroup.MainSettings, false).SetParent(ExperimentalMode);
             ExCallMeetingBlackout = BooleanOptionItem.Create(105012, "ExCallMeetingBlackout", false, TabGroup.MainSettings, false)
                 .SetParent(ExperimentalMode)

@@ -190,7 +190,8 @@ namespace TownOfHost
                 data.GiveInfoPoor.GetBool()))
                 return i == null;
 
-            if (player.Is(CustomRoles.MassMedia)) return i == null;
+            // [未使用] 削除済みの役職（マスメディア）専用のため
+            // if (player.Is(CustomRoles.MassMedia)) return i == null;
 
             return i ?? false;
         }
@@ -210,7 +211,8 @@ namespace TownOfHost
                 data.GiveInfoPoor.GetBool()))
                 return i == null;
 
-            if (player.Is(CustomRoles.MassMedia)) return i == null;
+            // [未使用] 削除済みの役職（マスメディア）専用のため
+            // if (player.Is(CustomRoles.MassMedia)) return i == null;
 
             return i ?? false;
         }
@@ -232,7 +234,8 @@ namespace TownOfHost
                 return i == null;
 
             //ここから
-            if (player.Is(CustomRoles.MassMedia)) return i == null;
+            // [未使用] 削除済みの役職（マスメディア）専用のため
+            // if (player.Is(CustomRoles.MassMedia)) return i == null;
 
             return (bool)(i != null ? i : false);
         }

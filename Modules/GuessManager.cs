@@ -23,20 +23,23 @@ namespace TownOfHost;
 public static class GuessManager
 {
 
-    public static Dictionary<byte, int> GuesserGuessed = new();
+    // [未使用] チャットでのゲッサーはゲーム内コマンド無効化により使えないため
+    // public static Dictionary<byte, int> GuesserGuessed = new();
     public static Dictionary<byte, int> OneMeetingGuessed = new();
+    // [未使用] チャットでのゲッサーはゲーム内コマンド無効化により使えないため
 
-    [GameModuleInitializer]
-    public static void Guessreset()
-    {
-        GuesserGuessed.Clear();
-        OneMeetingGuessed.Clear();//ゲスでターン終了したらリセットされないので
-    }
+    // [GameModuleInitializer]
+    // public static void Guessreset()
+    // {
+    //     GuesserGuessed.Clear();
+    //     OneMeetingGuessed.Clear();//ゲスでターン終了したらリセットされないので
+    // }
     public static void Reset()
     {
         OneMeetingGuessed.Clear();
     }
 
+    /* [未使用] チャットでのゲッサーはゲーム内コマンド無効化により使えないため
     private static bool ComfirmIncludeMsg(string msg, string key)
     {
         var keys = key.Split('|');
@@ -143,8 +146,9 @@ public static class GuessManager
                 if (role == CustomRoles.GM || target.Is(CustomRoles.GM) || role.IsAddOn() || role.IsGhostRole())
                     return true;
 
-                if (pc.Is(CustomRoles.Egoist) && target.Is(CustomRoleTypes.Impostor) && Guesser.ICanGuessNakama.GetBool())
-                    return true;
+                // [未使用] 削除済みの役職（エゴイスト）専用のため
+                // if (pc.Is(CustomRoles.Egoist) && target.Is(CustomRoleTypes.Impostor) && Guesser.ICanGuessNakama.GetBool())
+                //     return true;
 
                 //↓ここから成功/失敗の処理。
                 if (pc.PlayerId == target.PlayerId)
@@ -156,10 +160,11 @@ public static class GuessManager
                 {//ラバーズって打っててどれかのラバーズなら破滅★
                     guesserSuicide = false;
                 }
-                else if (role is CustomRoles.OneLove && target.Is(CustomRoles.OneLove))
-                {
-                    guesserSuicide = false;
-                }
+                // [未使用] 削除済みの役職（片思い）専用のため
+                // else if (role is CustomRoles.OneLove && target.Is(CustomRoles.OneLove))
+                // {
+                //     guesserSuicide = false;
+                // }
                 else
                     if (targetroleclass?.CheckGuess(pc) == false)
                     {
@@ -274,10 +279,12 @@ public static class GuessManager
 
         return result;
     }
+    */
 
     public static TextMeshPro NameText(this PlayerControl p) => p.cosmetics.nameText;
     public static TextMeshPro NameText(this PoolablePlayer p) => p.cosmetics.nameText;
 
+    /* [未使用] チャットでのゲッサーはゲーム内コマンド無効化により使えないため
     private static bool MsgToPlayerAndRole(string msg, out byte id, out CustomRoles role, out string error)
     {
         id = byte.MaxValue;
@@ -469,6 +476,7 @@ public static class GuessManager
         error = string.Empty;
         return true;
     }
+    */
 
     public static string ChangeNormal2Vanilla(CustomRoles role)
     {
@@ -508,6 +516,7 @@ public static class GuessManager
 
         return GetString(Enum.GetName(typeof(CustomRoles), role)).TrimStart('*').ToLower().Trim().Replace(" ", string.Empty).RemoveHtmlTags();
     }
+    /* [未使用] チャットでのゲッサーはゲーム内コマンド無効化により使えないため
     public static bool GuessCountImp(PlayerControl pc)
     {
         CustomRoles? RoleNullable = pc?.GetCustomRole();
@@ -799,4 +808,5 @@ public static class GuessManager
         }
         return false;
     }
+    */
 }

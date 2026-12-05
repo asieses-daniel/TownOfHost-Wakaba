@@ -16,7 +16,9 @@ namespace TownOfHost
 {
     class UtilsRoleInfo
     {
-        public static string LastL = "N";
+        // [未使用] ゲーム内コマンド（/h r）専用で呼び出し元がないため
+        // public static string LastL = "N";
+        /* [未使用] ゲーム内コマンド（/h r）専用で呼び出し元がないため
         public static void GetRolesInfo(string role, byte player = 255)
         {
             if ((Options.HideGameSettings.GetBool() || (Options.HideSettingsDuringGame.GetBool() && GameStates.IsInGame)) && player != byte.MaxValue)
@@ -102,23 +104,26 @@ namespace TownOfHost
                 roleCommands.Add(CustomRoles.Sunglasses, "Sun");
                 //第三
                 roleCommands.Add(CustomRoles.Lovers, "lo");
-                roleCommands.Add(CustomRoles.OneLove, "ol");
-                roleCommands.Add(CustomRoles.MadonnaLovers, "Ml");
+                // [未使用] 削除済みの役職（片思い・マドンナ）専用のため
+                // roleCommands.Add(CustomRoles.OneLove, "ol");
+                // roleCommands.Add(CustomRoles.MadonnaLovers, "Ml");
                 roleCommands.Add(CustomRoles.PureLovers, "Akl");
                 roleCommands.Add(CustomRoles.Amanojaku, "Ama");
 
                 roleCommands.Add((CustomRoles)(-7), $"== {GetString("GhostRole")} ==");  // 区切り用
                                                                                          //幽霊
-                roleCommands.Add(CustomRoles.Ghostbuttoner, "Bbu");
-                roleCommands.Add(CustomRoles.GhostNoiseSender, "NiS");
-                roleCommands.Add(CustomRoles.GhostReseter, "Res");
-                roleCommands.Add(CustomRoles.GhostRumour, "Rum");
+                // [未使用] 削除済みの幽霊役職のため
+                // roleCommands.Add(CustomRoles.Ghostbuttoner, "Bbu");
+                // roleCommands.Add(CustomRoles.GhostNoiseSender, "NiS");
+                // roleCommands.Add(CustomRoles.GhostReseter, "Res");
+                // roleCommands.Add(CustomRoles.GhostRumour, "Rum");
                 roleCommands.Add(CustomRoles.GuardianAngel, "Gan");
-                roleCommands.Add(CustomRoles.DemonicCrusher, "DCr");
-                roleCommands.Add(CustomRoles.DemonicSupporter, "DSu");
-                roleCommands.Add(CustomRoles.DemonicTracker, "DTr");
-                roleCommands.Add(CustomRoles.DemonicVenter, "Dve");
-                roleCommands.Add(CustomRoles.AsistingAngel, "AsA");
+                // [未使用] 削除済みの幽霊役職のため
+                // roleCommands.Add(CustomRoles.DemonicCrusher, "DCr");
+                // roleCommands.Add(CustomRoles.DemonicSupporter, "DSu");
+                // roleCommands.Add(CustomRoles.DemonicTracker, "DTr");
+                // roleCommands.Add(CustomRoles.DemonicVenter, "Dve");
+                // roleCommands.Add(CustomRoles.AsistingAngel, "AsA");
                 roleCommands.Add(CustomRoles.SpiritGuide, "SpG");
 
                 // HAS
@@ -288,6 +293,7 @@ namespace TownOfHost
             if (player == byte.MaxValue) player = 0;
             SendMessage(msg, player);
         }
+        */
         /// <summary>
         /// 複数登録するor特別な奴以外はしなくてよい。
         /// </summary>
@@ -357,15 +363,16 @@ namespace TownOfHost
             }
             return false;
         }
-        private static void ConcatCommands(CustomRoleTypes roleType)
-        {
-            var roles = CustomRoleManager.AllRolesInfo.Values.Where(role => role.CustomRoleType == roleType);
-            foreach (var role in roles)
-            {
-                if (role.ChatCommand is null) continue;
-                roleCommands[role.RoleName] = role.ChatCommand;
-            }
-        }
+        // [未使用] ゲーム内コマンド（/h r）専用で呼び出し元がないため
+        // private static void ConcatCommands(CustomRoleTypes roleType)
+        // {
+        //     var roles = CustomRoleManager.AllRolesInfo.Values.Where(role => role.CustomRoleType == roleType);
+        //     foreach (var role in roles)
+        //     {
+        //         if (role.ChatCommand is null) continue;
+        //         roleCommands[role.RoleName] = role.ChatCommand;
+        //     }
+        // }
         public static void SetRoleLists()
         {
             //役職選定後に処理する奴。
@@ -408,11 +415,12 @@ namespace TownOfHost
                 state.NowRoleType = rolebasetype;
             }
 
-            if (Lovers.OneLovePlayer.BelovedId != byte.MaxValue && GameModeManager.IsStandardClass())
-            {
-                UtilsGameLog.LastLogRole[Lovers.OneLovePlayer.BelovedId] += ColorString(GetRoleColor(CustomRoles.OneLove), "♡");
-                if (Lovers.OneLovePlayer.doublelove) UtilsGameLog.LastLogRole[Lovers.OneLovePlayer.OneLove] += ColorString(GetRoleColor(CustomRoles.OneLove), "♡");
-            }
+            // [未使用] 削除済みの役職（片思い）専用のため
+            // if (Lovers.OneLovePlayer.BelovedId != byte.MaxValue && GameModeManager.IsStandardClass())
+            // {
+            //     UtilsGameLog.LastLogRole[Lovers.OneLovePlayer.BelovedId] += ColorString(GetRoleColor(CustomRoles.OneLove), "♡");
+            //     if (Lovers.OneLovePlayer.doublelove) UtilsGameLog.LastLogRole[Lovers.OneLovePlayer.OneLove] += ColorString(GetRoleColor(CustomRoles.OneLove), "♡");
+            // }
         }
     }
 }

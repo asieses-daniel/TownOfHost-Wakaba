@@ -41,9 +41,10 @@ public abstract class RoleDescription
                 case CountTypes.Impostor: overrideRoleText = CustomRoles.Impostor; break;
                 case CountTypes.Jackal: overrideRoleText = CustomRoles.Jackal; break;
                 case CountTypes.Fox: overrideRoleText = CustomRoles.Fox; break;
-                case CountTypes.GrimReaper: overrideRoleText = CustomRoles.GrimReaper; break;
-                case CountTypes.Remotekiller: overrideRoleText = CustomRoles.Remotekiller; break;
-                case CountTypes.MilkyWay: countText = $"<color=#f0e7a8>{Translator.GetString(CountTypes.MilkyWay.ToString())}</color>"; break;
+                // [未使用] 該当するカウントタイプの役職が存在しないため
+                // case CountTypes.GrimReaper: overrideRoleText = CustomRoles.GrimReaper; break;
+                // case CountTypes.Remotekiller: overrideRoleText = CustomRoles.Remotekiller; break;
+                // case CountTypes.MilkyWay: countText = $"<color=#f0e7a8>{Translator.GetString(CountTypes.MilkyWay.ToString())}</color>"; break;
                 default: overrideRoleText = CustomRoles.Crewmate; break;
             }
 
@@ -115,6 +116,7 @@ public abstract class RoleDescription
             return builder.ToString();
         }
     }
+    /* [未使用] Wiki用テキスト生成で、呼び出し元（ゲーム内コマンド）がないため
     public string WikiText
     {
         get
@@ -175,6 +177,7 @@ public abstract class RoleDescription
             return builder.ToString().RemoveColorTags();
         }
     }
+    */
 
     public const string FirstHeaderSize = "150%";
     public const string InfoSize = "90%";
@@ -183,6 +186,7 @@ public abstract class RoleDescription
     public const string BodySize = "57%";
     public const string BlankLineSize = "30%";
 
+    /* [未使用] Wiki用テキスト生成で、呼び出し元（ゲーム内コマンド）がないため
     public static void wikiOption(OptionItem option, ref StringBuilder sb, int deep = 0)
     {
         foreach (var opt in option.Children.Select((v, i) => new { Value = v, Index = i + 1 }))
@@ -259,4 +263,5 @@ public abstract class RoleDescription
             if (opt.Value is not null) wikiOption(opt.Value, ref sb, deep + 1);
         }
     }
+    */
 }

@@ -209,14 +209,15 @@ namespace TownOfHost
                     Lovers.RPCSetLovers(reader);
                     break;
                 case CustomRPC.SetMadonnaLovers:
-                    Lovers.MaMadonnaLoversPlayers.Clear();
-                    int Macount = reader.ReadInt32();
-                    for (int i = 0; i < Macount; i++)
-                    {
-                        var targetid = reader.ReadByte();
-                        Lovers.MaMadonnaLoversPlayers.Add(PlayerCatch.GetPlayerById(targetid));
-                        Lovers.HaveLoverDontTaskPlayers.Add(targetid);
-                    }
+                    // [未使用] 削除済みの役職（マドンナ）専用のため
+                    // Lovers.MaMadonnaLoversPlayers.Clear();
+                    // int Macount = reader.ReadInt32();
+                    // for (int i = 0; i < Macount; i++)
+                    // {
+                    //     var targetid = reader.ReadByte();
+                    //     Lovers.MaMadonnaLoversPlayers.Add(PlayerCatch.GetPlayerById(targetid));
+                    //     Lovers.HaveLoverDontTaskPlayers.Add(targetid);
+                    // }
                     break;
                 case CustomRPC.SetRealKiller:
                     byte targetId = reader.ReadByte();
@@ -255,7 +256,8 @@ namespace TownOfHost
                     MeetingVoteManager.ResetVoteManager(reader.ReadByte());
                     break;
                 case CustomRPC.ClientSendHideMessage:
-                    ChatCommands.OnReceiveChat(__instance, reader.ReadString(), out var cancld, true);
+                    // [未使用] 送信側（ゲーム内コマンド）が無効化されていて送られないため
+                    // ChatCommands.OnReceiveChat(__instance, reader.ReadString(), out var cancld, true);
                     break;
                 case CustomRPC.SyncModSystem:
                     RPC.RpcModSetting(reader);
@@ -487,15 +489,16 @@ namespace TownOfHost
             }
             AmongUsClient.Instance.FinishRpcImmediately(writer);
         }
-        public static void SyncMadonnaLoversPlayers()
-        {
-            if (!AmongUsClient.Instance.AmHost) return;
-            MessageWriter writer = AmongUsClient.Instance.StartRpcImmediately(PlayerControl.LocalPlayer.NetId, (byte)CustomRPC.SetMadonnaLovers, SendOption.Reliable, -1);
-            writer.Write(Lovers.MaMadonnaLoversPlayers.Count);
-            foreach (PlayerControl lp in Lovers.MaMadonnaLoversPlayers)
-                writer.Write(lp.PlayerId);
-            AmongUsClient.Instance.FinishRpcImmediately(writer);
-        }
+        // [未使用] 削除済みの役職（マドンナ）専用のため（呼び出し元なし）
+        // public static void SyncMadonnaLoversPlayers()
+        // {
+        //     if (!AmongUsClient.Instance.AmHost) return;
+        //     MessageWriter writer = AmongUsClient.Instance.StartRpcImmediately(PlayerControl.LocalPlayer.NetId, (byte)CustomRPC.SetMadonnaLovers, SendOption.Reliable, -1);
+        //     writer.Write(Lovers.MaMadonnaLoversPlayers.Count);
+        //     foreach (PlayerControl lp in Lovers.MaMadonnaLoversPlayers)
+        //         writer.Write(lp.PlayerId);
+        //     AmongUsClient.Instance.FinishRpcImmediately(writer);
+        // }
         public static void SendRpcLogger(uint targetNetId, byte callId, int targetClientId = -1)
         {
             if (!DebugModeManager.AmDebugger) return;
@@ -651,10 +654,11 @@ namespace TownOfHost
                     }
                 case ModSystem.SyncOneLove:
                     {
-                        var oneloveid = reader.ReadByte();
-                        var targetid = reader.ReadByte();
-                        var isdoublelove = reader.ReadBoolean();
-                        Lovers.OneLovePlayer = (oneloveid, targetid, isdoublelove);
+                        // [未使用] 削除済みの役職（片思い）専用のため
+                        // var oneloveid = reader.ReadByte();
+                        // var targetid = reader.ReadByte();
+                        // var isdoublelove = reader.ReadBoolean();
+                        // Lovers.OneLovePlayer = (oneloveid, targetid, isdoublelove);
                         break;
                     }
                 case ModSystem.SyncVoteResult:

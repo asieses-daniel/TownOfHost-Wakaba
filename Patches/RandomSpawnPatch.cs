@@ -650,13 +650,14 @@ namespace TownOfHost
                 [Options.RandomSpawnAirshipToilet] = new(30.9f, 6.8f),
                 [Options.RandomSpawnAirshipShowers] = new(21.2f, -0.8f)
             };
-            public static void VpRandomTeleport(PlayerControl pc)
-            {
-                var spawnPoints = CustomNetworkTransformHandleRpcPatch.decupleVanillaSpawnPositions;
-                var location = spawnPoints.ToArray().OrderBy(i => Guid.NewGuid()).First();
-                Logger.Info($"{pc.Data.GetLogPlayerName()}:{location}", "VpRandomSpawn");
-                pc.RpcSnapToForced(new Vector2(location.x / 10, location.y / 10));
-            }
+            // [未使用] 呼び出し元がないため
+            // public static void VpRandomTeleport(PlayerControl pc)
+            // {
+            //     var spawnPoints = CustomNetworkTransformHandleRpcPatch.decupleVanillaSpawnPositions;
+            //     var location = spawnPoints.ToArray().OrderBy(i => Guid.NewGuid()).First();
+            //     Logger.Info($"{pc.Data.GetLogPlayerName()}:{location}", "VpRandomSpawn");
+            //     pc.RpcSnapToForced(new Vector2(location.x / 10, location.y / 10));
+            // }
         }
         public class FungleSpawnMap : SpawnMap
         {

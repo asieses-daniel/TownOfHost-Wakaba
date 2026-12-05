@@ -24,8 +24,10 @@ class VersionInfoManager
     public static bool isChecked = false;
     public static bool BlockVanillaSaver = false;
     private static bool IsSupported = true;
-    private static int totalSeconds = 0;
-    private static TextMeshPro ModInfoText;
+    // [未使用] どこからも使われていないため
+    // private static int totalSeconds = 0;
+    // [未使用] 書き込みのみで読まれないため
+    // private static TextMeshPro ModInfoText;
     private static ulong CustomFlags = 0;
 
     [HarmonyPatch(typeof(MainMenuManager), nameof(MainMenuManager.Start)), HarmonyPostfix, HarmonyPriority(Priority.Last)]
@@ -109,7 +111,8 @@ class VersionInfoManager
         text.color = Color.red;
         text.text = infoText;
         text.gameObject.SetActive(true);
-        ModInfoText = text;
+        // [未使用] 書き込みのみで読まれないため
+        // ModInfoText = text;
 
         if (isChecked && !IsSupported)
         {
@@ -146,44 +149,45 @@ class VersionInfoManager
             yield return new WaitForSeconds(300f);
         }
     }
-    private static void SendBugList(byte sendTo = byte.MaxValue)//allversion不可
-    {
-        if (version?.BugInfos == null) return;
-        var bugTexts = new Dictionary<BugCategory, StringBuilder>();
-        for (var i = 0; version.BugInfos.Count > i; i++)
-        {
-            var bugInfo = version.BugInfos[i];
-            if (!bugTexts.TryGetValue(bugInfo.Category, out var sb))
-            {
-                sb = new StringBuilder();
-                bugTexts[bugInfo.Category] = sb;
-            }
+    // [未使用] 呼び出し元（ゲーム内コマンド）がないため
+    // private static void SendBugList(byte sendTo = byte.MaxValue)//allversion不可
+    // {
+    //     if (version?.BugInfos == null) return;
+    //     var bugTexts = new Dictionary<BugCategory, StringBuilder>();
+    //     for (var i = 0; version.BugInfos.Count > i; i++)
+    //     {
+    //         var bugInfo = version.BugInfos[i];
+    //         if (!bugTexts.TryGetValue(bugInfo.Category, out var sb))
+    //         {
+    //             sb = new StringBuilder();
+    //             bugTexts[bugInfo.Category] = sb;
+    //         }
 
-            sb.AppendLine($"[{i}]{bugInfo.Title}");
-        }
-        foreach (var (category, bugText) in bugTexts)
-        {
-            Utils.SendMessage(bugText.ToString(), sendTo, Translator.GetString(category.ToString()));
-        }
-    }
-    public static void SendBugInfo(int? index = null, byte sendTo = byte.MaxValue)//allversion不可
-    {
-        //バグ一覧がまだない
-        if (version?.BugInfos == null || !version.BugInfos.Any())
-        {
-            Utils.SendMessage("まだバグは報告されていません。", sendTo);
-            return;
-        }
-        //idが入力されていない or idが無効
-        if (!index.HasValue || version.BugInfos.Count <= index.Value)
-        {
-            SendBugList(sendTo);
-            return;
-        }
+    //         sb.AppendLine($"[{i}]{bugInfo.Title}");
+    //     }
+    //     foreach (var (category, bugText) in bugTexts)
+    //     {
+    //         Utils.SendMessage(bugText.ToString(), sendTo, Translator.GetString(category.ToString()));
+    //     }
+    // }
+    // public static void SendBugInfo(int? index = null, byte sendTo = byte.MaxValue)//allversion不可
+    // {
+    //     //バグ一覧がまだない
+    //     if (version?.BugInfos == null || !version.BugInfos.Any())
+    //     {
+    //         Utils.SendMessage("まだバグは報告されていません。", sendTo);
+    //         return;
+    //     }
+    //     //idが入力されていない or idが無効
+    //     if (!index.HasValue || version.BugInfos.Count <= index.Value)
+    //     {
+    //         SendBugList(sendTo);
+    //         return;
+    //     }
 
-        var bugInfo = version.BugInfos[index.Value];
-        Utils.SendMessage(bugInfo.Description, sendTo, bugInfo.Title);
-    }
+    //     var bugInfo = version.BugInfos[index.Value];
+    //     Utils.SendMessage(bugInfo.Description, sendTo, bugInfo.Title);
+    // }
 
     public static bool CheckVersionsJson(bool force = false)//Task使うと起動クラッシュあるのかな? //結果が出るまでメニューを必ず待たせたい//もはやこれでいいのでは..!?!?!?
     {
@@ -271,23 +275,25 @@ class VersionInfoManager
         public bool DisableMM { get; set; }
         public bool? BlockVanillaSaver { get; set; }
 
-        public UpdateInfo Update { get; set; }
-        public List<BugInfo> BugInfos { get; set; }
+        // [未使用] どこからも使われていないため
+        // public UpdateInfo Update { get; set; }
+        // public List<BugInfo> BugInfos { get; set; }
         public List<EventData> Events { get; set; }
         public Dictionary<int, bool> CustomFlags { get; set; } //intは0から63まで
 
-        public class UpdateInfo
-        {
-            public string Version { get; set; }
-            public bool? Forced { get; set; } //強制アップデートはあんま好きじゃないので機能はまだ考え中
-            public bool? ShowUpdateButton { get; set; }
-        }
-        public class BugInfo
-        {
-            public string Title { get; set; }
-            public BugCategory Category { get; set; }
-            public string Description { get; set; }
-        }
+        // [未使用] どこからも使われていないため
+        // public class UpdateInfo
+        // {
+        //     public string Version { get; set; }
+        //     public bool? Forced { get; set; } //強制アップデートはあんま好きじゃないので機能はまだ考え中
+        //     public bool? ShowUpdateButton { get; set; }
+        // }
+        // public class BugInfo
+        // {
+        //     public string Title { get; set; }
+        //     public BugCategory Category { get; set; }
+        //     public string Description { get; set; }
+        // }
         public class EventData
         {
             public int RoleId { get; set; }
@@ -303,16 +309,18 @@ class VersionInfoManager
             }
         }
     }
-    public enum BugCategory
-    {
-        MainSystemBug,
-        ImpostorBug,
-        MadmateBug,
-        CrewmateBug,
-        NeutralBug
-    }
+    // [未使用] どこからも使われていないため
+    // public enum BugCategory
+    // {
+    //     MainSystemBug,
+    //     ImpostorBug,
+    //     MadmateBug,
+    //     CrewmateBug,
+    //     NeutralBug
+    // }
 }
 
-static class BugInfoShower
-{
-}
+// [未使用] 空のクラスでどこからも使われていないため
+// static class BugInfoShower
+// {
+// }

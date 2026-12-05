@@ -181,6 +181,7 @@ namespace TownOfHost
 
             return haveaddon;
         }
+        /* [未使用] 呼び出し元がないため
         static void Overridedata(ref RoleAddAddons olddata, RoleAddAddons newdata, CustomRoles[] subrole)
         {
             olddata.GiveAddons = olddata.GiveAddons.InfoGetBool() == false ? newdata.GiveAddons : olddata.GiveAddons;
@@ -306,5 +307,6 @@ namespace TownOfHost
                 olddata.GiveInfoPoor = olddata.GiveInfoPoor.InfoGetBool() == false ? newdata.GiveInfoPoor : olddata.GiveInfoPoor;
             }
         }
+        */
     }
 }

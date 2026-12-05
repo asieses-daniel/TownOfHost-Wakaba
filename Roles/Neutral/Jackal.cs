@@ -109,35 +109,36 @@ namespace TownOfHost.Roles.Neutral
             CanSideKick = false;
             SendRPC();
             return;
-#pragma warning disable CS0162
-            var target = Player.GetKillTarget(true);
-            if (target == null)
-            {
-                ResetCooldown = false;
-                return;
-            }
-            var targetrole = target.GetCustomRole();
-            if ((targetrole is CustomRoles.King or CustomRoles.Jackal or CustomRoles.JackalAlien or CustomRoles.Jackaldoll or CustomRoles.JackalMafia or CustomRoles.Merlin or CustomRoles.JackalWolf or CustomRoles.AlienHijack)
-            || ((targetrole.IsImpostor() || targetrole is CustomRoles.Egoist) && !OptionImpostorCanSidekick.GetBool()))
-            {
-                ResetCooldown = false;
-                return;
-            }
-            if (SuddenDeathMode.NowSuddenDeathTemeMode)
-            {
-                target.SideKickChangeTeam(Player);
-            }
-            CanSideKick = false;
-            SendRPC();
-            if (target.Is(CustomRoleTypes.Impostor)) Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[1]);
-            Player.RpcProtectedMurderPlayer(target);
-            target.RpcProtectedMurderPlayer(Player);
-            target.RpcProtectedMurderPlayer(target);
-            UtilsGameLog.AddGameLog($"SideKick", string.Format(GetString("log.Sidekick"), UtilsName.GetPlayerColor(target, true) + $"({UtilsRoleText.GetTrueRoleName(target.PlayerId)})", UtilsName.GetPlayerColor(Player, true)));
-            target.RpcSetCustomRole(CustomRoles.Jackaldoll, log: null);
-            if (!Utils.RoleSendList.Contains(target.PlayerId)) Utils.RoleSendList.Add(target.PlayerId);
-            UtilsOption.MarkEveryoneDirtySettings();
-#pragma warning restore CS0162
+            // [未使用] サイドキックは無効化されていて到達しないため（上の return で終了）
+            // #pragma warning disable CS0162
+            // var target = Player.GetKillTarget(true);
+            // if (target == null)
+            // {
+            //     ResetCooldown = false;
+            //     return;
+            // }
+            // var targetrole = target.GetCustomRole();
+            // if ((targetrole is CustomRoles.King or CustomRoles.Jackal or CustomRoles.JackalAlien or CustomRoles.Jackaldoll or CustomRoles.JackalMafia or CustomRoles.Merlin or CustomRoles.JackalWolf or CustomRoles.AlienHijack)
+            // || ((targetrole.IsImpostor() || targetrole is CustomRoles.Egoist) && !OptionImpostorCanSidekick.GetBool()))
+            // {
+            //     ResetCooldown = false;
+            //     return;
+            // }
+            // if (SuddenDeathMode.NowSuddenDeathTemeMode)
+            // {
+            //     target.SideKickChangeTeam(Player);
+            // }
+            // CanSideKick = false;
+            // SendRPC();
+            // if (target.Is(CustomRoleTypes.Impostor)) Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[1]);
+            // Player.RpcProtectedMurderPlayer(target);
+            // target.RpcProtectedMurderPlayer(Player);
+            // target.RpcProtectedMurderPlayer(target);
+            // UtilsGameLog.AddGameLog($"SideKick", string.Format(GetString("log.Sidekick"), UtilsName.GetPlayerColor(target, true) + $"({UtilsRoleText.GetTrueRoleName(target.PlayerId)})", UtilsName.GetPlayerColor(Player, true)));
+            // target.RpcSetCustomRole(CustomRoles.Jackaldoll, log: null);
+            // if (!Utils.RoleSendList.Contains(target.PlayerId)) Utils.RoleSendList.Add(target.PlayerId);
+            // UtilsOption.MarkEveryoneDirtySettings();
+            // #pragma warning restore CS0162
         }
         public override string GetAbilityButtonText() => GetString("Sidekick");
         public override bool OverrideAbilityButton(out string text)

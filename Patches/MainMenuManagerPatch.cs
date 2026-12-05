@@ -18,10 +18,12 @@ namespace TownOfHost
     public class MainMenuManagerPatch
     {
         private static SimpleButton discordButton;
-        public static SimpleButton UpdateButton { get; private set; }
-        public static SimpleButton UpdateDetailsButton { get; private set; }
+        // [未使用] アップデート確認は削除済みで使われないため
+        // public static SimpleButton UpdateButton { get; private set; }
+        // public static SimpleButton UpdateDetailsButton { get; private set; }
         private static SimpleButton RoleInfoButton;
-        public static AnnouncementPopUp UpdateDetailsPopup;
+        // [未使用] アップデート確認は削除済みで使われないため
+        // public static AnnouncementPopUp UpdateDetailsPopup;
 
         [HarmonyPatch(nameof(MainMenuManager.Start)), HarmonyPostfix, HarmonyPriority(Priority.Normal)]
         public static void StartPostfix(MainMenuManager __instance)
@@ -54,59 +56,60 @@ namespace TownOfHost
                     isActive: Main.ShowDiscordButton);
             }
 
-            //Updateボタンを生成
-            if (SimpleButton.IsNullOrDestroyed(UpdateButton))
-            {
-                UpdateButton = CreateButton(
-                    "UpdateButton",
-                    new(0f, -1.7f, 1f),
-                    new(0, 202, 255, byte.MaxValue),
-                    new(60, 255, 255, byte.MaxValue),
-                    () =>
-                    {
-                        //if (!Main.AllowPublicRoom)
-                        //{
-                        UpdateButton.Button.gameObject.SetActive(false);
-                        ModUpdater.StartUpdate(ModUpdater.downloadUrl);
-                        //}
-                        /*else
-                        {
-                            UpdateButton.Button.gameObject.SetActive(false);
-                            ModUpdater.GoGithub();
-                        }*/
-                    },
-                    $"{Translator.GetString("updateButton")}\n{ModUpdater.latestTitle}",
-                    new(2.5f, 1f),
-                    isActive: false);
-            }
-            // アップデート(詳細)ボタンを生成
-            if (SimpleButton.IsNullOrDestroyed(UpdateDetailsButton))
-            {
-                UpdateDetailsButton = CreateButton(
-                    "UpdateDetailsButton",
-                    new(1.3f, -1.9f, 1f),
-                    new(153, 153, 153, byte.MaxValue),
-                    new(209, 209, 209, byte.MaxValue),
-                    () =>
-                    {
-                        if (UpdateDetailsPopup == null)
-                        {
-                            UpdateDetailsPopup = Object.Instantiate(__instance.announcementPopUp);
-                        }
-                        UpdateDetailsPopup.name = "Update Detail";
-                        UpdateDetailsPopup.gameObject.SetActive(true);
-                        UpdateDetailsPopup.AnnouncementListSlider.SetActive(false);
-                        UpdateDetailsPopup.Title.text = Main.ModName + " " + ModUpdater.latestTitle;
-                        UpdateDetailsPopup.AnnouncementBodyText.text = Regex.Replace(ModUpdater.body.Replace("#", "").Replace("**", ""), @"\[(.*?)\]\(.*?\)", "$1");
-                        UpdateDetailsPopup.DateString.text = "Latest Release";
-                        UpdateDetailsPopup.SubTitle.text = "";
-                        UpdateDetailsPopup.ListScroller.gameObject.SetActive(false);
-                    },
-                    "▽",
-                    new(0.5f, 0.5f),
-                    isActive: false,
-                    toolTip: "UpdateDetailsButtonInfo");
-            }
+            // [未使用] アップデート確認は削除済みで使われないため
+            // //Updateボタンを生成
+            // if (SimpleButton.IsNullOrDestroyed(UpdateButton))
+            // {
+            //     UpdateButton = CreateButton(
+            //         "UpdateButton",
+            //         new(0f, -1.7f, 1f),
+            //         new(0, 202, 255, byte.MaxValue),
+            //         new(60, 255, 255, byte.MaxValue),
+            //         () =>
+            //         {
+            //             //if (!Main.AllowPublicRoom)
+            //             //{
+            //             UpdateButton.Button.gameObject.SetActive(false);
+            //             ModUpdater.StartUpdate(ModUpdater.downloadUrl);
+            //             //}
+            //             /*else
+            //             {
+            //                 UpdateButton.Button.gameObject.SetActive(false);
+            //                 ModUpdater.GoGithub();
+            //             }*/
+            //         },
+            //         $"{Translator.GetString("updateButton")}\n{ModUpdater.latestTitle}",
+            //         new(2.5f, 1f),
+            //         isActive: false);
+            // }
+            // // アップデート(詳細)ボタンを生成
+            // if (SimpleButton.IsNullOrDestroyed(UpdateDetailsButton))
+            // {
+            //     UpdateDetailsButton = CreateButton(
+            //         "UpdateDetailsButton",
+            //         new(1.3f, -1.9f, 1f),
+            //         new(153, 153, 153, byte.MaxValue),
+            //         new(209, 209, 209, byte.MaxValue),
+            //         () =>
+            //         {
+            //             if (UpdateDetailsPopup == null)
+            //             {
+            //                 UpdateDetailsPopup = Object.Instantiate(__instance.announcementPopUp);
+            //             }
+            //             UpdateDetailsPopup.name = "Update Detail";
+            //             UpdateDetailsPopup.gameObject.SetActive(true);
+            //             UpdateDetailsPopup.AnnouncementListSlider.SetActive(false);
+            //             UpdateDetailsPopup.Title.text = Main.ModName + " " + ModUpdater.latestTitle;
+            //             UpdateDetailsPopup.AnnouncementBodyText.text = Regex.Replace(ModUpdater.body.Replace("#", "").Replace("**", ""), @"\[(.*?)\]\(.*?\)", "$1");
+            //             UpdateDetailsPopup.DateString.text = "Latest Release";
+            //             UpdateDetailsPopup.SubTitle.text = "";
+            //             UpdateDetailsPopup.ListScroller.gameObject.SetActive(false);
+            //         },
+            //         "▽",
+            //         new(0.5f, 0.5f),
+            //         isActive: false,
+            //         toolTip: "UpdateDetailsButtonInfo");
+            // }
             // フリープレイの無効化
             var howToPlayButton = __instance.howToPlayButton;
             var freeplayButton = howToPlayButton.transform.parent.Find("FreePlayButton");

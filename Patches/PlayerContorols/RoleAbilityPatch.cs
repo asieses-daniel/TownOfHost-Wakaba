@@ -303,7 +303,8 @@ namespace TownOfHost
             if (Options.CurrentGameMode == CustomGameMode.HideAndSeek && Options.IgnoreVent.GetBool())
                 return false;
 
-            if (user.Is(CustomRoles.DemonicVenter)) return true;
+            // [未使用] 削除済みの幽霊役職（デモニックベンター）専用のため
+            // if (user.Is(CustomRoles.DemonicVenter)) return true;
 
             var roleClass = user.GetRoleClass();
             var pos = __instance.transform.position;
@@ -379,14 +380,15 @@ namespace TownOfHost
                 if (Options.CurrentGameMode == CustomGameMode.HideAndSeek && Options.IgnoreVent.GetBool())
                     __instance.RpcBootFromVent(id);
 
-                if (user.Is(CustomRoles.DemonicVenter))
-                {
-                    if (!OldOnEnterVent.TryAdd(user.PlayerId, true))
-                    {
-                        OldOnEnterVent[user.PlayerId] = true;
-                    }
-                    return true;
-                }
+                // [未使用] 削除済みの幽霊役職（デモニックベンター）専用のため
+                // if (user.Is(CustomRoles.DemonicVenter))
+                // {
+                //     if (!OldOnEnterVent.TryAdd(user.PlayerId, true))
+                //     {
+                //         OldOnEnterVent[user.PlayerId] = true;
+                //     }
+                //     return true;
+                // }
                 var roleClass = user.GetRoleClass();
                 var pos = __instance.transform.position;
                 if (Amnesia.CheckAbilityreturn(user)) roleClass = null;

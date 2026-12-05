@@ -117,12 +117,14 @@ namespace TownOfHost
                             roleText = GetRoleString("Amanojaku") + roleText;
                             roleColor = GetRoleColor(CustomRoles.Amanojaku);
                             break;
-                        case CustomRoles.OneLove:
-                            if (showSubRoleMarks) roleText = ColorString(GetRoleColor(CustomRoles.OneLove), GetString("OneLove")) + $" {roleText}";
-                            break;
-                        case CustomRoles.Twins:
-                            roleText = GetRoleColorAndtext(CustomRoles.Twins) + roleText;
-                            break;
+                        // [未使用] 削除済みの役職（片思い）専用のため
+                        // case CustomRoles.OneLove:
+                        //     if (showSubRoleMarks) roleText = ColorString(GetRoleColor(CustomRoles.OneLove), GetString("OneLove")) + $" {roleText}";
+                        //     break;
+                        // [未使用] 削除済みの役職（双子）専用のため
+                        // case CustomRoles.Twins:
+                        //     roleText = GetRoleColorAndtext(CustomRoles.Twins) + roleText;
+                        //     break;
                         case CustomRoles.Faction:
                             roleText = GetRoleColorAndtext(CustomRoles.Faction) + roleText;
                             break;
@@ -608,9 +610,10 @@ namespace TownOfHost
                 foreach (var subrole in state.SubRoles)
                     switch (subrole)
                     {
-                        case CustomRoles.Twins:
-                            sb.Append(GetRoleColorAndtext(CustomRoles.Twins));
-                            break;
+                        // [未使用] 削除済みの役職（双子）専用のため
+                        // case CustomRoles.Twins:
+                        //     sb.Append(GetRoleColorAndtext(CustomRoles.Twins));
+                        //     break;
                         case CustomRoles.Faction:
                             sb.Append(GetRoleColorAndtext(CustomRoles.Faction));
                             break;
@@ -658,11 +661,14 @@ namespace TownOfHost
                         {
                             CountTypes.Impostor => GetRoleColorAndtext(CustomRoles.Impostor),
                             CountTypes.Jackal => GetRoleColorAndtext(CustomRoles.Jackal),
-                            CountTypes.GrimReaper => GetRoleColorAndtext(CustomRoles.GrimReaper),
+                            // [未使用] 該当するカウントタイプの役職が存在しないため
+                            // CountTypes.GrimReaper => GetRoleColorAndtext(CustomRoles.GrimReaper),
                             CountTypes.Crew => GetRoleColorAndtext(CustomRoles.Crewmate),
-                            CountTypes.Remotekiller => GetRoleColorAndtext(CustomRoles.Remotekiller),
+                            // [未使用] 該当するカウントタイプの役職が存在しないため
+                            // CountTypes.Remotekiller => GetRoleColorAndtext(CustomRoles.Remotekiller),
                             CountTypes.Fox => GetRoleColorAndtext(CustomRoles.Fox),
-                            CountTypes.MilkyWay => $"<color=#f0e7a8>{Translator.GetString(CountTypes.MilkyWay.ToString())}</color>",
+                            // [未使用] 該当するカウントタイプの役職が存在しないため
+                            // CountTypes.MilkyWay => $"<color=#f0e7a8>{Translator.GetString(CountTypes.MilkyWay.ToString())}</color>",
                             _ => "...?",
                         };
                         return string.Format(GetString("fortuihourole"), playername, team, GetString("fortuihouisrole"));
@@ -671,6 +677,7 @@ namespace TownOfHost
 
             return string.Format(GetString("fortuihou"), playername);
         }
+        /* [未使用] Wiki用テキスト生成で、呼び出し元（ゲーム内コマンド）がないため
         public static string GetWikitext(CustomRoles role)
         {
             if (role < CustomRoles.NotAssigned)
@@ -713,5 +720,6 @@ namespace TownOfHost
                 return builder.ToString().RemoveColorTags();
             }
         }
+        */
     }
 }

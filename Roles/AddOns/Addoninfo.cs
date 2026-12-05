@@ -6,49 +6,50 @@ namespace TownOfHost;
 
 class AddondataInfo
 {
-    public static string GetAddonMark(CustomRoles addon)
-    {
-        if (CustomRoles.NotAssigned < addon)
-        {
-            return addon switch
-            {
-                CustomRoles.Guesser => "∮",
-                CustomRoles.Serial => "∂",
-                CustomRoles.MagicHand => "ж",
-                CustomRoles.Powerful => "∠",
-                CustomRoles.Connecting => "Ψ",
-                CustomRoles.Watching => "∑",
-                CustomRoles.PlusVote => "р",
-                CustomRoles.Tiebreaker => "т",
-                CustomRoles.Autopsy => "Å",
-                CustomRoles.Revenger => "Я",
-                CustomRoles.Speeding => "∈",
-                CustomRoles.Guarding => "ζ",
-                CustomRoles.Management => "θ",
-                CustomRoles.Opener => "п",
-                CustomRoles.AntiTeleporter => "＠",
-                CustomRoles.Seeing => "☯",
-                CustomRoles.Lighting => "＊",
-                CustomRoles.Moon => "э",
-                CustomRoles.Absorb => "Г",
-                //デバフ
-                CustomRoles.SlowStarter => "Ｓs",
-                CustomRoles.Notvoter => "Ｖ",
-                CustomRoles.Elector => "Ｅ",
-                CustomRoles.InfoPoor => "Ｉ",
-                CustomRoles.NonReport => "Ｒ",
-                CustomRoles.Transparent => "Ｔ",
-                CustomRoles.Water => "Ｗ",
-                CustomRoles.Clumsy => "Ｃ",
-                CustomRoles.Slacker => "ＳＬ",
-                CustomRoles.News => "Ｎ",
-                CustomRoles.Notice => "Ｎо",
-                CustomRoles.Sunglasses => "Ｓ",
-                _ => ""
-            };
-        }
-        return "";
-    }
+    // [未使用] 呼び出し元がないため
+    // public static string GetAddonMark(CustomRoles addon)
+    // {
+    //     if (CustomRoles.NotAssigned < addon)
+    //     {
+    //         return addon switch
+    //         {
+    //             CustomRoles.Guesser => "∮",
+    //             CustomRoles.Serial => "∂",
+    //             CustomRoles.MagicHand => "ж",
+    //             CustomRoles.Powerful => "∠",
+    //             CustomRoles.Connecting => "Ψ",
+    //             CustomRoles.Watching => "∑",
+    //             CustomRoles.PlusVote => "р",
+    //             CustomRoles.Tiebreaker => "т",
+    //             CustomRoles.Autopsy => "Å",
+    //             CustomRoles.Revenger => "Я",
+    //             CustomRoles.Speeding => "∈",
+    //             CustomRoles.Guarding => "ζ",
+    //             CustomRoles.Management => "θ",
+    //             CustomRoles.Opener => "п",
+    //             CustomRoles.AntiTeleporter => "＠",
+    //             CustomRoles.Seeing => "☯",
+    //             CustomRoles.Lighting => "＊",
+    //             CustomRoles.Moon => "э",
+    //             CustomRoles.Absorb => "Г",
+    //             //デバフ
+    //             CustomRoles.SlowStarter => "Ｓs",
+    //             CustomRoles.Notvoter => "Ｖ",
+    //             CustomRoles.Elector => "Ｅ",
+    //             CustomRoles.InfoPoor => "Ｉ",
+    //             CustomRoles.NonReport => "Ｒ",
+    //             CustomRoles.Transparent => "Ｔ",
+    //             CustomRoles.Water => "Ｗ",
+    //             CustomRoles.Clumsy => "Ｃ",
+    //             CustomRoles.Slacker => "ＳＬ",
+    //             CustomRoles.News => "Ｎ",
+    //             CustomRoles.Notice => "Ｎо",
+    //             CustomRoles.Sunglasses => "Ｓ",
+    //             _ => ""
+    //         };
+    //     }
+    //     return "";
+    // }
 
     public static void SetRoleColor()
     {

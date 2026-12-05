@@ -19,30 +19,35 @@ namespace TownOfHost
     [HarmonyPatch]
     public class ModUpdater
     {
-        private static readonly string URL = "https://api.github.com/repos/" + Main.GitHubRepository;
+        // [未使用] アップデート確認は削除済みで使われないため
+        // private static readonly string URL = "https://api.github.com/repos/" + Main.GitHubRepository;
         public static bool hasUpdate = false;
         public static bool isBroken = false;
-        public static bool isChecked = false;
-        public static bool isSubUpdata = false;
-        public static Version latestVersion = null;
-        public static string latestTitle = null;
-        public static string downloadUrl = null;
-        public static GenericPopup InfoPopup;
+        // [未使用] アップデート確認は削除済みで使われないため
+        // public static bool isChecked = false;
+        // public static bool isSubUpdata = false;
+        // public static Version latestVersion = null;
+        // public static string latestTitle = null;
+        // public static string downloadUrl = null;
+        // public static GenericPopup InfoPopup;
         public static bool? BlockPublicRoom = null;
-        public static string body = "詳細のチェックに失敗しました\nFailed to verify the details.";
-        public static List<Release> releases = new();
-        public static List<Release> snapshots = new();
+        // [未使用] アップデート確認は削除済みで使われないため
+        // public static string body = "詳細のチェックに失敗しました\nFailed to verify the details.";
+        // public static List<Release> releases = new();
+        // public static List<Release> snapshots = new();
 
         [HarmonyPatch(typeof(MainMenuManager), nameof(MainMenuManager.Start)), HarmonyPostfix, HarmonyPriority(Priority.LowerThanNormal)]
         public static void StartPostfix()
         {
             DeleteOldDLL();
-            InfoPopup = UnityEngine.Object.Instantiate(Twitch.TwitchManager.Instance.TwitchPopup);
-            InfoPopup.name = "InfoPopup";
-            InfoPopup.TextAreaTMP.GetComponent<RectTransform>().sizeDelta = new(2.5f, 2f);
-            MainMenuManagerPatch.UpdateButton.Button.gameObject.SetActive(false);
-            MainMenuManagerPatch.UpdateDetailsButton.Button.gameObject.SetActive(false);
+            // [未使用] アップデート確認は削除済みで使われないため
+            // InfoPopup = UnityEngine.Object.Instantiate(Twitch.TwitchManager.Instance.TwitchPopup);
+            // InfoPopup.name = "InfoPopup";
+            // InfoPopup.TextAreaTMP.GetComponent<RectTransform>().sizeDelta = new(2.5f, 2f);
+            // MainMenuManagerPatch.UpdateButton.Button.gameObject.SetActive(false);
+            // MainMenuManagerPatch.UpdateDetailsButton.Button.gameObject.SetActive(false);
         }
+        /* [未使用] アップデート確認は削除済みで使われないため
         /// <param name="all">1ページ分のリリースをすべて取得し、releasesとsnapshotsを更新します</param>
         /// <param name="forced">allパラメータと同時に使用します / キャッシュを使用せずもう一度取得します</param>
         /// <returns></returns>
@@ -199,6 +204,7 @@ namespace TownOfHost
             }
             return true;
         }
+        */
         public static void DeleteOldDLL()
         {
             try
@@ -215,6 +221,7 @@ namespace TownOfHost
             }
             return;
         }
+        /* [未使用] アップデート確認は削除済みで使われないため
         public static async Task<bool> DownloadDLL(string url, string openurl)
         {
             try
@@ -282,5 +289,6 @@ namespace TownOfHost
                 public string DownloadUrl { get; set; }
             }
         }
+        */
     }
 }

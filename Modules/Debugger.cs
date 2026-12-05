@@ -145,16 +145,17 @@ namespace TownOfHost
             SendToFile(text, LogLevel.Message, tag, escapeCRLF, lineNumber, fileName);
         public static void Exception(Exception ex, string tag, [CallerLineNumber] int lineNumber = 0, [CallerFilePath] string fileName = "") =>
             SendToFile(ex.ToString(), LogLevel.Error, tag, false, lineNumber, fileName);
-        static float OldDate = -1;
-        public static void CheckElapsed(string tag)
-        {
-            var Nowdate = DateTime.Now;
-            var NowTime = Nowdate.Millisecond + Nowdate.Second * 1000 + Nowdate.Minute * 100000 + Nowdate.Hour * 10000000;
-            var elapsed = OldDate < 0 ? "null" : $"{NowTime - OldDate}";
+        // [未使用] 呼び出し元がないため
+        // static float OldDate = -1;
+        // public static void CheckElapsed(string tag)
+        // {
+        //     var Nowdate = DateTime.Now;
+        //     var NowTime = Nowdate.Millisecond + Nowdate.Second * 1000 + Nowdate.Minute * 100000 + Nowdate.Hour * 10000000;
+        //     var elapsed = OldDate < 0 ? "null" : $"{NowTime - OldDate}";
 
-            SendToFile($"{DateTime.Now:HH.mm.ss.fff} ({elapsed})", LogLevel.Info, tag);
-            OldDate = Nowdate.Millisecond + Nowdate.Second * 1000 + Nowdate.Minute * 100000 + Nowdate.Hour * 10000000;
-        }
+        //     SendToFile($"{DateTime.Now:HH.mm.ss.fff} ({elapsed})", LogLevel.Info, tag);
+        //     OldDate = Nowdate.Millisecond + Nowdate.Second * 1000 + Nowdate.Minute * 100000 + Nowdate.Hour * 10000000;
+        // }
         public static void CurrentMethod([CallerLineNumber] int lineNumber = 0, [CallerFilePath] string fileName = "")
         {
             StackFrame stack = new(1);

@@ -74,15 +74,16 @@ class Achievements
         catch { }
     }
 
-    public static string ShowCompleteAchievement()
-    {
-        var text = "";
-        foreach (var ach in GameCompleteAchievement)
-        {
-            text += GetAchievementNames(ach, "Title");
-        }
-        return text;
-    }
+    // [未使用] 呼び出し元がないため
+    // public static string ShowCompleteAchievement()
+    // {
+    //     var text = "";
+    //     foreach (var ach in GameCompleteAchievement)
+    //     {
+    //         text += GetAchievementNames(ach, "Title");
+    //     }
+    //     return text;
+    // }
 
     public static string GetAchievementNames(Achievement achievement, string key, int changetextflug = 0)
     {

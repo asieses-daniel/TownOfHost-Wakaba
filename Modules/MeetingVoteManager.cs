@@ -77,12 +77,13 @@ public class MeetingVoteManager
         }
         EndMeeting(false, true);
     }
-    public void ClearAndEndMeeting()
-    {
-        logger.Info($"削除して会議を終了します");
-        ClearVotes();
-        EndMeeting(false, true);
-    }
+    // [未使用] 呼び出し元がないため
+    // public void ClearAndEndMeeting()
+    // {
+    //     logger.Info($"削除して会議を終了します");
+    //     ClearVotes();
+    //     EndMeeting(false, true);
+    // }
     /// <summary>
     /// 投票を行います．投票者が既に投票している場合は票を上書きします
     /// </summary>

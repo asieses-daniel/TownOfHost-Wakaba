@@ -189,14 +189,15 @@ namespace TownOfHost
             => Do(i => UpdateValueEvent += handler);
 
         // 置き換え辞書
-        public OptionItem AddReplacement((string key, string value) kvp)
-            => Do(i =>
-            {
-                ReplacementDictionary ??= new();
-                ReplacementDictionary.Add(kvp.key, kvp.value);
-            });
-        public OptionItem RemoveReplacement(string key)
-            => Do(i => ReplacementDictionary?.Remove(key));
+        // [未使用] 呼び出し元がないため
+        // public OptionItem AddReplacement((string key, string value) kvp)
+        //     => Do(i =>
+        //     {
+        //         ReplacementDictionary ??= new();
+        //         ReplacementDictionary.Add(kvp.key, kvp.value);
+        //     });
+        // public OptionItem RemoveReplacement(string key)
+        //     => Do(i => ReplacementDictionary?.Remove(key));
 
         // Getter
         public virtual string GetName(bool disableColor = false, bool isoption = false)

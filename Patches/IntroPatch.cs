@@ -98,8 +98,9 @@ namespace TownOfHost
                 }
                 //__instance.RoleText.text += UtilsRoleText.GetSubRolesText(PlayerControl.LocalPlayer.PlayerId, amkesu: true);
             */
-            if (PlayerControl.LocalPlayer.GetCustomRole() is CustomRoles.VentHunter)
-                SoundManager.Instance.PlaySound(DestroyableSingleton<PhantomRole>.Instance.IntroSound, false);
+            // [未使用] 削除済みの役職（ベントハンター）専用のため
+            // if (PlayerControl.LocalPlayer.GetCustomRole() is CustomRoles.VentHunter)
+            //     SoundManager.Instance.PlaySound(DestroyableSingleton<PhantomRole>.Instance.IntroSound, false);
         }
     }
     [HarmonyPatch(typeof(IntroCutscene), nameof(IntroCutscene.CoBegin))]
@@ -213,8 +214,9 @@ namespace TownOfHost
                     __instance.TeamTitle.color = Palette.DisabledGrey;
                     __instance.ImpostorText.gameObject.SetActive(true);
                     __instance.ImpostorText.text = GetString("NeutralInfo");
-                    if (pc.Is(CountTypes.MilkyWay)) StartFadeIntro(__instance, Palette.DisabledGrey, StringHelper.CodeColor("#f0e7a8"), 2000);
-                    else if (!pc.Is(CustomRoles.Amnesia)) StartFadeIntro(__instance, Palette.DisabledGrey, UtilsRoleText.GetRoleColor(role), 2000);
+                    // [未使用] 該当するカウントタイプの役職が存在しないため
+                    // if (pc.Is(CountTypes.MilkyWay)) StartFadeIntro(__instance, Palette.DisabledGrey, StringHelper.CodeColor("#f0e7a8"), 2000);
+                    /* else */ if (!pc.Is(CustomRoles.Amnesia)) StartFadeIntro(__instance, Palette.DisabledGrey, UtilsRoleText.GetRoleColor(role), 2000);
                     else __instance.BackgroundBar.material.color = Palette.DisabledGrey;
                     break;
                 case CustomRoleTypes.Madmate:
@@ -237,15 +239,16 @@ namespace TownOfHost
                         : string.Format(GetString(StringNames.NumImpostorsP), numImpostors);
                     __instance.ImpostorText.text = text.Replace("[FF1919FF]", "<#FF1919FF>").Replace("[]", "</color>");
                     break;
-                case CustomRoles.WolfBoy:
-                    __instance.BackgroundBar.material.color = Palette.CrewmateBlue;
-                    __instance.ImpostorText.gameObject.SetActive(true);
-                    var WnumImpostors = Main.NormalOptions.NumImpostors;
-                    var Wtext = WnumImpostors == 1
-                        ? GetString(StringNames.NumImpostorsS)
-                        : string.Format(GetString(StringNames.NumImpostorsP), WnumImpostors);
-                    __instance.ImpostorText.text = Wtext.Replace("[808080]", "<#808080>").Replace("[]", "</color>");
-                    break;
+                // [未使用] 削除済みの役職（狼少年）専用のため
+                // case CustomRoles.WolfBoy:
+                //     __instance.BackgroundBar.material.color = Palette.CrewmateBlue;
+                //     __instance.ImpostorText.gameObject.SetActive(true);
+                //     var WnumImpostors = Main.NormalOptions.NumImpostors;
+                //     var Wtext = WnumImpostors == 1
+                //         ? GetString(StringNames.NumImpostorsS)
+                //         : string.Format(GetString(StringNames.NumImpostorsP), WnumImpostors);
+                //     __instance.ImpostorText.text = Wtext.Replace("[808080]", "<#808080>").Replace("[]", "</color>");
+                //     break;
 
                 case CustomRoles.GM:
                     __instance.TeamTitle.text = UtilsRoleText.GetRoleName(role);
@@ -339,12 +342,13 @@ namespace TownOfHost
                 {
                     if (pc == null) continue;
                     if (pc.PlayerId == PlayerControl.LocalPlayer.PlayerId) continue;
-                    if (pc.Is(CustomRoles.Amnesiac))
-                    {
-                        RoleManager.Instance.SetRole(pc, RoleTypes.Impostor);
-                        yourTeam.Add(pc);
-                    }
-                    else if (pc.Is(CustomRoles.OneWolf))
+                    // [未使用] 削除済みの役職（アムネシアック）専用のため
+                    // if (pc.Is(CustomRoles.Amnesiac))
+                    // {
+                    //     RoleManager.Instance.SetRole(pc, RoleTypes.Impostor);
+                    //     yourTeam.Add(pc);
+                    // }
+                    /* else */ if (pc.Is(CustomRoles.OneWolf))
                     {
                         yourTeam.Remove(pc);
                     }
@@ -521,8 +525,9 @@ namespace TownOfHost
                     CustomRoleManager.AllActiveRoles.Values.Do(role => role.StartGameTasks());
                     foreach (var pl in PlayerCatch.AllPlayerControls)
                     {
-                        if (pl.Is(CustomRoles.Amnesiac))
-                            pl.Data.Role.NameColor = Palette.White;
+                        // [未使用] 削除済みの役職（アムネシアック）専用のため
+                        // if (pl.Is(CustomRoles.Amnesiac))
+                        //     pl.Data.Role.NameColor = Palette.White;
                         if (pl.Is(CustomRoles.OneWolf))
                             pl.Data.Role.NameColor = Palette.White;
 

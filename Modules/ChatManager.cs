@@ -11,7 +11,8 @@ namespace TownOfHost.Modules.ChatManager
     //参考→https://github.com/0xDrMoe/TownofHost-Enhanced/releases/tag/v1.0.1
     public class ChatManager
     {
-        public static bool cancel = false;
+        // [未使用] 書き込みのみで読まれないため
+        // public static bool cancel = false;
         private static List<string> chatHistory = new();
         private const int maxHistorySize = 20;
         [Attributes.GameModuleInitializer]
@@ -99,11 +100,13 @@ namespace TownOfHost.Modules.ChatManager
             {
                 case 1://その他コマンド
                     message = msg;
-                    cancel = true;
+                    // [未使用] 書き込みのみで読まれないため
+                    // cancel = true;
                     break;
                 case 2://ゲッサーコマンド
                     message = msg;
-                    cancel = false;
+                    // [未使用] 書き込みのみで読まれないため
+                    // cancel = false;
                     break;
                 case 3: //投票の記録、通常のチャット
                     if (Main.UseYomiage.Value && isalive) Yomiage.Send(player.Data.DefaultOutfit.ColorId, message).Wait();
@@ -114,16 +117,19 @@ namespace TownOfHost.Modules.ChatManager
                     {
                         chatHistory.RemoveAt(0);
                     }
-                    cancel = false;
+                    // [未使用] 書き込みのみで読まれないため
+                    // cancel = false;
                     break;
                 case 4: //特定の人物が喋ったら消す等
                     message = msg;
-                    cancel = false;
+                    // [未使用] 書き込みのみで読まれないため
+                    // cancel = false;
                     SendPreviousMessagesToAll();
                     break;
                 case 5://システムメッセージ
                     message = msg;
-                    cancel = false;
+                    // [未使用] 書き込みのみで読まれないため
+                    // cancel = false;
                     break;
                 case 6://ロビーの処理
                     if (Main.UseYomiage.Value && isalive) Yomiage.Send(player.Data.DefaultOutfit.ColorId, message).Wait();

@@ -258,10 +258,11 @@ namespace TownOfHost
             tag = tag_str;
             this.forkId = forkId;
         }
-        public bool IsEqual(PlayerVersion pv)
-        {
-            return pv.version == version && pv.tag == tag;
-        }
+        // [未使用] 呼び出し元がないため
+        // public bool IsEqual(PlayerVersion pv)
+        // {
+        //     return pv.version == version && pv.tag == tag;
+        // }
     }
     public static class GameStates
     {

@@ -194,22 +194,24 @@ namespace TownOfHost
         public static bool IsLovers(this PlayerControl pc, bool checkonelover = true)
         {
             return pc.Is(CustomRoles.Lovers) || pc.Is(CustomRoles.RedLovers) ||
-            pc.Is(CustomRoles.YellowLovers) || pc.Is(CustomRoles.BlueLovers) ||
-            pc.Is(CustomRoles.GreenLovers) || pc.Is(CustomRoles.WhiteLovers) ||
-            pc.Is(CustomRoles.PurpleLovers) || pc.Is(CustomRoles.MadonnaLovers) ||
+            // [未使用] ラバーズ（色違い）・マドンナ・片思いは割り当てられないため
+            // pc.Is(CustomRoles.YellowLovers) || pc.Is(CustomRoles.BlueLovers) ||
+            // pc.Is(CustomRoles.GreenLovers) || pc.Is(CustomRoles.WhiteLovers) ||
+            // pc.Is(CustomRoles.PurpleLovers) || pc.Is(CustomRoles.MadonnaLovers) ||
             pc.Is(CustomRoles.PureLovers) ||
             (pc.Is(CustomRoles.OneLove) && checkonelover);
         }
         public static bool IsLovers(this CustomWinner winner)
         {
             return winner is CustomWinner.Lovers or
-                            CustomWinner.RedLovers or
-                            CustomWinner.BlueLovers or
-                            CustomWinner.YellowLovers or
-                            CustomWinner.GreenLovers or
-                            CustomWinner.WhiteLovers or
-                            CustomWinner.PurpleLovers or
-                            CustomWinner.MadonnaLovers or
+                            // [未使用] ラバーズ（色違い）・マドンナ・片思いは割り当てられないため
+                            // CustomWinner.RedLovers or
+                            // CustomWinner.BlueLovers or
+                            // CustomWinner.YellowLovers or
+                            // CustomWinner.GreenLovers or
+                            // CustomWinner.WhiteLovers or
+                            // CustomWinner.PurpleLovers or
+                            // CustomWinner.MadonnaLovers or
                             CustomWinner.PureLovers or
                             CustomWinner.OneLove;
         }
@@ -221,14 +223,15 @@ namespace TownOfHost
                 switch (sub)
                 {
                     case CustomRoles.Lovers: return CustomRoles.Lovers;
-                    case CustomRoles.RedLovers: return CustomRoles.RedLovers;
-                    case CustomRoles.YellowLovers: return CustomRoles.YellowLovers;
-                    case CustomRoles.BlueLovers: return CustomRoles.BlueLovers;
-                    case CustomRoles.GreenLovers: return CustomRoles.GreenLovers;
-                    case CustomRoles.WhiteLovers: return CustomRoles.WhiteLovers;
-                    case CustomRoles.PurpleLovers: return CustomRoles.PurpleLovers;
-                    case CustomRoles.OneLove: return CustomRoles.OneLove;
-                    case CustomRoles.MadonnaLovers: return CustomRoles.MadonnaLovers;
+                    // [未使用] ラバーズ（色違い）・マドンナ・片思いは割り当てられないため
+                    // case CustomRoles.RedLovers: return CustomRoles.RedLovers;
+                    // case CustomRoles.YellowLovers: return CustomRoles.YellowLovers;
+                    // case CustomRoles.BlueLovers: return CustomRoles.BlueLovers;
+                    // case CustomRoles.GreenLovers: return CustomRoles.GreenLovers;
+                    // case CustomRoles.WhiteLovers: return CustomRoles.WhiteLovers;
+                    // case CustomRoles.PurpleLovers: return CustomRoles.PurpleLovers;
+                    // case CustomRoles.OneLove: return CustomRoles.OneLove;
+                    // case CustomRoles.MadonnaLovers: return CustomRoles.MadonnaLovers;
                     case CustomRoles.PureLovers: return CustomRoles.PureLovers;
                 }
             return CustomRoles.NotAssigned;

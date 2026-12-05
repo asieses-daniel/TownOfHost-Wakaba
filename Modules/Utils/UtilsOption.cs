@@ -182,33 +182,34 @@ namespace TownOfHost
                 sb.AppendFormat("<line-height=45%><size={0}>", ActiveSettingsSize);
             }*/
         }
-        public static void ShowWinSetting(byte PlayerId = byte.MaxValue, bool IsMonochrome = false)
-        {
-            if ((Options.HideGameSettings.GetBool() || (Options.HideSettingsDuringGame.GetBool() && GameStates.IsInGame)) && PlayerId != byte.MaxValue)
-            {
-                SendMessage(GetString("Message.HideGameSettings"), PlayerId);
-                return;
-            }
+        // [未使用] ゲーム内コマンド専用で呼び出し元がないため
+        // public static void ShowWinSetting(byte PlayerId = byte.MaxValue, bool IsMonochrome = false)
+        // {
+        //     if ((Options.HideGameSettings.GetBool() || (Options.HideSettingsDuringGame.GetBool() && GameStates.IsInGame)) && PlayerId != byte.MaxValue)
+        //     {
+        //         SendMessage(GetString("Message.HideGameSettings"), PlayerId);
+        //         return;
+        //     }
 
-            var sb = GetString("ShowwinSetting");
-            Dictionary<CustomRoles, int> sort = new();
-            foreach (var date in SoloWinOption.AllData)
-            {
-                if (date.Key.IsEnable() || date.Key is CustomRoles.Impostor or CustomRoles.Crewmate ||
-                (date.Key is CustomRoles.MadonnaLovers && CustomRoles.Madonna.IsEnable()) ||
-                (date.Key is CustomRoles.PureLovers && CustomRoles.PureLover.IsEnable()) ||
-                (date.Key is CustomRoles.Jackal) && (CustomRoles.JackalAlien.IsEnable() || CustomRoles.JackalMafia.IsEnable() || CustomRoles.JackalWolf.IsEnable()))
-                {
-                    sort.Add(date.Key, date.Value.OptionWin.GetInt());
-                }
-            }
-            foreach (var data in sort.OrderBy(x => x.Value))
-            {
-                sb += $"\n" + UtilsRoleText.GetCombinationName(data.Key, true) + $"{data.Value}";
-            }
-            if (Options.ExChatMonochrome.GetBool() || IsMonochrome) sb = sb.RemoveColorTags();
-            SendMessage(sb, PlayerId, checkl: true);
-        }
+        //     var sb = GetString("ShowwinSetting");
+        //     Dictionary<CustomRoles, int> sort = new();
+        //     foreach (var date in SoloWinOption.AllData)
+        //     {
+        //         if (date.Key.IsEnable() || date.Key is CustomRoles.Impostor or CustomRoles.Crewmate ||
+        //         (date.Key is CustomRoles.MadonnaLovers && CustomRoles.Madonna.IsEnable()) ||
+        //         (date.Key is CustomRoles.PureLovers && CustomRoles.PureLover.IsEnable()) ||
+        //         (date.Key is CustomRoles.Jackal) && (CustomRoles.JackalAlien.IsEnable() || CustomRoles.JackalMafia.IsEnable() || CustomRoles.JackalWolf.IsEnable()))
+        //         {
+        //             sort.Add(date.Key, date.Value.OptionWin.GetInt());
+        //         }
+        //     }
+        //     foreach (var data in sort.OrderBy(x => x.Value))
+        //     {
+        //         sb += $"\n" + UtilsRoleText.GetCombinationName(data.Key, true) + $"{data.Value}";
+        //     }
+        //     if (Options.ExChatMonochrome.GetBool() || IsMonochrome) sb = sb.RemoveColorTags();
+        //     SendMessage(sb, PlayerId, checkl: true);
+        // }
         public static void CopyCurrentSettings()
         {
             var sb = new StringBuilder();
@@ -240,20 +241,21 @@ namespace TownOfHost
             sb.Append($"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
             ClipboardHelper.PutClipboardString(sb.ToString());
         }
-        public static void ShowActiveRoles(byte PlayerId = byte.MaxValue, bool IsMonochrome = false)
-        {
-            if ((Options.HideGameSettings.GetBool() || (Options.HideSettingsDuringGame.GetBool() && GameStates.IsInGame)) && PlayerId != byte.MaxValue)
-            {
-                SendMessage(GetString("Message.HideGameSettings"), PlayerId);
-                return;
-            }
-            var m = GetActiveRoleText(PlayerId);
-            if (m.RemoveHtmlTags() != "")
-            {
-                if (Options.ExChatMonochrome.GetBool() || IsMonochrome) m = m.RemoveColorTags();
-                SendMessage(m, PlayerId, checkl: true);
-            }
-        }
+        // [未使用] ゲーム内コマンド専用で呼び出し元がないため
+        // public static void ShowActiveRoles(byte PlayerId = byte.MaxValue, bool IsMonochrome = false)
+        // {
+        //     if ((Options.HideGameSettings.GetBool() || (Options.HideSettingsDuringGame.GetBool() && GameStates.IsInGame)) && PlayerId != byte.MaxValue)
+        //     {
+        //         SendMessage(GetString("Message.HideGameSettings"), PlayerId);
+        //         return;
+        //     }
+        //     var m = GetActiveRoleText(PlayerId);
+        //     if (m.RemoveHtmlTags() != "")
+        //     {
+        //         if (Options.ExChatMonochrome.GetBool() || IsMonochrome) m = m.RemoveColorTags();
+        //         SendMessage(m, PlayerId, checkl: true);
+        //     }
+        // }
         public static string GetActiveRoleText(byte pc)
         {
             var sb = new StringBuilder().AppendFormat("<line-height={0}>", ActiveSettingsLineHeight);
@@ -353,35 +355,36 @@ namespace TownOfHost
             }
             return sb.ToString();
         }
-        public static void ShowSetting(byte PlayerId = byte.MaxValue)
-        {
-            var sb = new StringBuilder();
-            if (RoleAssignManager.OptionAssignMode.GetBool())
-            {
-                sb.Append(GetString("AssignMode") + "<line-height=1.5pic><size=70%>\n");
-                ShowChildrenSettings(RoleAssignManager.OptionAssignMode, ref sb);
-                sb.Append('\n');
-            }
-            sb.Append("</line-height></size>" + GetString("Settings") + "\n<line-height=60%><size=70%>");
-            sb.Append($"Mod:<{Main.ModColor}>" + $"{Main.ModName} v.{Main.PluginShowVersion} {(Main.DebugVersion ? $"☆{GetString("Debug")}☆" : "")}</color>\n");
-            sb.Append($"Map:{Constants.MapNames[Main.NormalOptions.MapId]}\n");
-            sb.Append($"{GetString(StringNames.GameNumImpostors)}:{Main.NormalOptions.NumImpostors.ToString()}\n");
-            sb.Append($"{GetString(StringNames.GameNumMeetings)}:{Main.NormalOptions.NumEmergencyMeetings.ToString()}\n");
-            sb.Append($"{GetString(StringNames.GameEmergencyCooldown)}:{Main.NormalOptions.EmergencyCooldown.ToString()}s\n");
-            if (!GameStates.IsLobby) sb.Append($"{GetString(StringNames.GameDiscussTime)}:{Main.MeetingTime.DiscussionTime.ToString()}s\n");
-            if (Main.MeetingTime.DiscussionTime != Main.NormalOptions.DiscussionTime || GameStates.IsLobby) sb.Append($"{GetString("NowTime")}{GetString(StringNames.GameDiscussTime)}:{Main.NormalOptions.DiscussionTime.ToString()}s\n");
-            if (!GameStates.IsLobby) sb.Append($"{GetString(StringNames.GameVotingTime)}:{Main.MeetingTime.VotingTime.ToString()}s\n");
-            if (Main.MeetingTime.VotingTime != Main.NormalOptions.VotingTime || GameStates.IsLobby) sb.Append($"{GetString("NowTime")}{GetString(StringNames.GameVotingTime)}:{Main.NormalOptions.VotingTime.ToString()}s\n");
-            sb.Append($"{GetString(StringNames.GamePlayerSpeed)}:{Main.NormalOptions.PlayerSpeedMod.ToString()}x\n");
-            sb.Append($"{GetString(StringNames.GameCrewLight)}:{Main.NormalOptions.CrewLightMod.ToString()}x\n");
-            sb.Append($"{GetString(StringNames.GameImpostorLight)}:{Main.NormalOptions.ImpostorLightMod.ToString()}x\n");
-            sb.Append($"{GetString(StringNames.GameKillCooldown)}:{Options.DefaultKillCooldown.ToString()}s\n");
-            sb.Append($"{GetString(StringNames.GameCommonTasks)}:{Main.NormalOptions.NumCommonTasks.ToString()}\n");
-            sb.Append($"{GetString(StringNames.GameLongTasks)}:{Main.NormalOptions.NumLongTasks.ToString()}\n");
-            sb.Append($"{GetString(StringNames.GameShortTasks)}:{Main.NormalOptions.NumShortTasks.ToString()}\n");
+        // [未使用] ゲーム内コマンド専用で呼び出し元がないため
+        // public static void ShowSetting(byte PlayerId = byte.MaxValue)
+        // {
+        //     var sb = new StringBuilder();
+        //     if (RoleAssignManager.OptionAssignMode.GetBool())
+        //     {
+        //         sb.Append(GetString("AssignMode") + "<line-height=1.5pic><size=70%>\n");
+        //         ShowChildrenSettings(RoleAssignManager.OptionAssignMode, ref sb);
+        //         sb.Append('\n');
+        //     }
+        //     sb.Append("</line-height></size>" + GetString("Settings") + "\n<line-height=60%><size=70%>");
+        //     sb.Append($"Mod:<{Main.ModColor}>" + $"{Main.ModName} v.{Main.PluginShowVersion} {(Main.DebugVersion ? $"☆{GetString("Debug")}☆" : "")}</color>\n");
+        //     sb.Append($"Map:{Constants.MapNames[Main.NormalOptions.MapId]}\n");
+        //     sb.Append($"{GetString(StringNames.GameNumImpostors)}:{Main.NormalOptions.NumImpostors.ToString()}\n");
+        //     sb.Append($"{GetString(StringNames.GameNumMeetings)}:{Main.NormalOptions.NumEmergencyMeetings.ToString()}\n");
+        //     sb.Append($"{GetString(StringNames.GameEmergencyCooldown)}:{Main.NormalOptions.EmergencyCooldown.ToString()}s\n");
+        //     if (!GameStates.IsLobby) sb.Append($"{GetString(StringNames.GameDiscussTime)}:{Main.MeetingTime.DiscussionTime.ToString()}s\n");
+        //     if (Main.MeetingTime.DiscussionTime != Main.NormalOptions.DiscussionTime || GameStates.IsLobby) sb.Append($"{GetString("NowTime")}{GetString(StringNames.GameDiscussTime)}:{Main.NormalOptions.DiscussionTime.ToString()}s\n");
+        //     if (!GameStates.IsLobby) sb.Append($"{GetString(StringNames.GameVotingTime)}:{Main.MeetingTime.VotingTime.ToString()}s\n");
+        //     if (Main.MeetingTime.VotingTime != Main.NormalOptions.VotingTime || GameStates.IsLobby) sb.Append($"{GetString("NowTime")}{GetString(StringNames.GameVotingTime)}:{Main.NormalOptions.VotingTime.ToString()}s\n");
+        //     sb.Append($"{GetString(StringNames.GamePlayerSpeed)}:{Main.NormalOptions.PlayerSpeedMod.ToString()}x\n");
+        //     sb.Append($"{GetString(StringNames.GameCrewLight)}:{Main.NormalOptions.CrewLightMod.ToString()}x\n");
+        //     sb.Append($"{GetString(StringNames.GameImpostorLight)}:{Main.NormalOptions.ImpostorLightMod.ToString()}x\n");
+        //     sb.Append($"{GetString(StringNames.GameKillCooldown)}:{Options.DefaultKillCooldown.ToString()}s\n");
+        //     sb.Append($"{GetString(StringNames.GameCommonTasks)}:{Main.NormalOptions.NumCommonTasks.ToString()}\n");
+        //     sb.Append($"{GetString(StringNames.GameLongTasks)}:{Main.NormalOptions.NumLongTasks.ToString()}\n");
+        //     sb.Append($"{GetString(StringNames.GameShortTasks)}:{Main.NormalOptions.NumShortTasks.ToString()}\n");
 
-            SendMessage(sb.ToString(), PlayerId);
-        }
+        //     SendMessage(sb.ToString(), PlayerId);
+        // }
 
         public static void ShowChildrenSettings(OptionItem option, ref StringBuilder sb, int deep = 0, bool Askesu = false, PlayerControl pc = null, bool getbool = false, bool IsOmitted = true)
         {
@@ -488,11 +491,12 @@ namespace TownOfHost
                 if (opt.Value.Name == "ResetDoorsEveryTurns" && !(Options.IsActiveFungle || Options.IsActiveAirship || Options.IsActivePolus)) continue;
                 if (opt.Value.Name == "ResetDoorsEveryTurns" && !(Options.IsActiveSkeld || Options.IsActiveMiraHQ || Options.IsActiveAirship || Options.IsActivePolus)) continue;
                 if (Askesu && opt.Value.Name == "%roleTypes%Maximum") continue;
-                if (opt.Value.ParentRole is CustomRoles.Alien or CustomRoles.JackalAlien or CustomRoles.AllArounder)
-                {
-                    if (IsOmitted && opt.Value.GetBool() is false) continue;
-                    if (deep > 0) continue;
-                }
+                // [未使用] 削除済みの役職（エイリアン・ジャッカルエイリアン・オールアラウンダー）専用のため
+                // if (opt.Value.ParentRole is CustomRoles.Alien or CustomRoles.JackalAlien or CustomRoles.AllArounder)
+                // {
+                //     if (IsOmitted && opt.Value.GetBool() is false) continue;
+                //     if (deep > 0) continue;
+                // }
 
                 if (pc != null)
                 {
@@ -537,25 +541,26 @@ namespace TownOfHost
                 if (opt.Value.GetBool()) ShowChildrenSettings(opt.Value, ref sb, deep + 1);
             }
         }
-        public static string ShowAddonSet(OptionItem option, int deep = 0)
-        {
-            var sb = "";
-            foreach (var opt in option.Children.Select((v, i) => new { Value = v, Index = i + 1 }))
-            {
-                if (opt.Value.Name == "Maximum") continue; //Maximumの項目は飛ばす
-                if (opt.Value.Name == "FixedRole") continue;
-                if (opt.Value.Name == "%roleTypes%Maximum") continue;
+        // [未使用] 呼び出し元がない（自身の再帰のみ）ため
+        // public static string ShowAddonSet(OptionItem option, int deep = 0)
+        // {
+        //     var sb = "";
+        //     foreach (var opt in option.Children.Select((v, i) => new { Value = v, Index = i + 1 }))
+        //     {
+        //         if (opt.Value.Name == "Maximum") continue; //Maximumの項目は飛ばす
+        //         if (opt.Value.Name == "FixedRole") continue;
+        //         if (opt.Value.Name == "%roleTypes%Maximum") continue;
 
-                if (deep > 0)
-                {
-                    sb += string.Concat(Enumerable.Repeat("┃", Mathf.Max(deep - 1, 0)));
-                    sb += opt.Index == option.Children.Count ? "┗ " : "┣ ";
-                }
-                sb += $"{opt.Value.GetName(true).RemoveHtmlTags()}: {opt.Value.GetString().RemoveSN()}\n";
-                if (opt.Value.GetBool()) ShowAddonSet(opt.Value, deep + 1);
-            }
-            return sb;
-        }
+        //         if (deep > 0)
+        //         {
+        //             sb += string.Concat(Enumerable.Repeat("┃", Mathf.Max(deep - 1, 0)));
+        //             sb += opt.Index == option.Children.Count ? "┗ " : "┣ ";
+        //         }
+        //         sb += $"{opt.Value.GetName(true).RemoveHtmlTags()}: {opt.Value.GetString().RemoveSN()}\n";
+        //         if (opt.Value.GetBool()) ShowAddonSet(opt.Value, deep + 1);
+        //     }
+        //     return sb;
+        // }
         public static void SendRoleInfo(PlayerControl player)
         {
             var roleclas = player.GetRoleClass();
@@ -657,7 +662,8 @@ namespace TownOfHost
             if (player.Is(CustomRoles.LastNeutral)) SendMessage(GetAddonsHelp(CustomRoles.LastNeutral), player.PlayerId, AddRoleInfoTitle);
             if (player.Is(CustomRoles.Workhorse)) SendMessage(GetAddonsHelp(CustomRoles.Workhorse), player.PlayerId, AddRoleInfoTitle);
             if (player.Is(CustomRoles.OneWolf)) SendMessage(GetAddonsHelp(CustomRoles.OneWolf), player.PlayerId, AddRoleInfoTitle);
-            if (player.Is(CustomRoles.Twins)) SendMessage(GetAddonsHelp(CustomRoles.Twins), player.PlayerId, AddRoleInfoTitle);
+            // [未使用] 削除済みの役職（双子）専用のため
+            // if (player.Is(CustomRoles.Twins)) SendMessage(GetAddonsHelp(CustomRoles.Twins), player.PlayerId, AddRoleInfoTitle);
 
             GetGhostRolesInfo(player);
         }
@@ -677,7 +683,8 @@ namespace TownOfHost
 
             return (text += juncture) + (role switch
             {
-                CustomRoles.Twins => AddonInfo(role, ""),
+                // [未使用] 削除済みの役職（双子）専用のため
+                // CustomRoles.Twins => AddonInfo(role, ""),
                 //バフ
                 CustomRoles.Guesser => AddonInfo(role, "∮", From.TheOtherRoles),
                 CustomRoles.Serial => AddonInfo(role, "∂"),
@@ -716,7 +723,8 @@ namespace TownOfHost
                 CustomRoles.Amanojaku => AddonInfo(role),
                 CustomRoles.Lovers or CustomRoles.RedLovers or CustomRoles.BlueLovers or CustomRoles.YellowLovers or CustomRoles.GreenLovers
                 or CustomRoles.WhiteLovers or CustomRoles.PurpleLovers or CustomRoles.MadonnaLovers or CustomRoles.PureLovers => AddonInfo(role, "♥", role != CustomRoles.Lovers ? From.None : From.Love_Couple_Mod),
-                CustomRoles.OneLove => AddonInfo(role),
+                // [未使用] 削除済みの役職（片思い）専用のため
+                // CustomRoles.OneLove => AddonInfo(role),
                 //ラスト系
                 CustomRoles.LastImpostor => AddonInfo(role, from: From.TownOfHost),
                 CustomRoles.LastNeutral => AddonInfo(role),
@@ -724,16 +732,18 @@ namespace TownOfHost
                 CustomRoles.OneWolf => AddonInfo(role),
                 CustomRoles.Stack => AddonInfo(role),
                 //幽霊役職
-                CustomRoles.Ghostbuttoner => AddonInfo(role),
-                CustomRoles.GhostNoiseSender => AddonInfo(role),
-                CustomRoles.GhostReseter => AddonInfo(role),
-                CustomRoles.GhostRumour => AddonInfo(role),
+                // [未使用] 削除済みの幽霊役職のため
+                // CustomRoles.Ghostbuttoner => AddonInfo(role),
+                // CustomRoles.GhostNoiseSender => AddonInfo(role),
+                // CustomRoles.GhostReseter => AddonInfo(role),
+                // CustomRoles.GhostRumour => AddonInfo(role),
                 CustomRoles.GuardianAngel => AddonInfo(role),
-                CustomRoles.DemonicTracker => AddonInfo(role),
-                CustomRoles.DemonicCrusher => AddonInfo(role),
-                CustomRoles.DemonicSupporter => AddonInfo(role),
-                CustomRoles.DemonicVenter => AddonInfo(role),
-                CustomRoles.AsistingAngel => AddonInfo(role),
+                // [未使用] 削除済みの幽霊役職のため
+                // CustomRoles.DemonicTracker => AddonInfo(role),
+                // CustomRoles.DemonicCrusher => AddonInfo(role),
+                // CustomRoles.DemonicSupporter => AddonInfo(role),
+                // CustomRoles.DemonicVenter => AddonInfo(role),
+                // CustomRoles.AsistingAngel => AddonInfo(role),
                 CustomRoles.SpiritGuide => AddonInfo(role),
 
                 _ => $"{role}-{role.GetRoleInfo()?.ConfigId ?? -100}...?(´・ω・｀)"
@@ -864,7 +874,8 @@ namespace TownOfHost
                 case From.Love_Couple_Mod: Fromtext += "<#ff6be4>Love Couple Mod</color>"; break;
                 case From.TownOfHost_K: Fromtext += "<#0099cc>TownOfHost-K</color>"; break;
             }
-            if (role is CustomRoles.MadSuicide) Fromtext += "  <#000000>(<#ff1919>崇拝者</color>)</color>";
+            // [未使用] 削除済みの役職（マッドスーサイド）専用のため
+            // if (role is CustomRoles.MadSuicide) Fromtext += "  <#000000>(<#ff1919>崇拝者</color>)</color>";
             return Fromtext;
         }
         public static void SetVision(this IGameOptions opt, bool HasImpVision)

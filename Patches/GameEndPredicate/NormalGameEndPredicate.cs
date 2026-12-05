@@ -29,7 +29,8 @@ namespace TownOfHost
             int Jackal = 0;
             int Crew = 0;
             int Remotekiller = 0;
-            int GrimReaper = 0;
+            // [未使用] 削除済みの役職（グリムリーパー）専用のため
+            // int GrimReaper = 0;
             int MilkyWay = 0;
             int FoxAndCrew = 0;
             int MadBetrayer = 0;
@@ -42,9 +43,10 @@ namespace TownOfHost
                     case CountTypes.Crew: Crew++; FoxAndCrew++; break;
                     case CountTypes.Impostor: Imp++; break;
                     case CountTypes.Jackal: Jackal++; break;
-                    case CountTypes.Remotekiller: Remotekiller++; break;
-                    case CountTypes.GrimReaper: GrimReaper++; break;
-                    case CountTypes.MilkyWay: MilkyWay++; break;
+                    // [未使用] 該当するカウントタイプの役職が存在しないため
+                    // case CountTypes.Remotekiller: Remotekiller++; break;
+                    // case CountTypes.GrimReaper: GrimReaper++; break;
+                    // case CountTypes.MilkyWay: MilkyWay++; break;
                 }
             }
 
@@ -57,14 +59,15 @@ namespace TownOfHost
             {
                 reason = GameOverReason.ImpostorsByKill;
             }
-            else if (Imp == 1 && Crew == 0 && GrimReaper == 1)//死神勝利(1)
-            {
-                reason = GameOverReason.ImpostorsByKill;
-                CustomWinnerHolder.ResetAndSetAndChWinner(CustomWinner.GrimReaper, byte.MaxValue);
-                CustomWinnerHolder.WinnerRoles.Add(CustomRoles.GrimReaper);
-                CustomWinnerHolder.NeutralWinnerIds.Add(PlayerCatch.AllPlayerControls
-                    .FirstOrDefault(pc => pc.GetCustomRole() is CustomRoles.GrimReaper)?.PlayerId ?? byte.MaxValue);
-            }
+            // [未使用] 削除済みの役職（グリムリーパー）専用のため
+            // else if (Imp == 1 && Crew == 0 && GrimReaper == 1)//死神勝利(1)
+            // {
+            //     reason = GameOverReason.ImpostorsByKill;
+            //     CustomWinnerHolder.ResetAndSetAndChWinner(CustomWinner.GrimReaper, byte.MaxValue);
+            //     CustomWinnerHolder.WinnerRoles.Add(CustomRoles.GrimReaper);
+            //     CustomWinnerHolder.NeutralWinnerIds.Add(PlayerCatch.AllPlayerControls
+            //         .FirstOrDefault(pc => pc.GetCustomRole() is CustomRoles.GrimReaper)?.PlayerId ?? byte.MaxValue);
+            // }
             else if (Jackal == 0 && Remotekiller == 0 && MilkyWay == 0 && MadBetrayer == 0 && FoxAndCrew <= Imp) //インポスター勝利
             {
                 reason = GameOverReason.ImpostorsByKill;
@@ -75,40 +78,42 @@ namespace TownOfHost
                 reason = GameOverReason.ImpostorsByKill;
                 CustomWinnerHolder.ResetAndSetAndChWinner(CustomWinner.Jackal, byte.MaxValue);
                 CustomWinnerHolder.WinnerRoles.Add(CustomRoles.Jackal);
-                CustomWinnerHolder.WinnerRoles.Add(CustomRoles.JackalMafia);
-                CustomWinnerHolder.WinnerRoles.Add(CustomRoles.JackalAlien);
-                CustomWinnerHolder.WinnerRoles.Add(CustomRoles.Jackaldoll);
-                CustomWinnerHolder.WinnerRoles.Add(CustomRoles.JackalWolf);
+                // [未使用] 削除済みの役職（ジャッカル派生）のため
+                // CustomWinnerHolder.WinnerRoles.Add(CustomRoles.JackalMafia);
+                // CustomWinnerHolder.WinnerRoles.Add(CustomRoles.JackalAlien);
+                // CustomWinnerHolder.WinnerRoles.Add(CustomRoles.Jackaldoll);
+                // CustomWinnerHolder.WinnerRoles.Add(CustomRoles.JackalWolf);
             }
-            else if (Imp == 0 && Jackal == 0 && MilkyWay == 0 && MadBetrayer == 0 && FoxAndCrew <= Remotekiller)
-            {
-                reason = GameOverReason.ImpostorsByKill;
-                CustomWinnerHolder.ResetAndSetAndChWinner(CustomWinner.Remotekiller, byte.MaxValue);
-                CustomWinnerHolder.WinnerRoles.Add(CustomRoles.Remotekiller);
-                CustomWinnerHolder.NeutralWinnerIds.Add(PlayerCatch.AllPlayerControls
-                    .FirstOrDefault(pc => pc.GetCustomRole() is CustomRoles.Remotekiller)?.PlayerId ?? byte.MaxValue);
-            }
-            else if (Jackal == 0 && Imp == 0 && GrimReaper == 1 && Remotekiller == 0 && MilkyWay == 0 && MadBetrayer == 0)//死神勝利(2)
-            {
-                reason = GameOverReason.ImpostorsByKill;
-                CustomWinnerHolder.ResetAndSetAndChWinner(CustomWinner.GrimReaper, byte.MaxValue);
-                CustomWinnerHolder.WinnerRoles.Add(CustomRoles.GrimReaper);
-                CustomWinnerHolder.NeutralWinnerIds.Add(PlayerCatch.AllPlayerControls
-                    .FirstOrDefault(pc => pc.GetCustomRole() is CustomRoles.GrimReaper)?.PlayerId ?? byte.MaxValue);
-            }
-            else if (Imp == 0 && Jackal == 0 && Remotekiller == 0 && MadBetrayer == 0 && FoxAndCrew <= MilkyWay)
-            {
-                reason = GameOverReason.ImpostorsByKill;
-                CustomWinnerHolder.ResetAndSetAndChWinner(CustomWinner.MilkyWay, byte.MaxValue);
-                CustomWinnerHolder.WinnerRoles.Add(CustomRoles.Vega);
-                CustomWinnerHolder.WinnerRoles.Add(CustomRoles.Altair);
-            }
-            else if (Imp == 0 && Jackal == 0 && Remotekiller == 0 && MilkyWay == 0 && FoxAndCrew <= MadBetrayer)
-            {
-                reason = GameOverReason.ImpostorsByKill;
-                CustomWinnerHolder.ResetAndSetAndChWinner(CustomWinner.MadBetrayer, byte.MaxValue);
-                CustomWinnerHolder.WinnerRoles.Add(CustomRoles.MadBetrayer);
-            }
+            // [未使用] 削除済みの役職（リモートキラー・グリムリーパー・ベガ/アルタイル・マッドベトレイヤー）専用のため
+            // else if (Imp == 0 && Jackal == 0 && MilkyWay == 0 && MadBetrayer == 0 && FoxAndCrew <= Remotekiller)
+            // {
+            //     reason = GameOverReason.ImpostorsByKill;
+            //     CustomWinnerHolder.ResetAndSetAndChWinner(CustomWinner.Remotekiller, byte.MaxValue);
+            //     CustomWinnerHolder.WinnerRoles.Add(CustomRoles.Remotekiller);
+            //     CustomWinnerHolder.NeutralWinnerIds.Add(PlayerCatch.AllPlayerControls
+            //         .FirstOrDefault(pc => pc.GetCustomRole() is CustomRoles.Remotekiller)?.PlayerId ?? byte.MaxValue);
+            // }
+            // else if (Jackal == 0 && Imp == 0 && GrimReaper == 1 && Remotekiller == 0 && MilkyWay == 0 && MadBetrayer == 0)//死神勝利(2)
+            // {
+            //     reason = GameOverReason.ImpostorsByKill;
+            //     CustomWinnerHolder.ResetAndSetAndChWinner(CustomWinner.GrimReaper, byte.MaxValue);
+            //     CustomWinnerHolder.WinnerRoles.Add(CustomRoles.GrimReaper);
+            //     CustomWinnerHolder.NeutralWinnerIds.Add(PlayerCatch.AllPlayerControls
+            //         .FirstOrDefault(pc => pc.GetCustomRole() is CustomRoles.GrimReaper)?.PlayerId ?? byte.MaxValue);
+            // }
+            // else if (Imp == 0 && Jackal == 0 && Remotekiller == 0 && MadBetrayer == 0 && FoxAndCrew <= MilkyWay)
+            // {
+            //     reason = GameOverReason.ImpostorsByKill;
+            //     CustomWinnerHolder.ResetAndSetAndChWinner(CustomWinner.MilkyWay, byte.MaxValue);
+            //     CustomWinnerHolder.WinnerRoles.Add(CustomRoles.Vega);
+            //     CustomWinnerHolder.WinnerRoles.Add(CustomRoles.Altair);
+            // }
+            // else if (Imp == 0 && Jackal == 0 && Remotekiller == 0 && MilkyWay == 0 && FoxAndCrew <= MadBetrayer)
+            // {
+            //     reason = GameOverReason.ImpostorsByKill;
+            //     CustomWinnerHolder.ResetAndSetAndChWinner(CustomWinner.MadBetrayer, byte.MaxValue);
+            //     CustomWinnerHolder.WinnerRoles.Add(CustomRoles.MadBetrayer);
+            // }
             else if (Jackal == 0 && Remotekiller == 0 && MadBetrayer == 0 && MilkyWay == 0 && Imp == 0) //クルー勝利
             {
                 reason = GameOverReason.CrewmatesByVote;

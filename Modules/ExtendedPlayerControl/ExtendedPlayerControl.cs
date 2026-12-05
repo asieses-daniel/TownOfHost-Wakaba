@@ -285,7 +285,8 @@ namespace TownOfHost
         {
             if (Options.CurrentGameMode is CustomGameMode.SuddenDeath or CustomGameMode.MurderMystery) return false;
             if (pc.GetPlayerState() is null) return false;
-            if (pc.Is(CustomRoles.DemonicSupporter)) return true;
+            // [未使用] 削除済みの幽霊役職（デモニックサポーター）専用のため
+            // if (pc.Is(CustomRoles.DemonicSupporter)) return true;
             if (pc.Is(CustomRoles.Amnesia) && !pc.Is(CustomRoleTypes.Impostor)) return false;
             if (GameStates.IsMeeting) return false;
 
@@ -519,7 +520,8 @@ namespace TownOfHost
                         Prefix = mafia.CanUseKillButton() ? "After" : "Before";
                         break;
                     case CustomRoles.MadSnitch:
-                    case CustomRoles.MadGuardian:
+                    // [未使用] 削除済みの役職（マッドガーディアン）専用のため
+                    // case CustomRoles.MadGuardian:
                         text = CustomRoles.Madmate.ToString();
                         Prefix = player.GetPlayerTaskState().IsTaskFinished ? "" : "Before";
                         break;

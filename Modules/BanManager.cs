@@ -51,38 +51,39 @@ namespace TownOfHost
                 else Logger.Info($"Failed to add player {player?.PlayerName.RemoveHtmlTags()}/{player?.FriendCode}/{player?.ProductUserId} to ban list!", "AddBanPlayer");
             }
         }
-        public static void AddWhitePlayer(InnerNet.ClientData player)
-        {
-            if (!AmongUsClient.Instance.AmHost || player == null)
-            {
-                Logger.seeingame($"{player?.PlayerName} → ぬるぽ / ホストじゃないから処理キャンセル");
-                return;
-            }
-            if (CheckWhiteList(player?.FriendCode, player?.ProductUserId))
-            {
-                Logger.seeingame($"{player?.PlayerName} → ホワイトリストに記載済みだよ！！");
-                return;
-            }
+        // [未使用] ゲーム内コマンド専用で呼び出し元がないため
+        // public static void AddWhitePlayer(InnerNet.ClientData player)
+        // {
+        //     if (!AmongUsClient.Instance.AmHost || player == null)
+        //     {
+        //         Logger.seeingame($"{player?.PlayerName} → ぬるぽ / ホストじゃないから処理キャンセル");
+        //         return;
+        //     }
+        //     if (CheckWhiteList(player?.FriendCode, player?.ProductUserId))
+        //     {
+        //         Logger.seeingame($"{player?.PlayerName} → ホワイトリストに記載済みだよ！！");
+        //         return;
+        //     }
 
-            if (!CheckBanList(player?.FriendCode, player?.ProductUserId))
-            {
-                if (player?.ProductUserId is not "" and not null and not "e3b0cb855")
-                {
-                    var additionalInfo = "";
-                    File.AppendAllText(WhiteList_LIST_PATH, $"{player?.FriendCode},{player?.ProductUserId},{player.PlayerName.RemoveHtmlTags()}{additionalInfo}\n");
-                    Logger.seeingame(string.Format(GetString("Message.AddedWhiteList"), player.PlayerName));
-                }
-                else
-                {
-                    Logger.seeingame($"{player?.PlayerName} → PUIDがぬるぽ！追加できませんでした！");
-                    Logger.Info($"Failed to add player {player?.PlayerName.RemoveHtmlTags()}/{player?.FriendCode}/{player?.ProductUserId} to White list!", "AddWhitePlayer");
-                }
-            }
-            else
-            {
-                Logger.seeingame($"{player?.PlayerName.RemoveHtmlTags()}はBANListに記載済み...");
-            }
-        }
+        //     if (!CheckBanList(player?.FriendCode, player?.ProductUserId))
+        //     {
+        //         if (player?.ProductUserId is not "" and not null and not "e3b0cb855")
+        //         {
+        //             var additionalInfo = "";
+        //             File.AppendAllText(WhiteList_LIST_PATH, $"{player?.FriendCode},{player?.ProductUserId},{player.PlayerName.RemoveHtmlTags()}{additionalInfo}\n");
+        //             Logger.seeingame(string.Format(GetString("Message.AddedWhiteList"), player.PlayerName));
+        //         }
+        //         else
+        //         {
+        //             Logger.seeingame($"{player?.PlayerName} → PUIDがぬるぽ！追加できませんでした！");
+        //             Logger.Info($"Failed to add player {player?.PlayerName.RemoveHtmlTags()}/{player?.FriendCode}/{player?.ProductUserId} to White list!", "AddWhitePlayer");
+        //         }
+        //     }
+        //     else
+        //     {
+        //         Logger.seeingame($"{player?.PlayerName.RemoveHtmlTags()}はBANListに記載済み...");
+        //     }
+        // }
         public static void CheckDenyNamePlayer(InnerNet.ClientData player)
         {
             if (!AmongUsClient.Instance.AmHost || !Options.ApplyDenyNameList.GetBool()) return;

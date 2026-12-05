@@ -242,6 +242,7 @@ namespace TownOfHost
                 return null;
             }
         }
+        /* [未使用] 呼び出し元がないため
         public static string ShowText()
         {
             var text = "";
@@ -345,6 +346,7 @@ namespace TownOfHost
                 return $"{ret}%";
             }
         }
+        */
     }
     public class Statistics
     {

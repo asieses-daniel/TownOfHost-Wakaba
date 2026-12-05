@@ -2,6 +2,7 @@ using System.Collections.Generic;
 
 namespace TownOfHost
 {
+    /* [未使用] クラス全体がどこからも使われていないため
     public static class SchrodingerPatch
     {
         public static Dictionary<byte, byte> PlayerData = new();
@@ -55,4 +56,5 @@ namespace TownOfHost
             Logger.Info("追加勝利を設定しました。", "SchrodingerPatch");
         }
     }
+    */
 }

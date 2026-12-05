@@ -402,13 +402,14 @@ namespace TownOfHost.Roles
                 role switch
                 {
                     CustomRoles.Lovers => 2,
-                    CustomRoles.RedLovers => 2,
-                    CustomRoles.YellowLovers => 2,
-                    CustomRoles.BlueLovers => 2,
-                    CustomRoles.GreenLovers => 2,
-                    CustomRoles.WhiteLovers => 2,
-                    CustomRoles.PurpleLovers => 2,
-                    CustomRoles.OneLove => 1,
+                    // [未使用] ラバーズ（色違い）・片思いは割り当てられないため
+                    // CustomRoles.RedLovers => 2,
+                    // CustomRoles.YellowLovers => 2,
+                    // CustomRoles.BlueLovers => 2,
+                    // CustomRoles.GreenLovers => 2,
+                    // CustomRoles.WhiteLovers => 2,
+                    // CustomRoles.PurpleLovers => 2,
+                    // CustomRoles.OneLove => 1,
                     _ => 1,
                 };
             return maximumCount / assignUnitCount;
@@ -422,12 +423,13 @@ namespace TownOfHost.Roles
             role switch
             {
                 CustomRoles.Lovers => new CustomRoles[2] { CustomRoles.Lovers, CustomRoles.Lovers },
-                CustomRoles.RedLovers => new CustomRoles[2] { CustomRoles.RedLovers, CustomRoles.RedLovers },
-                CustomRoles.YellowLovers => new CustomRoles[2] { CustomRoles.YellowLovers, CustomRoles.YellowLovers },
-                CustomRoles.BlueLovers => new CustomRoles[2] { CustomRoles.BlueLovers, CustomRoles.BlueLovers },
-                CustomRoles.GreenLovers => new CustomRoles[2] { CustomRoles.GreenLovers, CustomRoles.GreenLovers },
-                CustomRoles.WhiteLovers => new CustomRoles[2] { CustomRoles.WhiteLovers, CustomRoles.WhiteLovers },
-                CustomRoles.PurpleLovers => new CustomRoles[2] { CustomRoles.PurpleLovers, CustomRoles.PurpleLovers },
+                // [未使用] ラバーズ（色違い）・片思いは割り当てられないため
+                // CustomRoles.RedLovers => new CustomRoles[2] { CustomRoles.RedLovers, CustomRoles.RedLovers },
+                // CustomRoles.YellowLovers => new CustomRoles[2] { CustomRoles.YellowLovers, CustomRoles.YellowLovers },
+                // CustomRoles.BlueLovers => new CustomRoles[2] { CustomRoles.BlueLovers, CustomRoles.BlueLovers },
+                // CustomRoles.GreenLovers => new CustomRoles[2] { CustomRoles.GreenLovers, CustomRoles.GreenLovers },
+                // CustomRoles.WhiteLovers => new CustomRoles[2] { CustomRoles.WhiteLovers, CustomRoles.WhiteLovers },
+                // CustomRoles.PurpleLovers => new CustomRoles[2] { CustomRoles.PurpleLovers, CustomRoles.PurpleLovers },
                 CustomRoles.Faction => [],
                 _ => new CustomRoles[1] { role },
             };

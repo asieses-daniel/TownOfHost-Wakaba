@@ -107,7 +107,8 @@ public class Snitch : RoleBase
 
         //キラーじゃなければ無し
         if (!IsSnitchTarget(seer)) return "";
-        if (seer.Is(CustomRoles.WolfBoy)) return "";
+        // [未使用] 削除済みの役職（狼少年）専用のため
+        // if (seer.Is(CustomRoles.WolfBoy)) return "";
         //タスクが進んでいなければ無し
         if (ExposedList.Count == 0) return "";
 

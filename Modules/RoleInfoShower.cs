@@ -286,9 +286,10 @@ class RoleInfoShower
                                         case CountTypes.Impostor: overrideRoleText = CustomRoles.Impostor; break;
                                         case CountTypes.Jackal: overrideRoleText = CustomRoles.Jackal; break;
                                         case CountTypes.Fox: overrideRoleText = CustomRoles.Fox; break;
-                                        case CountTypes.GrimReaper: overrideRoleText = CustomRoles.GrimReaper; break;
-                                        case CountTypes.Remotekiller: overrideRoleText = CustomRoles.Remotekiller; break;
-                                        case CountTypes.MilkyWay: countText = $"<color=#f0e7a8>{Translator.GetString(CountTypes.MilkyWay.ToString())}</color>"; break;
+                                        // [未使用] 該当するカウントタイプの役職が存在しないため
+                                        // case CountTypes.GrimReaper: overrideRoleText = CustomRoles.GrimReaper; break;
+                                        // case CountTypes.Remotekiller: overrideRoleText = CustomRoles.Remotekiller; break;
+                                        // case CountTypes.MilkyWay: countText = $"<color=#f0e7a8>{Translator.GetString(CountTypes.MilkyWay.ToString())}</color>"; break;
                                         default: overrideRoleText = CustomRoles.Crewmate; break;
                                     }
 
@@ -304,18 +305,19 @@ class RoleInfoShower
                                     {
                                         RoleInfo.text += $"\n<size=50%>{info.Description.Description.RemoveDeltext("。", "。\n")}\n";
                                     }
-                                    else if (customrole is CustomRoles.MadAvenger)
-                                    {
-                                        var text = "";
-                                        var i = 0;
-                                        foreach (var desc in info.Description.Description.Split("\n"))
-                                        {
-                                            text += desc;
-                                            i++;
-                                            if (i % 2 == 1) text += "\n";
-                                        }
-                                        RoleInfo.text += $"\n<size=50%>{text}\n";
-                                    }
+                                    // [未使用] 削除済みの役職（マッドアベンジャー）専用のため
+                                    // else if (customrole is CustomRoles.MadAvenger)
+                                    // {
+                                    //     var text = "";
+                                    //     var i = 0;
+                                    //     foreach (var desc in info.Description.Description.Split("\n"))
+                                    //     {
+                                    //         text += desc;
+                                    //         i++;
+                                    //         if (i % 2 == 1) text += "\n";
+                                    //     }
+                                    //     RoleInfo.text += $"\n<size=50%>{text}\n";
+                                    // }
                                     else
                                         RoleInfo.text += $"\n<size=50%>{info.Description.Description}\n";
                                 }
@@ -356,17 +358,19 @@ class RoleInfoShower
                                     List<CustomRoles> showlist = [customrole];
                                     switch (customrole)
                                     {
-                                        case CustomRoles.JackalMafia:
-                                        case CustomRoles.JackalAlien:
-                                        case CustomRoles.JackalWolf:
-                                            showlist.Add(CustomRoles.Jackal);
-                                            break;
+                                        // [未使用] 削除済みの役職（ジャッカル派生）のため
+                                        // case CustomRoles.JackalMafia:
+                                        // case CustomRoles.JackalAlien:
+                                        // case CustomRoles.JackalWolf:
+                                        //     showlist.Add(CustomRoles.Jackal);
+                                        //     break;
                                         case CustomRoles.SwitchSheriff:
                                             showlist.Add(CustomRoles.Sheriff);
                                             break;
-                                        case CustomRoles.UnFortuner:
-                                            showlist.Add(CustomRoles.Fortuner);
-                                            break;
+                                        // [未使用] 削除済みの役職（アンフォーチュナー）専用のため
+                                        // case CustomRoles.UnFortuner:
+                                        //     showlist.Add(CustomRoles.Fortuner);
+                                        //     break;
                                     }
                                     var AllAchievements = Achievement.AllAchievements.Where(x => showlist.Contains(x.Value.role));
                                     var text = "";

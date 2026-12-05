@@ -125,7 +125,8 @@ namespace TownOfHost
         public static ConfigEntry<string> JoinWord { get; private set; }
         public static ConfigEntry<string> RemoveWord { get; private set; }
         //Other Configs
-        public static ConfigEntry<string> BetaBuildURL { get; private set; }
+        // [未使用] アップデート確認は削除済みで読まれないため
+        // public static ConfigEntry<string> BetaBuildURL { get; private set; }
         public static ConfigEntry<float> LastKillCooldown { get; private set; }
         public static ConfigEntry<float> LastShapeshifterCooldown { get; private set; }
         public static ConfigEntry<bool> LastKickModClient { get; private set; }
@@ -254,7 +255,8 @@ namespace TownOfHost
             Preset6 = Config.Bind("Preset Name Options", "Preset6", "Preset_6");
             Preset7 = Config.Bind("Preset Name Options", "Preset7", "Preset_7");
             SKey = Config.Bind("Other", "countdata", "141c2e1c");
-            BetaBuildURL = Config.Bind("Other", "BetaBuildURL", "");
+            // [未使用] アップデート確認は削除済みで読まれないため
+            // BetaBuildURL = Config.Bind("Other", "BetaBuildURL", "");
             MessageWait = Config.Bind("Other", "MessageWait", 1f);
             LastKillCooldown = Config.Bind("Other", "LastKillCooldown", (float)30);
             LastShapeshifterCooldown = Config.Bind("Other", "LastShapeshifterCooldown", (float)30);

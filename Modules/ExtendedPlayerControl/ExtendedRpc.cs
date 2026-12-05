@@ -576,55 +576,56 @@ namespace TownOfHost
             messageWriter.Write(num);
             AmongUsClient.Instance.FinishRpcImmediately(messageWriter);
         }
-        /// <summary>
-        /// 自身の色を特定の人視点のみ変更する。<br/>
-        /// 前→変更対象者<br/>
-        /// target→視認対象者<br/>
-        /// </summary>
-        /// <param name="seer">見せる相手</param>
-        /// <param name="Color">色</param>
-        public static void RpcChColor(this PlayerControl pc, PlayerControl seer, byte Color, bool NonSkin = false)
-        {
-            if (Options.firstturnmeeting && MeetingStates.FirstMeeting) return;
-            if (GameStates.IsLobby) return;
+        // [未使用] 呼び出し元がないため
+        // /// <summary>
+        // /// 自身の色を特定の人視点のみ変更する。<br/>
+        // /// 前→変更対象者<br/>
+        // /// target→視認対象者<br/>
+        // /// </summary>
+        // /// <param name="seer">見せる相手</param>
+        // /// <param name="Color">色</param>
+        // public static void RpcChColor(this PlayerControl pc, PlayerControl seer, byte Color, bool NonSkin = false)
+        // {
+        //     if (Options.firstturnmeeting && MeetingStates.FirstMeeting) return;
+        //     if (GameStates.IsLobby) return;
 
-            if (seer.PlayerId == PlayerControl.LocalPlayer.PlayerId)
-            {
-                pc.SetColor(Color);
-                /*if (NonSkin)
-                {
-                    pc.SetSkin("", Color);
-                    pc.SetHat("", Color);
-                    pc.SetVisor("", Color);
-                    return;
-                }*/
-            }
-            var sender = CustomRpcSender.Create("DChengeColor", SendOption.Reliable);
-            sender.StartMessage(seer.GetClientId());
+        //     if (seer.PlayerId == PlayerControl.LocalPlayer.PlayerId)
+        //     {
+        //         pc.SetColor(Color);
+        //         /*if (NonSkin)
+        //         {
+        //             pc.SetSkin("", Color);
+        //             pc.SetHat("", Color);
+        //             pc.SetVisor("", Color);
+        //             return;
+        //         }*/
+        //     }
+        //     var sender = CustomRpcSender.Create("DChengeColor", SendOption.Reliable);
+        //     sender.StartMessage(seer.GetClientId());
 
-            sender.StartRpc(pc.NetId, RpcCalls.SetColor)
-            .Write(pc.NetId)
-            .Write(Color)
-            .EndRpc();
+        //     sender.StartRpc(pc.NetId, RpcCalls.SetColor)
+        //     .Write(pc.NetId)
+        //     .Write(Color)
+        //     .EndRpc();
 
-            /*if (NonSkin)
-            {
-                sender.StartRpc(pc.NetId, RpcCalls.SetHatStr)
-                .Write("")
-                .Write(pc.GetNextRpcSequenceId(RpcCalls.SetHatStr))
-                .EndRpc();
-                sender.StartRpc(pc.NetId, RpcCalls.SetSkinStr)
-                .Write("")
-                .Write(pc.GetNextRpcSequenceId(RpcCalls.SetSkinStr))
-                .EndRpc();
-                sender.StartRpc(pc.NetId, RpcCalls.SetVisorStr)
-                .Write("")
-                .Write(pc.GetNextRpcSequenceId(RpcCalls.SetVisorStr))
-                .EndRpc();
-            }*/
-            sender.EndMessage();
-            sender.SendMessage();
-        }
+        //     /*if (NonSkin)
+        //     {
+        //         sender.StartRpc(pc.NetId, RpcCalls.SetHatStr)
+        //         .Write("")
+        //         .Write(pc.GetNextRpcSequenceId(RpcCalls.SetHatStr))
+        //         .EndRpc();
+        //         sender.StartRpc(pc.NetId, RpcCalls.SetSkinStr)
+        //         .Write("")
+        //         .Write(pc.GetNextRpcSequenceId(RpcCalls.SetSkinStr))
+        //         .EndRpc();
+        //         sender.StartRpc(pc.NetId, RpcCalls.SetVisorStr)
+        //         .Write("")
+        //         .Write(pc.GetNextRpcSequenceId(RpcCalls.SetVisorStr))
+        //         .EndRpc();
+        //     }*/
+        //     sender.EndMessage();
+        //     sender.SendMessage();
+        // }
         public static void OnlySeeMyPet(this PlayerControl pc, string petid = null)
         {
             return;

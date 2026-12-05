@@ -138,8 +138,9 @@ namespace TownOfHost
                             {
                                 Ldata.LoversSuicide();
                             }
-                            Lovers.MadonnLoversSuicide();
-                            Lovers.OneLoveSuicide();
+                            // [未使用] 削除済みの役職（マドンナ・片思い）専用のため
+                            // Lovers.MadonnLoversSuicide();
+                            // Lovers.OneLoveSuicide();
                         }
                         if (DisableDevice.DoDisable)
                         {
@@ -314,20 +315,22 @@ namespace TownOfHost
                     else
                     {
                         var targetlover = target.GetLoverRole();
-                        var seerisonelover = seerSubrole.Contains(CustomRoles.OneLove);
+                        // [未使用] 削除済みの役職（片思い）専用のため
+                        // var seerisonelover = seerSubrole.Contains(CustomRoles.OneLove);
                         //ハートマークを付ける(会議中MOD視点)
                         if ((targetlover == seer.GetLoverRole() && targetlover is not CustomRoles.OneLove and not CustomRoles.NotAssigned)
                         || (seer.Data.IsDead && target.IsLovers() && targetlover != CustomRoles.OneLove))
                         {
                             Mark.Append(Utils.ColorString(UtilsRoleText.GetRoleColor(targetlover), "♥"));
                         }
-                        else
-                            if ((Lovers.OneLovePlayer.BelovedId == target.PlayerId && target.PlayerId != seer.PlayerId && seerisonelover)
-                            || (target.Is(CustomRoles.OneLove) && target.PlayerId != seer.PlayerId && seerisonelover)
-                            || (seer.Data.IsDead && target.Is(CustomRoles.OneLove) && !seerisonelover))
-                            {
-                                Mark.Append(Utils.ColorString(UtilsRoleText.GetRoleColor(CustomRoles.OneLove), "♡"));
-                            }
+                        // [未使用] 削除済みの役職（片思い）専用のため
+                        // else
+                        //     if ((Lovers.OneLovePlayer.BelovedId == target.PlayerId && target.PlayerId != seer.PlayerId && seerisonelover)
+                        //     || (target.Is(CustomRoles.OneLove) && target.PlayerId != seer.PlayerId && seerisonelover)
+                        //     || (seer.Data.IsDead && target.Is(CustomRoles.OneLove) && !seerisonelover))
+                        //     {
+                        //         Mark.Append(Utils.ColorString(UtilsRoleText.GetRoleColor(CustomRoles.OneLove), "♡"));
+                        //     }
 
                         if ((target.Is(CustomRoles.Connecting) && seerSubrole.Contains(CustomRoles.Connecting))
                         || (target.Is(CustomRoles.Connecting) && seer.Data.IsDead))

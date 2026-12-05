@@ -247,10 +247,11 @@ public static class MeetingHudPatch
                 {
                     MeetingInfo.enabled = true;
                     MeetingInfo.text = $"<#ffffff><line-height=95%>" + $"Day.{UtilsGameLog.day}".Color(Palette.Orange) + Bakery.BakeryMark() + $"\n{UtilsNotifyRoles.ExtendedMeetingText}";
-                    if (CustomRolesHelper.CheckGuesser() || PlayerCatch.AllPlayerControls.Any(pc => pc.Is(CustomRoles.Guesser)))
-                    {
-                        MeetingInfo.text = $"<size=50%>\n </size>{MeetingInfo.text}\n<size=50%><#999900>{GetString("GuessInfo")}</color></size>";
-                    }
+                    // [未使用] ゲッサーのコマンドはゲーム内コマンド無効化により使えないため（案内表示）
+                    // if (CustomRolesHelper.CheckGuesser() || PlayerCatch.AllPlayerControls.Any(pc => pc.Is(CustomRoles.Guesser)))
+                    // {
+                    //     MeetingInfo.text = $"<size=50%>\n </size>{MeetingInfo.text}\n<size=50%><#999900>{GetString("GuessInfo")}</color></size>";
+                    // }
                     MeetingInfo.text += "<line-height=0%>\n</line-height></line-height><line-height=300%>\n</line-height></color> ";
                 }
             }
@@ -485,11 +486,12 @@ public static class MeetingHudPatch
                             if (!seer.Data.IsDead && !target.Data.IsDead && target != seer)
                                 fsb.Append(Utils.ColorString(Color.yellow, target.PlayerId.ToString()) + " ");
                             continue;
-                        case CustomRoles.OneLove:
-                            if (target == seer) continue;
-                            if (Lovers.OneLovePlayer.BelovedId == target.PlayerId || target.Is(CustomRoles.OneLove))
-                                sb.Append(Utils.ColorString(UtilsRoleText.GetRoleColor(CustomRoles.OneLove), "♡"));
-                            continue;
+                        // [未使用] 削除済みの役職（片思い）専用のため
+                        // case CustomRoles.OneLove:
+                        //     if (target == seer) continue;
+                        //     if (Lovers.OneLovePlayer.BelovedId == target.PlayerId || target.Is(CustomRoles.OneLove))
+                        //         sb.Append(Utils.ColorString(UtilsRoleText.GetRoleColor(CustomRoles.OneLove), "♡"));
+                        //     continue;
                     }
                 }
                 if (RoleAddAddons.GetRoleAddon(seer.GetCustomRole(), out var data, seer, subrole: CustomRoles.Guesser) && data.GiveGuesser.GetBool())
@@ -610,15 +612,16 @@ public static class MeetingHudPatch
     {
         public static void Postfix()
         {
-            if (0 < StartPatch.meetingsends.Count)
-            {
-                if (Utils.meetingsendhis.TryAdd(UtilsGameLog.day, StartPatch.meetingsends) is false)
-                {
-                    var a = Utils.meetingsendhis[UtilsGameLog.day];
-                    StartPatch.meetingsends.Do(x => a.Add((x.sentto, x.title, x.text)));
-                    Utils.meetingsendhis[UtilsGameLog.day] = a;
-                }
-            }
+            // [未使用] ゲーム内コマンド（/mi）でしか読まれないため
+            // if (0 < StartPatch.meetingsends.Count)
+            // {
+            //     if (Utils.meetingsendhis.TryAdd(UtilsGameLog.day, StartPatch.meetingsends) is false)
+            //     {
+            //         var a = Utils.meetingsendhis[UtilsGameLog.day];
+            //         StartPatch.meetingsends.Do(x => a.Add((x.sentto, x.title, x.text)));
+            //         Utils.meetingsendhis[UtilsGameLog.day] = a;
+            //     }
+            // }
             StartPatch.meetingsends = [];
             MeetingStates.FirstMeeting = false;
             Logger.Info("------------会議終了------------", "Phase");
@@ -665,10 +668,11 @@ public static class MeetingHudPatch
                 if (!data.IsLoversDead && data.LoverPlayer.Find(lp => lp.PlayerId == playerId) != null)
                     data.LoversSuicide(playerId, true);
             }
-            if (CustomRoles.MadonnaLovers.IsPresent() && !Lovers.isMadonnaLoversDead && Lovers.MaMadonnaLoversPlayers.Find(lp => lp.PlayerId == playerId) != null)
-                Lovers.MadonnLoversSuicide(playerId, true);
-            if (CustomRoles.OneLove.IsPresent() && !Lovers.isOneLoveDead)
-                Lovers.OneLoveSuicide(playerId, true);
+            // [未使用] 削除済みの役職（マドンナ・片思い）専用のため
+            // if (CustomRoles.MadonnaLovers.IsPresent() && !Lovers.isMadonnaLoversDead && Lovers.MaMadonnaLoversPlayers.Find(lp => lp.PlayerId == playerId) != null)
+            //     Lovers.MadonnLoversSuicide(playerId, true);
+            // if (CustomRoles.OneLove.IsPresent() && !Lovers.isOneLoveDead)
+            //     Lovers.OneLoveSuicide(playerId, true);
             //道連れチェック
             RevengeOnExile(playerId, deathReason);
         }

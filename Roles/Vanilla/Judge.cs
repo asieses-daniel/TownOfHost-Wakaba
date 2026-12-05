@@ -107,7 +107,8 @@ public sealed class Judge : RoleBase
     bool CanBeKilledBy(CustomRoles role)
     {
         if (role == CustomRoles.SKMadmate) return OptionCanKillMadMate.GetBool();
-        if (role == CustomRoles.Jackaldoll) return OptionCanKillNeutrals.GetBool();
+        // [未使用] 削除済みの役職（ジャッカルドール）専用のため
+        // if (role == CustomRoles.Jackaldoll) return OptionCanKillNeutrals.GetBool();
 
         return role.GetCustomRoleTypes() switch
         {

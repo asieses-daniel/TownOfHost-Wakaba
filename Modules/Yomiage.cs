@@ -16,53 +16,54 @@ class Yomiage
 // クラッシュする。
 {
     public static Dictionary<int, string> YomiageS = new();
-    public static bool ChatCommand(string[] args, byte playerId = 0)
-    {
-        if (!Main.UseYomiage.Value || !AmongUsClient.Instance.AmHost) return true;
-        var indx = 0;
-        byte vo0id = PlayerControl.LocalPlayer.PlayerId;
-        if ((args.Length < 2 ? "" : args[1]) == "set" && (args.Length < 3 ? "" : args[2]) != "")
-        {
-            if (playerId != PlayerControl.LocalPlayer.PlayerId) return false;
-            if (byte.TryParse(args[2], out vo0id))
-            {
-                indx += 2;
-            }
-        }
+    // [未使用] ゲーム内コマンド（/voice）専用で呼び出し元がないため
+    // public static bool ChatCommand(string[] args, byte playerId = 0)
+    // {
+    //     if (!Main.UseYomiage.Value || !AmongUsClient.Instance.AmHost) return true;
+    //     var indx = 0;
+    //     byte vo0id = PlayerControl.LocalPlayer.PlayerId;
+    //     if ((args.Length < 2 ? "" : args[1]) == "set" && (args.Length < 3 ? "" : args[2]) != "")
+    //     {
+    //         if (playerId != PlayerControl.LocalPlayer.PlayerId) return false;
+    //         if (byte.TryParse(args[2], out vo0id))
+    //         {
+    //             indx += 2;
+    //         }
+    //     }
 
-        string subArgs = args.Length < 2 + indx ? "" : args[indx + 1];
-        string subArgs2 = args.Length < 3 + indx ? "" : args[indx + 2];
-        string subArgs3 = args.Length < 4 + indx ? "" : args[indx + 3];
-        string subArgs4 = args.Length < 5 + indx ? "" : args[indx + 4];
+    //     string subArgs = args.Length < 2 + indx ? "" : args[indx + 1];
+    //     string subArgs2 = args.Length < 3 + indx ? "" : args[indx + 2];
+    //     string subArgs3 = args.Length < 4 + indx ? "" : args[indx + 3];
+    //     string subArgs4 = args.Length < 5 + indx ? "" : args[indx + 4];
 
-        if (subArgs is "get" or "g" && Main.UseYomiage.Value)
-        {
-            StringBuilder sb = new();
-            foreach (var r in GetvoiceListAsync(true).Result)
-                sb.Append($"{r.Key}: {r.Value}\n");
-            Utils.SendMessage(sb.ToString(), playerId);
-        }
-        else if (subArgs != "" && subArgs2 != "" && subArgs3 != "" && subArgs4 != "")
-        {
-            if (VoiceList is null) GetvoiceListAsync().Wait();
-            if (int.TryParse(subArgs, out int vid) && VoiceList.Count > vid)
-            {
-                var vopc = PlayerCatch.GetPlayerById(vo0id);
-                YomiageS[vopc.Data.DefaultOutfit.ColorId] = $"{subArgs} {subArgs2} {subArgs3} {subArgs4}";
-                if (AmongUsClient.Instance.AmHost) RPC.SyncYomiage();
-                if (vo0id != PlayerControl.LocalPlayer.PlayerId)
-                    Utils.SendMessage(Main.UseingJapanese ? $"{vopc.name}の声設定を変更しました。" : $"Changed {vopc.name} voice settings.", playerId);
-            }
-            else
-            {
-                StringBuilder sb = new();
-                foreach (var r in GetvoiceListAsync().Result)
-                    sb.Append($"{r.Key}: {r.Value}\n");
-                Utils.SendMessage(sb.ToString(), playerId);
-            }
-        }
-        return true;
-    }
+    //     if (subArgs is "get" or "g" && Main.UseYomiage.Value)
+    //     {
+    //         StringBuilder sb = new();
+    //         foreach (var r in GetvoiceListAsync(true).Result)
+    //             sb.Append($"{r.Key}: {r.Value}\n");
+    //         Utils.SendMessage(sb.ToString(), playerId);
+    //     }
+    //     else if (subArgs != "" && subArgs2 != "" && subArgs3 != "" && subArgs4 != "")
+    //     {
+    //         if (VoiceList is null) GetvoiceListAsync().Wait();
+    //         if (int.TryParse(subArgs, out int vid) && VoiceList.Count > vid)
+    //         {
+    //             var vopc = PlayerCatch.GetPlayerById(vo0id);
+    //             YomiageS[vopc.Data.DefaultOutfit.ColorId] = $"{subArgs} {subArgs2} {subArgs3} {subArgs4}";
+    //             if (AmongUsClient.Instance.AmHost) RPC.SyncYomiage();
+    //             if (vo0id != PlayerControl.LocalPlayer.PlayerId)
+    //                 Utils.SendMessage(Main.UseingJapanese ? $"{vopc.name}の声設定を変更しました。" : $"Changed {vopc.name} voice settings.", playerId);
+    //         }
+    //         else
+    //         {
+    //             StringBuilder sb = new();
+    //             foreach (var r in GetvoiceListAsync().Result)
+    //                 sb.Append($"{r.Key}: {r.Value}\n");
+    //             Utils.SendMessage(sb.ToString(), playerId);
+    //         }
+    //     }
+    //     return true;
+    // }
 
     public static async Task Send(int color, string text = "")
     {

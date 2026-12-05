@@ -286,7 +286,8 @@ namespace TownOfHost
                 int adjustedNumImpostors = GameOptionsManager.Instance.CurrentGameOptions.GetAdjustedNumImpostors(playerInfos.Count);
                 //一応呼ぶ....呼ぶ..
                 RoleManager.Instance.DebugRoleAssignments(playerInfos, ref adjustedNumImpostors);
-                if (CustomRoles.Amnesiac.IsPresent()) adjustedNumImpostors--;
+                // [未使用] 削除済みの役職（アムネシアック）専用のため
+                // if (CustomRoles.Amnesiac.IsPresent()) adjustedNumImpostors--;
                 // わかば村: 固定で先にインポスター陣営の役職を付けた人の分を引く
                 adjustedNumImpostors -= FixedRoleAssign.PreAssignedImpostorCount();
 
@@ -448,7 +449,8 @@ namespace TownOfHost
                     if (CustomRoleManager.GetRoleInfo(role)?.IsDesyncImpostor is true) continue;
                     if (role.IsMadmate()) continue;
                     if (role.IsNeutral() && role is not CustomRoles.Egoist) continue;
-                    if (role is CustomRoles.Amnesiac) continue;
+                    // [未使用] 削除済みの役職（アムネシアック）専用のため
+                    // if (role is CustomRoles.Amnesiac) continue;
                     if (Options.CurrentGameMode is CustomGameMode.SuddenDeath) continue;
                     var baseRoleTypes = role.GetRoleTypes() switch
                     {
@@ -560,10 +562,11 @@ namespace TownOfHost
                 var selfRole = player.PlayerId == hostId ? hostBaseRole : (role.IsCrewmate() ? RoleTypes.Crewmate : (role.IsMadmate() ? RoleTypes.Phantom : (role.IsNeutral() && role is not CustomRoles.Egoist && !BaseRole.IsCrewmate() ? RoleTypes.Crewmate : BaseRole)));
                 var othersRole = player.PlayerId == hostId ? RoleTypes.Crewmate : RoleTypes.Scientist;
 
-                if (role is CustomRoles.Amnesiac)
-                {
-                    selfRole = RoleTypes.Crewmate;
-                }
+                // [未使用] 削除済みの役職（アムネシアック）専用のため
+                // if (role is CustomRoles.Amnesiac)
+                // {
+                //     selfRole = RoleTypes.Crewmate;
+                // }
                 //Desync役職視点
                 foreach (var target in PlayerCatch.AllPlayerControls)
                 {
@@ -669,8 +672,10 @@ namespace TownOfHost
                 if (SuddenDeathMode.NowSuddenDeathMode) continue;
                 if (role.IsMadmate()) continue;
                 if (role.IsNeutral() && role is not CustomRoles.Egoist) continue;
-                if (role is CustomRoles.Amnesiac) continue;
-                if (role == CustomRoles.Egoist && Main.NormalOptions.GetInt(Int32OptionNames.NumImpostors) <= 1) continue;
+                // [未使用] 削除済みの役職（アムネシアック）専用のため
+                // if (role is CustomRoles.Amnesiac) continue;
+                // [未使用] 削除済みの役職（エゴイスト）専用のため
+                // if (role == CustomRoles.Egoist && Main.NormalOptions.GetInt(Int32OptionNames.NumImpostors) <= 1) continue;
                 if (role.GetRoleTypes() == roleTypes)
                     count += role.GetRealCount() - FixedRoleAssign.PreAssignedCount(role);
             }

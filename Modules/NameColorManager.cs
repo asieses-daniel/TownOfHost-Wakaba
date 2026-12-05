@@ -68,7 +68,8 @@ namespace TownOfHost
                 || target.Is(CustomRoles.GM)
                 || (seer.Is(CustomRoleTypes.Impostor) && target.Is(CustomRoleTypes.Impostor))
                 || ((seer.Is(CountTypes.Jackal) || seer.Is(CustomRoles.Jackaldoll)) && (target.Is(CountTypes.Jackal) || target.Is(CustomRoles.Jackaldoll)))
-                || (seer.Is(CountTypes.MilkyWay) && target.Is(CountTypes.MilkyWay))
+                // [未使用] 該当するカウントタイプの役職が存在しないため
+                // || (seer.Is(CountTypes.MilkyWay) && target.Is(CountTypes.MilkyWay))
                 || (Options.ImpostorCanSeeSKMadmate.GetBool() && seer.GetCustomRole().IsImpostor() && target.Is(CustomRoles.SKMadmate));
         }
         public static bool TryGetData(PlayerControl seer, PlayerControl target, out string colorCode)

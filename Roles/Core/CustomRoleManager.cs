@@ -315,8 +315,9 @@ public static class CustomRoleManager
         {
             data.LoversSuicide(attemptTarget.PlayerId);
         }
-        Lovers.MadonnLoversSuicide(attemptTarget.PlayerId);
-        Lovers.OneLoveSuicide(attemptTarget.PlayerId);
+        // [未使用] 削除済みの役職（マドンナ・片思い）専用のため
+        // Lovers.MadonnLoversSuicide(attemptTarget.PlayerId);
+        // Lovers.OneLoveSuicide(attemptTarget.PlayerId);
         OneWolf.OnMurderPlayer(info);
 
         //以降共通処理
