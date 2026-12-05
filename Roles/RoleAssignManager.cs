@@ -69,7 +69,7 @@ namespace TownOfHost.Roles
             "AssignAlgorithm.Fixed",
             "AssignAlgorithm.Random"
         };
-        private static CustomRoles[] AllMainRoles => GameModeManager.IsStandardClass() ? CustomRolesHelper.AllStandardRoles : CustomRolesHelper.AllHASRoles;
+        private static CustomRoles[] AllMainRoles => GameModeManager.IsStandardClass() ? CustomRolesHelper.AllStandardRoles : System.Array.Empty<CustomRoles>();
         public static OptionItem OptionAssignMode;
         private static Dictionary<CustomRoleTypes, RandomAssignOptions> RandomAssignOptionsCollection = new(CustomRolesHelper.AllRoleTypes.Length);
         private static Dictionary<CustomRoleTypes, int> AssignCount = new(CustomRolesHelper.AllRoleTypes.Length);
@@ -149,37 +149,6 @@ namespace TownOfHost.Roles
 
             AssignRoleList.Sort();
 
-            if (SuddenDeathMode.SuddenSharingRoles.GetBool())
-            {
-                var roles = AssignRoleList.Where(role => role != CustomRoles.Impostor && !role.IsAddOn() && !role.IsGhostRole() && !role.IsLovers()).ToArray();
-                var addons = AssignRoleList.Where(role => role.IsAddOn() || role.IsLovers())?.ToArray();
-                var rand = IRandom.Instance;
-                var role = CustomRoles.Impostor;
-
-                if (roles.Length != 0) role = roles[rand.Next(0, roles.Length)];
-
-                AssignRoleList.Clear();
-
-                for (var i = 0; i <= PlayerCatch.AllPlayerControls.Count() + 1; i++)
-                    AssignRoleList.Add(role);
-
-                if (addons.Length != 0)
-                    foreach (var addon in addons)
-                        if (!AssignRoleList.Contains(addon)) AssignRoleList.Add(addon);
-            }
-            else
-                if (Modules.SuddenDeathMode.NowSuddenDeathMode)
-                {
-                    var roles = AssignRoleList.Where(role => role != CustomRoles.Impostor && !role.IsAddOn() && !role.IsGhostRole() && !role.IsLovers()).ToArray();
-
-                    if (roles.Length < PlayerCatch.AllPlayerControls.Count())
-                    {
-                        for (var i = roles.Length; i < PlayerCatch.AllPlayerControls.Count(); i++)
-                        {
-                            AssignRoleList.Add(CustomRoles.Impostor);
-                        }
-                    }
-                }
 
             foreach (var role in AssignRoleList)
             {
@@ -217,7 +186,7 @@ namespace TownOfHost.Roles
                 var numImpostorAssign = targetRoles.Count(role => role.GetAssignRoleType() == CustomRoleTypes.Impostor);
                 var numOthersAssign = targetRoles.Length - numImpostorAssign;
                 //アサイン枠が足りてない場合
-                if ((numImpostorAssign > numImpostorsLeft || numOthersAssign > numOthersLeft) && Options.CurrentGameMode is not CustomGameMode.SuddenDeath) continue;
+                if (numImpostorAssign > numImpostorsLeft || numOthersAssign > numOthersLeft) continue;
 
                 AssignRoleList.AddRange(targetRoles);
                 numImpostorsLeft -= numImpostorAssign;

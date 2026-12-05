@@ -121,11 +121,6 @@ public sealed class UltraStar : RoleBase, IKiller, ISchrodingerCatOwner
             }
         }
     }
-    public override void OnMurderPlayerAsTarget(MurderInfo info)
-    {
-        if (cankill)
-            Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[1]);
-    }
     public override bool CanClickUseVentButton => false;
     public override bool OnEnterVent(PlayerPhysics physics, int ventId) => false;
     public override void ApplyGameOptions(IGameOptions opt)
@@ -157,18 +152,4 @@ public sealed class UltraStar : RoleBase, IKiller, ISchrodingerCatOwner
     bool IKiller.CanKill => false;
     bool IKiller.IsKiller => true;
     public ISchrodingerCatOwner.TeamType SchrodingerCatChangeTo => ISchrodingerCatOwner.TeamType.Crew;
-    public override void CheckWinner(GameOverReason reason)
-    {
-        if (Player.IsAlive() && Player.IsWinner(CustomWinner.Crewmate))
-            Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[0]);
-    }
-    public static System.Collections.Generic.Dictionary<int, Achievement> achievements = new();
-    [Attributes.PluginModuleInitializer]
-    public static void Load()
-    {
-        var n1 = new Achievement(RoleInfo, 0, 1, 0, 0);
-        var l1 = new Achievement(RoleInfo, 1, 1, 0, 1);
-        achievements.Add(0, n1);
-        achievements.Add(1, l1);
-    }
 }

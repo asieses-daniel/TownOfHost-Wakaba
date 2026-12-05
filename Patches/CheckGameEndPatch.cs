@@ -85,7 +85,6 @@ namespace TownOfHost
                 //カモフラージュ強制解除
                 PlayerCatch.AllPlayerControls.Do(pc => Camouflage.RpcSetSkin(pc, ForceRevert: true, RevertToDefault: true));
 
-                if (Options.CurrentGameMode != CustomGameMode.Standard || !SuddenDeathMode.NowSuddenDeathMode)
                     switch (CustomWinnerHolder.WinnerTeam)
                     {
                         case CustomWinner.Crewmate:
@@ -124,10 +123,6 @@ namespace TownOfHost
                             break;
                     }
                 //チーム戦で勝者がチームじゃない時(単独勝利とかね)
-                if (SuddenDeathMode.NowSuddenDeathTemeMode && !(CustomWinnerHolder.WinnerTeam is CustomWinner.SuddenDeathRed or CustomWinner.SuddenDeathBlue or CustomWinner.SuddenDeathGreen or CustomWinner.SuddenDeathYellow or CustomWinner.PurpleLovers))
-                {
-                    SuddenDeathMode.TeamAllWin();
-                }
                 if (CustomWinnerHolder.WinnerTeam is not CustomWinner.Draw and not CustomWinner.None)
                 {
                     if (!reason.Equals(GameOverReason.CrewmatesByTask))
@@ -275,7 +270,6 @@ namespace TownOfHost
 
             // ゲーム終了
             GameManager.Instance.RpcEndGame(reason, false);
-            CheckGetNomalAchievement.CallEndGame(reason);
         }
         private static void SetRoleSummaryText(CustomRpcSender sender = null)
         {
@@ -350,15 +344,6 @@ namespace TownOfHost
         {
             switch (Options.CurrentGameMode)
             {
-                case CustomGameMode.SuddenDeath:
-                    SetPredicateToSadness();
-                    break;
-                case CustomGameMode.MurderMystery:
-                    SetPredicateToMurderMystery();
-                    break;
-                case CustomGameMode.HideAndSeek:
-                    SetPredicateToHideAndSeek();
-                    break;
                 case CustomGameMode.TaskBattle:
                     SetPredicateToTaskBattle();
                     break;
@@ -369,9 +354,6 @@ namespace TownOfHost
         }
 
         public static void SetPredicateToNormal() => predicate = new NormalGameEndPredicate();
-        public static void SetPredicateToHideAndSeek() => predicate = new HideAndSeekGameEndPredicate();
         public static void SetPredicateToTaskBattle() => predicate = new TaskBattle.TaskBattleGameEndPredicate();
-        public static void SetPredicateToMurderMystery() => predicate = new MurderMystery.MurderMysteryGameEndPredicate();
-        public static void SetPredicateToSadness() => predicate = new SadnessGameEndPredicate();
     }
 }

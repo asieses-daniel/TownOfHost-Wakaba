@@ -219,45 +219,6 @@ namespace TownOfHost
                         }
                     }
                     break;
-                case CustomWinner.SuddenDeathRed:
-                    WinText = "Game Over";
-                    winColor = ModColors.Red;
-                    barColor = ModColors.Red;
-                    CustomWinnerText = GetString("SuddenDeathRed");
-                    CustomWinnerColor = ModColors.codered;
-                    break;
-
-                case CustomWinner.SuddenDeathBlue:
-                    WinText = "Game Over";
-                    winColor = ModColors.Blue;
-                    barColor = ModColors.Blue;
-                    CustomWinnerText = GetString("SuddenDeathBlue");
-                    CustomWinnerColor = ModColors.codeblue;
-                    break;
-
-                case CustomWinner.SuddenDeathYellow:
-                    WinText = "Game Over";
-                    winColor = ModColors.Yellow;
-                    barColor = ModColors.Yellow;
-                    CustomWinnerText = GetString("SuddenDeathYellow");
-                    CustomWinnerColor = ModColors.codeyellow;
-                    break;
-
-                case CustomWinner.SuddenDeathGreen:
-                    WinText = "Game Over";
-                    winColor = ModColors.Green;
-                    barColor = ModColors.Green;
-                    CustomWinnerText = GetString("SuddenDeathGreen");
-                    CustomWinnerColor = ModColors.codegreen;
-                    break;
-
-                case CustomWinner.SuddenDeathPurple:
-                    WinText = "Game Over";
-                    winColor = ModColors.Purple;
-                    barColor = ModColors.Purple;
-                    CustomWinnerText = GetString("SuddenDeathPurple");
-                    CustomWinnerColor = ModColors.codepurple;
-                    break;
                 //廃村処理
                 case CustomWinner.Draw:
                     WinText = GetString("ForceEnd");
@@ -275,26 +236,12 @@ namespace TownOfHost
                     CustomWinnerColor = StringHelper.ColorCode(Color.gray);
                     break;
             }
-            if (CustomWinnerHolder.WinnerTeam is not CustomWinner.None and not CustomWinner.Draw)
-                if (SuddenDeathMode.NowSuddenDeathMode && !SuddenDeathMode.NowSuddenDeathTemeMode)
-                {
-                    var winnerRole = (CustomRoles)CustomWinnerHolder.WinnerTeam;
-                    var winner = CustomWinnerHolder.WinnerIds.FirstOrDefault();
-                    var color = Color.white;
-                    if (Main.PlayerColors.TryGetValue(winner, out var co)) color = co;
-                    WinText = "Game Over";
-                    winColor = color;
-                    barColor = color;
-                    var name = "";
-                    if (Main.AllPlayerNames.ContainsKey(winner)) name = ColorString(Main.PlayerColors[winner], Main.AllPlayerNames[winner]);
-                    CustomWinnerText = "<size=60%>" + name + ColorString(GetRoleColor(winnerRole), $"({GetRoleName(winnerRole)})") + $"{GetString("Win")}</size>";
-                }
 
             foreach (var role in CustomWinnerHolder.AdditionalWinnerRoles)
             {
                 AdditionalWinnerText.Append('＆').Append(ColorString(GetRoleColor(role), GetRoleName(role)));
             }
-            if (CustomWinnerHolder.WinnerTeam is not CustomWinner.Draw and not CustomWinner.None and not CustomWinner.OneLove && !SuddenDeathMode.NowSuddenDeathMode)
+            if (CustomWinnerHolder.WinnerTeam is not CustomWinner.Draw and not CustomWinner.None and not CustomWinner.OneLove)
             {
                 CustomWinnerText = $"<{CustomWinnerColor}>{CustomWinnerText}{AdditionalWinnerText}{GetString("Win")}</color>";
             }
@@ -415,11 +362,6 @@ namespace TownOfHost
                     {
                         case CustomWinner.Draw: meg = GetString("ForceEnd"); break;
                         case CustomWinner.None: meg = GetString("EveryoneDied"); break;
-                        case CustomWinner.SuddenDeathRed: meg = GetString("SuddenDeathRed"); winnerColor = ModColors.Red; break;
-                        case CustomWinner.SuddenDeathBlue: meg = GetString("SuddenDeathBlue"); winnerColor = ModColors.Blue; break;
-                        case CustomWinner.SuddenDeathYellow: meg = GetString("SuddenDeathYellow"); winnerColor = ModColors.Yellow; break;
-                        case CustomWinner.SuddenDeathGreen: meg = GetString("SuddenDeathGreen"); winnerColor = ModColors.Green; break;
-                        case CustomWinner.SuddenDeathPurple: meg = GetString("SuddenDeathPurple"); winnerColor = ModColors.Purple; break;
                     }
 
                     var Star = "★";

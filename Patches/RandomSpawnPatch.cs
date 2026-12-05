@@ -231,28 +231,10 @@ namespace TownOfHost
                 //最初のスポーンと判定
                 var roleClass = player.GetRoleClass();
                 roleClass?.OnSpawn(MeetingStates.FirstMeeting);
-                if (SuddenDeathMode.SuddenKillcooltime.GetBool() && Modules.SuddenDeathMode.NowSuddenDeathMode)
-                {
-                    var killcool = SuddenDeathMode.SuddenKillcooltime.GetFloat();
-                    foreach (var pc in PlayerCatch.AllPlayerControls)
-                    {
-                        if (pc != null)
-                        {
-                            if (pc.GetRoleClass() is IKiller killer && killer.CalculateKillCooldown() != Options.DefaultKillCooldown)
-                            {
-                                killcool = killer.CalculateKillCooldown();
-                            }
-                            pc.SetKillCooldown(killcool, delay: true);
-                        }
-                    }
-                }
-                else
-                {
-                    if (Options.FixFirstKillCooldown.GetBool() && !MeetingStates.MeetingCalled &&
-                        Options.CurrentGameMode != CustomGameMode.TaskBattle
-                    ) player.SetKillCooldown(Main.AllPlayerKillCooldown[player.PlayerId], delay: true);
-                    else if (Options.CurrentGameMode != CustomGameMode.TaskBattle && MeetingStates.FirstMeeting) player.SetKillCooldown(10f, delay: true);
-                }
+                if (Options.FixFirstKillCooldown.GetBool() && !MeetingStates.MeetingCalled &&
+                    Options.CurrentGameMode != CustomGameMode.TaskBattle
+                ) player.SetKillCooldown(Main.AllPlayerKillCooldown[player.PlayerId], delay: true);
+                else if (Options.CurrentGameMode != CustomGameMode.TaskBattle && MeetingStates.FirstMeeting) player.SetKillCooldown(10f, delay: true);
                 if (MeetingStates.FirstMeeting) player.RpcResetAbilityCooldown();
                 GameStates.Intro = false;
                 GameStates.AfterIntro = true;

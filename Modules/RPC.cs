@@ -38,7 +38,7 @@ namespace TownOfHost
         ClientSendHideMessage,
         SyncModSystem,
         SyncAssassinState,
-        GetAchievement,
+        GetAchievement, // [未使用] わかば村: 実績は削除した(番号がずれないように残している)
         PublicRoleSync
     }
     public enum Sounds
@@ -263,12 +263,6 @@ namespace TownOfHost
                     RPC.RpcModSetting(reader);
                     break;
                 case CustomRPC.SyncAssassinState:
-                    break;
-                case CustomRPC.GetAchievement:
-                    byte id = reader.ReadByte();
-                    int flug = reader.ReadInt32();
-                    int achiid = reader.ReadInt32();
-                    Achievements.RpcCompleteAchievement(id, flug, achiid);
                     break;
                 case CustomRPC.PublicRoleSync:
                     {
@@ -635,12 +629,6 @@ namespace TownOfHost
                             Main.AllPlayerNames[targetId] = reader.ReadString(); //data.PlayerNameから取得しようとしたら名前がシステムメセになったのでどうしようか悩む
                             Main.PlayerColors[targetId] = Palette.PlayerColors[data.DefaultOutfit.ColorId];
                         }
-                        break;
-                    }
-                case ModSystem.SyncMuderMystery:
-                    {
-                        var readdata = reader.ReadInt32();
-                        MurderMystery.DeadArcherCount = readdata is -5 ? null : readdata;
                         break;
                     }
                 case ModSystem.SyncNextSpawn:

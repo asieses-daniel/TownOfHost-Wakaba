@@ -24,31 +24,28 @@ namespace TownOfHost
                     colorCode = target.GetRoleColorCode();
             }
             string openTag = "", closeTag = "";
-            if (!SuddenDeathMode.NowSuddenDeathMode)
+            var roleClass = seer.GetRoleClass();
+            if (seer.PlayerId == target.PlayerId && seer.Is(CustomRoles.Amnesia))
             {
-                var roleClass = seer.GetRoleClass();
-                if (seer.PlayerId == target.PlayerId && seer.Is(CustomRoles.Amnesia))
-                {
-                    colorCode = seer.Is(CustomRoleTypes.Crewmate) ? UtilsRoleText.GetRoleColorCode(CustomRoles.Crewmate) : (seer.Is(CustomRoleTypes.Impostor) ?
-                    UtilsRoleText.GetRoleColorCode(CustomRoles.Impostor) : UtilsRoleText.GetRoleColorCode(CustomRoles.SchrodingerCat));
-                }
-                if (seer.PlayerId == target.PlayerId && seer.GetMisidentify(out var role))
-                {
-                    colorCode = UtilsRoleText.GetRoleColorCode(role);
-                }
+                colorCode = seer.Is(CustomRoleTypes.Crewmate) ? UtilsRoleText.GetRoleColorCode(CustomRoles.Crewmate) : (seer.Is(CustomRoleTypes.Impostor) ?
+                UtilsRoleText.GetRoleColorCode(CustomRoles.Impostor) : UtilsRoleText.GetRoleColorCode(CustomRoles.SchrodingerCat));
+            }
+            if (seer.PlayerId == target.PlayerId && seer.GetMisidentify(out var role))
+            {
+                colorCode = UtilsRoleText.GetRoleColorCode(role);
+            }
 
-                var seerRole = seer.GetCustomRole();
-                var targetRole = target.GetCustomRole();
-                if (seer != target && seerRole.IsImpostor() && targetRole.IsImpostor())
+            var seerRole = seer.GetCustomRole();
+            var targetRole = target.GetCustomRole();
+            if (seer != target && seerRole.IsImpostor() && targetRole.IsImpostor())
+            {
+                var skipTeammateRecolor = false;
+                if (!skipTeammateRecolor)
                 {
-                    var skipTeammateRecolor = false;
-                    if (!skipTeammateRecolor)
-                    {
-                        if (targetRole.GetRoleInfo()?.IsCantSeeTeammates == true)
-                            colorCode = Roles.Vanilla.Impostor.RoleInfo.RoleColorCode;
-                        if ((seerRole.GetRoleInfo()?.IsCantSeeTeammates == true) || seer.Is(CustomRoles.OneWolf) || target.Is(CustomRoles.OneWolf))
-                            colorCode = "#ffffff"; //white
-                    }
+                    if (targetRole.GetRoleInfo()?.IsCantSeeTeammates == true)
+                        colorCode = Roles.Vanilla.Impostor.RoleInfo.RoleColorCode;
+                    if ((seerRole.GetRoleInfo()?.IsCantSeeTeammates == true) || seer.Is(CustomRoles.OneWolf) || target.Is(CustomRoles.OneWolf))
+                        colorCode = "#ffffff"; //white
                 }
             }
             //会議中で決まってない場合は白

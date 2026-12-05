@@ -195,34 +195,6 @@ namespace TownOfHost
             {
                 ReportDeadBodyPatch.ExReportDeadBody(PlayerControl.LocalPlayer, PlayerControl.LocalPlayer.Data, false, "MI.force", Main.ModColor);
             }
-            if (GameStates.IsLobby && !GameStates.InGame)
-            {
-                if (GameSettingMenu.Instance && (GameSettingMenuStartPatch.search?.gameObject?.active ?? false))
-                {
-                    if (GetKeysDown(KeyCode.Return))
-                    {
-                        if (GameSettingMenuStartPatch.search?.textArea?.text is not "")
-                        {
-                            GameSettingMenuStartPatch.search?.submitButton?.OnPressed?.Invoke();
-                        }
-                        else if (GameSettingMenuStartPatch.priset?.textArea?.text is not "")
-                        {
-                            var pr = OptionItem.AllOptions.Where(op => op.Id == 0).FirstOrDefault();
-                            switch (pr.CurrentValue)
-                            {
-                                case 0: Main.Preset1.Value = GameSettingMenuStartPatch.priset.textArea.text; break;
-                                case 1: Main.Preset2.Value = GameSettingMenuStartPatch.priset.textArea.text; break;
-                                case 2: Main.Preset3.Value = GameSettingMenuStartPatch.priset.textArea.text; break;
-                                case 3: Main.Preset4.Value = GameSettingMenuStartPatch.priset.textArea.text; break;
-                                case 4: Main.Preset5.Value = GameSettingMenuStartPatch.priset.textArea.text; break;
-                                case 5: Main.Preset6.Value = GameSettingMenuStartPatch.priset.textArea.text; break;
-                                case 6: Main.Preset7.Value = GameSettingMenuStartPatch.priset.textArea.text; break;
-                            }
-                            GameSettingMenuStartPatch.priset.textArea.Clear();
-                        }
-                    }
-                }
-            }
             //--以下デバッグモード用コマンド--//
             if (!DebugModeManager.IsDebugMode) return;
 

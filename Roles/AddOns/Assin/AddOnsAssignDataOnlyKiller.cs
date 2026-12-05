@@ -93,11 +93,6 @@ namespace TownOfHost.Roles.AddOns.Common
                 if (!role.IsPresent()) continue;
                 var assignTargetList = AssignTargetList(data);
 
-                if (CurrentGameMode is CustomGameMode.SuddenDeath && SuddenDeathMode.SuddenSharingRoles.GetBool() && assignTargetList.Count != 0)
-                {
-                    assignTargetList.Clear();
-                    PlayerCatch.AllPlayerControls.Do(p => assignTargetList.Add(p));
-                }
 
                 foreach (var pc in assignTargetList)
                 {

@@ -39,11 +39,6 @@ namespace TownOfHost
                 Logger.seeingame($"{__instance.name}のColorが存在しません!");
                 return false;
             }
-            if (AmongUsClient.Instance.IsGameStarted && Options.CurrentGameMode == CustomGameMode.HideAndSeek)
-            {
-                //ゲーム中に色を変えた場合
-                __instance.RpcMurderPlayer(__instance, true);
-            }
             return true;
         }
     }
@@ -92,7 +87,7 @@ namespace TownOfHost
 
                 if (CustomWinnerHolder.WinnerTeam == CustomWinner.Default)
                 {
-                    if (!SuddenDeathMode.NowSuddenDeathMode && __instance.PlayerId != PlayerControl.LocalPlayer.PlayerId)//サボ可能役職のみインポスターゴーストにする
+                    if (__instance.PlayerId != PlayerControl.LocalPlayer.PlayerId)//サボ可能役職のみインポスターゴーストにする
                     {
                         if (__instance.GetCustomRole().IsImpostor() || ((__instance.GetRoleClass() as IKiller)?.CanUseSabotageButton() ?? false))
                             _ = new LateTask(() =>

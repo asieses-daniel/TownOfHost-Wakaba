@@ -12,7 +12,7 @@ namespace TownOfHost
     //参考元 : https://github.com/ykundesu/SuperNewRoles/blob/master/SuperNewRoles/Mode/SuperHostRoles/BlockTool.cs
     class DisableDevice
     {
-        public static bool DoDisable => Options.DisableDevices.GetBool() || Options.IsStandardHAS || optTimeLimitDevices || optTurnTimeLimitDevice;
+        public static bool DoDisable => Options.DisableDevices.GetBool() || optTimeLimitDevices || optTurnTimeLimitDevice;
         public static List<byte> DesyncComms = new();
 
         //検知

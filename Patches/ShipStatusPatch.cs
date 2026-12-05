@@ -15,19 +15,6 @@ namespace TownOfHost
             //ここより上、全員が実行する
             if (!AmongUsClient.Instance.AmHost) return;
             //ここより下、ホストのみが実行する
-            if ((Options.CurrentGameMode == CustomGameMode.HideAndSeek || Options.IsStandardHAS) && GameStates.introDestroyed)
-            {
-                if (Options.HideAndSeekKillDelayTimer > 0)
-                {
-                    Options.HideAndSeekKillDelayTimer -= Time.fixedDeltaTime;
-                }
-                else if (!float.IsNaN(Options.HideAndSeekKillDelayTimer))
-                {
-                    UtilsOption.MarkEveryoneDirtySettings();
-                    Options.HideAndSeekKillDelayTimer = float.NaN;
-                    Logger.Info("キル能力解禁", "HideAndSeek");
-                }
-            }
         }
     }
     [HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.UpdateSystem), typeof(SystemTypes), typeof(PlayerControl), typeof(byte))]
@@ -73,8 +60,7 @@ namespace TownOfHost
     {
         public static bool Prefix(ShipStatus __instance)
         {
-            if (Options.CurrentGameMode is CustomGameMode.HideAndSeek or CustomGameMode.StandardHAS or CustomGameMode.SuddenDeath or CustomGameMode.MurderMystery) return false;
-            if (Options.CurrentGameMode != CustomGameMode.Standard || SuddenDeathMode.NowSuddenDeathMode) return false;
+            if (Options.CurrentGameMode != CustomGameMode.Standard) return false;
 
             if (Options.AfterTurnCantCloseDoor.GetBool())
             {

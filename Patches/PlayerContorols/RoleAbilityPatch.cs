@@ -67,10 +67,6 @@ namespace TownOfHost
                     PlayerControl targetm = min.Key;
                     if (!(targetm.GetCustomRole() is CustomRoles.King or CustomRoles.Merlin or CustomRoles.AlienHijack))
                     {
-                        if (SuddenDeathMode.NowSuddenDeathTemeMode)
-                        {
-                            targetm.SideKickChangeTeam(shapeshifter);
-                        }
                         UtilsGameLog.AddGameLog("SideKick", string.Format(Translator.GetString("log.Sidekick"), UtilsName.GetPlayerColor(targetm, true) + $"({UtilsRoleText.GetTrueRoleName(targetm.PlayerId)})", UtilsName.GetPlayerColor(shapeshifter, true)));
                         targetm.RpcSetCustomRole(targetRole);
                         Logger.Info($"Make SKMadmate:{targetm.name}", "Shapeshift");
@@ -300,8 +296,6 @@ namespace TownOfHost
 
             if (CoEnterVentPatch.VentPlayers.ContainsKey(user.PlayerId)) return true;
 
-            if (Options.CurrentGameMode == CustomGameMode.HideAndSeek && Options.IgnoreVent.GetBool())
-                return false;
 
             // [未使用] 削除済みの幽霊役職（デモニックベンター）専用のため
             // if (user.Is(CustomRoles.DemonicVenter)) return true;
@@ -377,8 +371,6 @@ namespace TownOfHost
                     return true;
                 }
 
-                if (Options.CurrentGameMode == CustomGameMode.HideAndSeek && Options.IgnoreVent.GetBool())
-                    __instance.RpcBootFromVent(id);
 
                 // [未使用] 削除済みの幽霊役職（デモニックベンター）専用のため
                 // if (user.Is(CustomRoles.DemonicVenter))

@@ -92,12 +92,6 @@ namespace TownOfHost
             }
             TimeSinceLastKill[killer.PlayerId] = 0f;
 
-            // HideAndSeek_キルボタンが使用可能か
-            if ((Options.CurrentGameMode == CustomGameMode.HideAndSeek || Options.IsStandardHAS) && Options.HideAndSeekKillDelayTimer > 0)
-            {
-                Logger.Info("HideAndSeekの待機時間中だったため、キルをキャンセルしました。", "CheckMurder");
-                return false;
-            }
             if (GameModeManager.IsStandardClass() && Options.firstturnmeeting && MeetingStates.FirstMeeting)
             {
                 Logger.Info(killer.GetNameWithRole().RemoveHtmlTags() + "が強制会議前にキルしようとしたから弾いたぞ！", "CheckMurder");

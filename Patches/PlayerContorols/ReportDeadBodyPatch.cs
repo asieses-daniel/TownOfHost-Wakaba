@@ -27,11 +27,6 @@ namespace TownOfHost
         {
             if (GameStates.IsMeeting || GameStates.IsLobby || Wait) return false;
             if (CustomWinnerHolder.WinnerTeam is not CustomWinner.Default) return false;
-            if (SuddenDeathMode.NowSuddenDeathMode)
-            {
-                CheckMeeting(__instance, target);
-                return false;
-            }
             Logger.Info($"{__instance.GetNameWithRole().RemoveHtmlTags()} => {target?.Object?.GetNameWithRole()?.RemoveHtmlTags() ?? "null"}", "ReportDeadBody");
 
             var State = PlayerState.GetByPlayerId(__instance.PlayerId);
@@ -41,14 +36,12 @@ namespace TownOfHost
                 return false;
             }
 
-            if (Options.CurrentGameMode is CustomGameMode.HideAndSeek or CustomGameMode.TaskBattle or CustomGameMode.MurderMystery || Options.IsStandardHAS)
+            if (Options.CurrentGameMode is CustomGameMode.TaskBattle)
             {
                 GameStates.CalledMeeting = false;
-                MurderMystery.OnReportDeadBody(__instance, target);
                 return false;
             }
             GameStates.CalledMeeting = true;
-            if (Options.IsStandardHAS && target != null && __instance == target.Object) return true; //[StandardHAS] ボタンでなく、通報者と死体が同じなら許可
 
             if (!CanReport[__instance.PlayerId])
             {
@@ -158,21 +151,6 @@ namespace TownOfHost
             {
                 if (repoter.GetCustomRole() is CustomRoles.Vulture)
                     DontAddonCheck = true;
-            }
-            if (SuddenDeathMode.NowSuddenDeathMode)
-            {
-                foreach (var role in CustomRoleManager.AllActiveRoles.Values)
-                {
-                    if (role.CancelReportDeadBody(repoter, target, ref reason))
-                    {
-                        Logger.Info($"{role}によって会議はキャンセルされました。{reason}", "ReportDeadBody");
-                        GameStates.CalledMeeting = false;
-                        AddDontrepo(repoter, reason, false);
-                        check = true;
-                    }
-                }
-                RpcCancelMeeting(repoter, null);
-                return false;
             }
 
             //サボタージュ中でボタンの時、キャンセルする

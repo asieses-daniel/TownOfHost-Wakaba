@@ -54,11 +54,6 @@ namespace TownOfHost
             {
                 case CustomWinner.Draw: meg = GetString("ForceEnd"); break;
                 case CustomWinner.None: meg = GetString("EveryoneDied"); break;
-                case CustomWinner.SuddenDeathRed: meg = GetString("SuddenDeathRed"); winnerColor = ModColors.Red; break;
-                case CustomWinner.SuddenDeathBlue: meg = GetString("SuddenDeathBlue"); winnerColor = ModColors.Blue; break;
-                case CustomWinner.SuddenDeathYellow: meg = GetString("SuddenDeathYellow"); winnerColor = ModColors.Yellow; break;
-                case CustomWinner.SuddenDeathGreen: meg = GetString("SuddenDeathGreen"); winnerColor = ModColors.Green; break;
-                case CustomWinner.SuddenDeathPurple: meg = GetString("SuddenDeathPurple"); winnerColor = ModColors.Purple; break;
             }
 
             var star = "★".Color(winnerColor);
@@ -87,40 +82,6 @@ namespace TownOfHost
                 winner.Remove(pc);
             }
 
-            //HideAndSeek専用
-            if (Options.CurrentGameMode == CustomGameMode.HideAndSeek &&
-                CustomWinnerHolder.WinnerTeam != CustomWinner.Draw && CustomWinnerHolder.WinnerTeam != CustomWinner.None)
-            {
-                winner = new();
-                foreach (var pc in PlayerCatch.AllPlayerControls)
-                {
-                    var role = PlayerState.GetByPlayerId(pc.PlayerId).MainRole;
-                    if (role.GetCustomRoleTypes() == CustomRoleTypes.Impostor)
-                    {
-                        if (CustomWinnerHolder.WinnerTeam == CustomWinner.Impostor)
-                            winner.Add(pc);
-                    }
-                    else if (role.GetCustomRoleTypes() == CustomRoleTypes.Crewmate)
-                    {
-                        if (CustomWinnerHolder.WinnerTeam == CustomWinner.Crewmate)
-                            winner.Add(pc);
-                    }
-                    else if (role == CustomRoles.HASTroll && pc.Data.IsDead)
-                    {
-                        //トロールが殺されていれば単独勝ち
-                        winner = new()
-                        {
-                            pc
-                        };
-                        break;
-                    }
-                    else if (role == CustomRoles.HASFox && CustomWinnerHolder.WinnerTeam != CustomWinner.HASTroll && !pc.Data.IsDead)
-                    {
-                        winner.Add(pc);
-                        CustomWinnerHolder.AdditionalWinnerRoles.Add(CustomRoles.HASFox);
-                    }
-                }
-            }
             Main.winnerList = new();
             foreach (var pc in winner)
             {
@@ -147,8 +108,6 @@ namespace TownOfHost
 
             Camouflage.PlayerSkins.Clear();
             Statistics.Update();
-            CheckGetNomalAchievement.OnGameEnd();
-            Achievements.UpdateAchievement();
         }
     }
     [HarmonyPatch(typeof(EndGameManager), nameof(EndGameManager.SetEverythingUp))]
@@ -214,22 +173,13 @@ namespace TownOfHost
                 new(0, 196, byte.MaxValue, byte.MaxValue),
                 () =>
                 {
+                    // わかば村: 実績は削除したので、結果の表示/非表示だけを切り替える
                     var setToActive = !roleSummary.gameObject.activeSelf;
-                    if (setToActive is false)
-                    {
-                        if (roleSummary.text.Contains("<size=0>★</size>"))
-                        {
-                            roleSummary.text = Achievements.GetAllAchievement();
-                            showHideButton.Label.text = GetString("HideResults");
-                            return;
-                        }
-                    }
-                    roleSummary.text = sb.ToString() + "<size=0>★</size>";
                     roleSummary.gameObject.SetActive(setToActive);
                     Main.ShowResults.Value = setToActive;
-                    showHideButton.Label.text = GetString(setToActive ? "ShowAward" : "ShowResults");
+                    showHideButton.Label.text = GetString(setToActive ? "HideResults" : "ShowResults");
                 },
-                GetString(showInitially ? "ShowAward" : "ShowResults"))
+                GetString(showInitially ? "HideResults" : "ShowResults"))
             {
                 Scale = new(1.5f, 0.5f),
                 FontSize = 2f,
@@ -273,7 +223,7 @@ namespace TownOfHost
             }
             roleSummary = TMPTemplate.Create(
                 "RoleSummaryText",
-                sb.ToString() + "<size=0>★</size>",
+                sb.ToString(),
                 Color.white,
                 1.25f,
                 TextAlignmentOptions.TopLeft,

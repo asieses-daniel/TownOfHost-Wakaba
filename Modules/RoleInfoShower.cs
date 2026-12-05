@@ -21,8 +21,6 @@ class RoleInfoShower
     public static TextMeshPro RoleInfo;
     public static float CloseButtonY;
     public static TabGroup? NowTab;
-    public static PassiveButton AchievementPassiveButton;
-    public static string AchievementText;
     public static Dictionary<CustomRoles, GameObject> buttons = new();
     static bool IsNull = false;
 
@@ -78,41 +76,6 @@ class RoleInfoShower
                         RoleSprite.transform.localScale = new(0.28f, 0.5f, 1f);
                         RoleSprite.transform.localPosition = new Vector3(1.7369f, 1.2444f, -1f);
                         RoleSprite.gameObject.SetActive(false);
-                        var achievementtext = TMPTemplate.Create("achievement"
-                        , "", Color.white, 2, TextAlignmentOptions.TopLeft, true, CustomBackground.transform);
-                        achievementtext.transform.localPosition = new(-0.4f, 2.55f, -50);
-                        achievementtext.transform.localScale = new(0.5f, 1f, 1);
-                        (int comp, int all) nomal = (0, 0);
-                        (int comp, int all) Rare = (0, 0);
-                        (int comp, int all) SRare = (0, 0);
-                        (int comp, int all) URare = (0, 0);
-                        (int comp, int all) All = (0, 0);
-                        foreach (var achi in Achievement.AllAchievements.Values)
-                        {
-                            switch (achi.Difficulty)
-                            {
-                                case 0:
-                                    nomal.comp += achi.IsCompleted ? 1 : 0;
-                                    nomal.all++;
-                                    break;
-                                case 1:
-                                    Rare.comp += achi.IsCompleted ? 1 : 0;
-                                    Rare.all++;
-                                    break;
-                                case 2:
-                                    SRare.comp += achi.IsCompleted ? 1 : 0;
-                                    SRare.all++;
-                                    break;
-                                case 3:
-                                    URare.comp += achi.IsCompleted ? 1 : 0;
-                                    URare.all++;
-                                    break;
-                            }
-                            All.all++;
-                            All.comp += achi.IsCompleted ? 1 : 0;
-                        }
-                        achievementtext.text = $"{GetString("Achievement")}:<#674020>◎</color>{nomal.comp}/{nomal.all} <#aacbf7>◆</color>{Rare.comp}/{Rare.all} "
-                        + $"<#ffea4e>★</color>{SRare.comp}/{SRare.all}  <#17f7aa>ф</color>{URare.comp}/{URare.all}  All:{All.comp}/{All.all}";
 
                         var pilldown = Object.Instantiate(mouseMoveToggle, CustomBackground.transform);
                         pilldown.transform.localPosition = new(1.6f, 2.5f, -100f);
@@ -145,15 +108,6 @@ class RoleInfoShower
                             if (IsShowRoleInfo)
                             {
                                 pilldown.gameObject.SetActive(true);
-                                achievementtext.gameObject.SetActive(true);
-                                try
-                                {
-                                    if (AchievementPassiveButton is not null)
-                                    {
-                                        GameObject.Destroy(AchievementPassiveButton.gameObject);
-                                    }
-                                }
-                                catch { }
                             }
                             CallEsc();
                         }));
@@ -173,25 +127,6 @@ class RoleInfoShower
                                 {
                                     pilldown.Text.text = "Now:" + (tab is TabGroup.MainSettings ? "All Roles" : GetString($"TabGroup.{tab}"));
                                     NowTab = tab;
-                                    tabbuttons.Do(button => button.gameObject.SetActive(false));
-                                }));
-                            tabbutton.gameObject.SetActive(false);
-                            tabbuttons.Add(tabbuttonPassiveButton);
-                        }
-                        //その他
-                        {
-                            var tabbutton = Object.Instantiate(mouseMoveToggle, CustomBackground.transform);
-                            tabbutton.transform.localPosition = new(1.6f, 2.5f + (((int)alltab.Count() + 1) * -0.4f), -200f);
-                            tabbutton.transform.localScale = new(0.5f, 0.9f, 1f);
-                            tabbutton.name = $"OtherAchievement";
-                            tabbutton.Text.text = "<#e7959a>Achievement";
-                            tabbutton.Background.color = Palette.DisabledGrey;
-                            var tabbuttonPassiveButton = tabbutton.GetComponent<PassiveButton>();
-                            tabbuttonPassiveButton.OnClick = new();
-                            tabbuttonPassiveButton.OnClick.AddListener(new System.Action(() =>
-                                {
-                                    pilldown.Text.text = "Now:" + "<#e7959a>Achievement";
-                                    NowTab = null;
                                     tabbuttons.Do(button => button.gameObject.SetActive(false));
                                 }));
                             tabbutton.gameObject.SetActive(false);
@@ -259,7 +194,6 @@ class RoleInfoShower
                             passiveButton.OnClick = new();
                             passiveButton.OnClick.AddListener(new System.Action(() =>
                             {
-                                achievementtext.gameObject.SetActive(false);
                                 pilldown.gameObject.SetActive(false);
                                 tabbuttons.Do(button => button.gameObject.SetActive(false));
                                 IsShowRoleInfo = true;
@@ -354,184 +288,9 @@ class RoleInfoShower
                                         Logger.Error($"{ex}", "RoleInfoShower_Option");
                                     }
                                 }
-                                {
-                                    List<CustomRoles> showlist = [customrole];
-                                    switch (customrole)
-                                    {
-                                        // [未使用] 削除済みの役職（ジャッカル派生）のため
-                                        // case CustomRoles.JackalMafia:
-                                        // case CustomRoles.JackalAlien:
-                                        // case CustomRoles.JackalWolf:
-                                        //     showlist.Add(CustomRoles.Jackal);
-                                        //     break;
-                                        case CustomRoles.SwitchSheriff:
-                                            showlist.Add(CustomRoles.Sheriff);
-                                            break;
-                                        // [未使用] 削除済みの役職（アンフォーチュナー）専用のため
-                                        // case CustomRoles.UnFortuner:
-                                        //     showlist.Add(CustomRoles.Fortuner);
-                                        //     break;
-                                    }
-                                    var AllAchievements = Achievement.AllAchievements.Where(x => showlist.Contains(x.Value.role));
-                                    var text = "";
-                                    AchievementText = "";
-                                    (float c, float a) d = (0, 0);
-                                    foreach (var achievementdata in AllAchievements)
-                                    {
-                                        var achievement = achievementdata.Value;
-                                        var mark = "";
-                                        var title = "";
-                                        var constraint = "";
-                                        var color = "";
-                                        if (achievement.IsHidden && achievement.IsCompleted is false && (50 > (d.c / d.a))) continue;
-                                        switch (achievement.Difficulty)
-                                        {
-                                            case 0: mark += "◎"; color = "<#674020>"; break;
-                                            case 1: mark += "◆"; color = "<#aacbf7>"; break;
-                                            case 2: mark += "★"; color = "<#ffea4e>"; break;
-                                            case 3: mark += "ф"; color = "<#17f7aa>"; break;
-                                        }
-                                        if (achievement.IsHidden) mark = $"?{mark}";
-                                        text += $"{(achievement.IsCompleted ? $"{color}{mark}" : $"<#888888>-{mark}")}" + "  ";
-
-                                        if (achievement.IsHidden is false || achievement.IsCompleted)
-                                        {
-                                            title += $"～{Achievements.GetAchievementNames(achievement, "Title")}～</color>";
-                                            if (achievement.step > 1) title += $"   ({achievement.states}/{achievement.step})";
-                                            var infotext = $"<size=70%>             {Achievements.GetAchievementNames(achievement, "Info", 2)}</size>";
-                                            constraint = Achievements.GetAchievementNames(achievement, "Constraint", 2);
-                                            if (achievement.IsCompleted is false)
-                                            {
-                                                infotext = $"<size=70%>             {Achievements.GetAchievementNames(achievement, "Info", 1)}</size>";
-                                                constraint = Achievements.GetAchievementNames(achievement, "Constraint", 1);
-                                            }
-                                            if (infotext != "")
-                                                title += $"{infotext}</color>";
-                                            if (constraint != "")
-                                                title += $"<size=60%>\n<#cccccc>{constraint}</color></size>";
-                                        }
-                                        else
-                                        {
-                                            title += $"～{(Main.UseingJapanese ? "隠し実績..." : "Hide Achievement")}～</color>";
-                                            if (achievement.step > 1) title += $"   ({achievement.states}/{achievement.step})";
-                                            title += $"<size=50%>\n<#cccccc>{Achievements.GetAchievementNames(achievement, "Constraint", 1)}</color></size>";
-                                        }
-
-                                        text += title + "\n";
-                                        if (achievement.IsHidden is false) d = (d.c + (achievement.IsCompleted ? 1 : 0), d.a + 1);
-                                    }
-                                    if (text.RemoveHtmlTags() != "")
-                                    {
-                                        var achievementButton = Object.Instantiate(mouseMoveToggle, CustomBackground.transform);
-                                        achievementButton.transform.localPosition = new(-1.0f, 2.5f, -100f);
-                                        achievementButton.transform.localScale = new(0.16f, 1f, 1f);
-                                        achievementButton.name = "Achievement";
-                                        achievementButton.Text.text = " ";
-                                        AchievementPassiveButton = achievementButton.GetComponent<PassiveButton>();
-                                        AchievementPassiveButton.OnMouseOut = new();
-                                        AchievementPassiveButton.OnMouseOver = new();
-                                        AchievementPassiveButton.OnClick = new();
-                                        AchievementPassiveButton.OnMouseOut.AddListener((System.Action)(() =>
-                                            {
-                                                achievementButton.Background.color = Palette.White;
-                                                ToolTip.Hide();
-                                            }));
-                                        AchievementPassiveButton.OnMouseOver.AddListener((System.Action)(() =>
-                                            {
-                                                achievementButton.Background.color = Palette.AcceptedGreen;
-                                                ToolTip.Show(AchievementPassiveButton, AchievementText, null);
-                                            }));
-                                        AchievementText += $"<align=\"left\"><size=120%>{GetString("Achievement")}\n{text}";
-                                    }
-                                    RoleInfo.gameObject.SetActive(true);
-                                }
+                                RoleInfo.gameObject.SetActive(true);
                             }));
                             buttons.Add(customrole, ToggleButton.gameObject);
-                            numItems++;
-                        }
-                        foreach (var type in EnumHelper.GetAllValues<NomalAchievementType>())
-                        {
-                            // ボタン生成
-                            var ToggleButton = Object.Instantiate(mouseMoveToggle, Scrollbargameobject.GetComponentInParent<Scroller>().Inner.transform);
-
-                            ToggleButton.transform.localScale = new Vector3(0.5f, 1, 1);
-                            ToggleButton.name = $"{type}";
-                            ToggleButton.Text.text = $"<b>{type.GetButtonName()}</b>";
-
-                            var passiveButton = ToggleButton.GetComponent<PassiveButton>();
-                            ToggleButton.gameObject.AddComponent<UIScrollbarHelper>();
-                            ToggleButton.Background.color = Color.gray;
-                            passiveButton.OnClick = new();
-                            passiveButton.OnClick.AddListener(new System.Action(() =>
-                            {
-                                achievementtext.gameObject.SetActive(false);
-                                pilldown.gameObject.SetActive(false);
-                                tabbuttons.Do(button => button.gameObject.SetActive(false));
-                                IsShowRoleInfo = true;
-                                buttons.Values.Do(button => button.gameObject.SetActive(false));
-                                if (RoleInfo.IsNullOrDestroyed())
-                                {
-                                    RoleInfo = TMPTemplate.Create("RoleInfo"
-                                    , "", Color.white, 3, TextAlignmentOptions.TopLeft, true, CustomBackground.transform);
-                                    RoleInfo.transform.localPosition = new(-1.6f, 2.1267f, -50);
-                                    RoleInfo.transform.localScale = new(0.5f, 1f, 1);
-                                }
-                                {
-                                    var AllAchievements = NomalAchievement.typeachievement[type];
-                                    var text = "<line-height=130%>";
-                                    AchievementText = "";
-                                    (float c, float a) d = (0, 0);
-                                    var i = 0;
-                                    foreach (var achievement in AllAchievements)
-                                    {
-                                        var mark = "<size=65%>";
-                                        var title = "";
-                                        var constraint = "";
-                                        var color = "";
-                                        if (achievement.IsHidden && achievement.IsCompleted is false && (50 > (d.c / d.a))) continue;
-                                        switch (achievement.Difficulty)
-                                        {
-                                            case 0: mark += "◎"; color = "<#674020>"; break;
-                                            case 1: mark += "◆"; color = "<#aacbf7>"; break;
-                                            case 2: mark += "★"; color = "<#ffea4e>"; break;
-                                            case 3: mark += "ф"; color = "<#17f7aa>"; break;
-                                        }
-                                        if (achievement.IsHidden) mark = $"?{mark}";
-                                        title += $"{(achievement.IsCompleted ? $"{color}{mark}" : $"<#888888>-{mark}")}" + "  ";
-
-                                        if (achievement.IsHidden is false || achievement.IsCompleted)
-                                        {
-                                            title += $"～{Achievements.GetAchievementNames(achievement, "Title")}～</color>";
-                                            if (achievement.step > 1) title += $"   ({achievement.states}/{achievement.step})";
-                                            var infotext = $"<size=40%>             {Achievements.GetAchievementNames(achievement, "Info", 2)}</size>";
-                                            constraint = Achievements.GetAchievementNames(achievement, "Constraint", 2);
-                                            if (achievement.IsCompleted is false)
-                                            {
-                                                infotext = $"<size=40%>             {Achievements.GetAchievementNames(achievement, "Info", 1)}</size>";
-                                                constraint = Achievements.GetAchievementNames(achievement, "Constraint", 1);
-                                            }
-                                            if (infotext != "")
-                                                title += $"{infotext}</color>";
-                                            if (constraint != "")
-                                                title += $"<size=25%>\n<#cccccc>{constraint}</color></size>";
-                                        }
-                                        else
-                                        {
-                                            title += $"～{(Main.UseingJapanese ? "隠し実績..." : "Hide Achievement")}～</color>";
-                                            if (achievement.step > 1) title += $"   ({achievement.states}/{achievement.step})";
-                                            constraint = Achievements.GetAchievementNames(achievement, "Constraint", 1);
-                                            if (constraint is not "") title += $"<size=25%>\n<#cccccc>{constraint}</color></size>";
-                                        }
-
-                                        text += i % 2 == 0 ? $"{title}" : $"<pos=135%>{title}</pos>\n";
-                                        if (achievement.IsHidden is false) d = (d.c + (achievement.IsCompleted ? 1 : 0), d.a + 1);
-                                        i++;
-                                    }
-                                    RoleInfo.text = text;
-                                    RoleInfo.gameObject.SetActive(true);
-                                }
-                            }));
-                            buttons.Add((CustomRoles)((int)(type + 1) * -1), ToggleButton.gameObject);
                             numItems++;
                         }
                         Scrollbargameobject.GetComponentInParent<Scroller>().ContentYBounds.max = numItems > 9 ? 0.5f * (numItems / 4 - 9) : 0;
@@ -599,7 +358,6 @@ class MainMenuManagerUpdatePatch
                 TabGroup.GhostRoles => buttongameobjectdata.Key.IsGhostRole(),
                 TabGroup.Addons => buttongameobjectdata.Key.IsAddOn(),
                 TabGroup.Combinations => buttongameobjectdata.Key.IsCombinationRole(),
-                null => (int)buttongameobjectdata.Key < 0,
                 _ => false
             };
             if (IsActive)

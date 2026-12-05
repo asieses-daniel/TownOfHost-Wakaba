@@ -55,14 +55,6 @@ public sealed class Chef : RoleBase, IKiller, IAdditionalWinner
     public bool CanUseSabotageButton() => false;
     public bool CanUseImpostorVentButton() => false;
     public bool CanUseKillButton() => true;
-    public override void Add()
-    {
-        if (SuddenDeathMode.NowSuddenDeathTemeMode)
-        {
-            PlayerCatch.AllPlayerControls.DoIf(pc => SuddenDeathMode.IsSameteam(pc.PlayerId, Player.PlayerId),
-            pc => ChefTarget.Add(pc.PlayerId));
-        }
-    }
     public bool OverrideKillButtonText(out string text)
     {
         text = GetString("ChefButtonText");
@@ -137,7 +129,6 @@ public sealed class Chef : RoleBase, IKiller, IAdditionalWinner
         var chefdata = GetCheftargetCount();
         if (Player.IsAlive() && chefdata.Item1 == chefdata.Item2)
         {
-            Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[0]);
             return true;
         }
         return false;
@@ -154,24 +145,11 @@ public sealed class Chef : RoleBase, IKiller, IAdditionalWinner
         {
             CustomWinnerHolder.NeutralWinnerIds.Add(Player.PlayerId);
         }
-        Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[1]);
-        if (Main.NormalOptions.MapId is 5) Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[2]);
         DecidedWinner = true;
     }
     public bool OverrideKillButton(out string text)
     {
         text = "Chef_Kill";
         return true;
-    }
-    public static Dictionary<int, Achievement> achievements = new();
-    [Attributes.PluginModuleInitializer]
-    public static void Load()
-    {
-        var n1 = new Achievement(RoleInfo, 0, 1, 0, 0);
-        var l1 = new Achievement(RoleInfo, 1, 1, 0, 1);
-        var sp1 = new Achievement(RoleInfo, 2, 1, 0, 2, true);
-        achievements.Add(0, n1);
-        achievements.Add(1, l1);
-        achievements.Add(2, sp1);
     }
 }

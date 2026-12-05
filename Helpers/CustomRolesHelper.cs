@@ -17,7 +17,6 @@ namespace TownOfHost
         /// <summary>スタンダードモードで出現できるすべての役職</summary>
         public static readonly CustomRoles[] AllStandardRoles = AllRoles.Where(role => role is not (CustomRoles.HASFox or CustomRoles.HASTroll or CustomRoles.TaskPlayerB)).ToArray();
         /// <summary>HASモードで出現できるすべての役職</summary>
-        public static readonly CustomRoles[] AllHASRoles = { CustomRoles.HASFox, CustomRoles.HASTroll };
         public static readonly CustomRoleTypes[] AllRoleTypes = EnumHelper.GetAllValues<CustomRoleTypes>();
 
         public static bool IsImpostor(this CustomRoles role)

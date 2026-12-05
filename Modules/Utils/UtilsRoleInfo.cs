@@ -126,10 +126,6 @@ namespace TownOfHost
                 // roleCommands.Add(CustomRoles.AsistingAngel, "AsA");
                 roleCommands.Add(CustomRoles.SpiritGuide, "SpG");
 
-                // HAS
-                roleCommands.Add((CustomRoles)(-6), $"== {GetString("HideAndSeek")} ==");  // 区切り用
-                roleCommands.Add(CustomRoles.HASFox, "hfo");
-                roleCommands.Add(CustomRoles.HASTroll, "htr");
                 LastL = "N";
 #pragma warning restore IDE0028
             }

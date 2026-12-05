@@ -331,6 +331,8 @@ namespace TownOfHost
                 opt.TitleText.text = size + "<b>" + GetName(isoption: true) + "　" + mark + Fromtext + "</b></size>";
                 opt.ValueText.text = GetString();
                 opt.oldValue = opt.Value = CurrentValue;
+                // わかば村: 役職の一覧でタイルにしているときは、タイルの見た目をすぐ当て直す(FROM などが一瞬見えないように)
+                RoleTile.RefreshLook(this);
             }
             OptionShower.Update = true;
         }

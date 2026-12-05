@@ -31,52 +31,41 @@ namespace TownOfHost
                 return;
             }
             SendMessage(GetString("CurrentActiveSettingsHelp") + ":", PlayerId);
-            if (Options.CurrentGameMode == CustomGameMode.HideAndSeek)
+            if (Options.DisableDevices.GetBool()) { SendMessage(GetString("DisableDevicesInfo"), PlayerId); }
+            if (Options.SyncButtonMode.GetBool()) { SendMessage(GetString("SyncButtonModeInfo"), PlayerId); }
+            if (Options.SabotageActivetimerControl.GetBool()) { SendMessage(GetString("SabotageActivetimerControlInfo"), PlayerId); }
+            if (Options.RandomMapsMode.GetBool()) { SendMessage(GetString("RandomMapsModeInfo"), PlayerId); }
+            if (Options.InsiderMode.GetBool()) { SendMessage(GetString("InsiderModeInfo"), PlayerId); }
+            if (Options.EnableGM.GetBool()) { SendMessage(GetRoleName(CustomRoles.GM) + GetString("GMInfoLong"), PlayerId); }
+            foreach (var role in CustomRolesHelper.AllStandardRoles)
             {
-                SendMessage(GetString("HideAndSeekInfo"), PlayerId);
-                if (CustomRoles.HASFox.IsEnable()) { SendMessage(GetRoleName(CustomRoles.HASFox) + GetString("HASFoxInfoLong"), PlayerId); }
-                if (CustomRoles.HASTroll.IsEnable()) { SendMessage(GetRoleName(CustomRoles.HASTroll) + GetString("HASTrollInfoLong"), PlayerId); }
-            }
-            else
-            {
-                if (Options.DisableDevices.GetBool()) { SendMessage(GetString("DisableDevicesInfo"), PlayerId); }
-                if (Options.SyncButtonMode.GetBool()) { SendMessage(GetString("SyncButtonModeInfo"), PlayerId); }
-                if (Options.SabotageActivetimerControl.GetBool()) { SendMessage(GetString("SabotageActivetimerControlInfo"), PlayerId); }
-                if (Options.RandomMapsMode.GetBool()) { SendMessage(GetString("RandomMapsModeInfo"), PlayerId); }
-                if (Options.InsiderMode.GetBool()) { SendMessage(GetString("InsiderModeInfo"), PlayerId); }
-                if (Options.CurrentGameMode is CustomGameMode.SuddenDeath) { SendMessage(GetString("SuddenDeathInfo"), PlayerId); }
-                if (Options.IsStandardHAS) { SendMessage(GetString("StandardHASInfo"), PlayerId); }
-                if (Options.EnableGM.GetBool()) { SendMessage(GetRoleName(CustomRoles.GM) + GetString("GMInfoLong"), PlayerId); }
-                foreach (var role in CustomRolesHelper.AllStandardRoles)
+                if (role.IsEnable())
                 {
-                    if (role.IsEnable())
+                    if (role.GetRoleInfo()?.Description is { } description)
                     {
-                        if (role.GetRoleInfo()?.Description is { } description)
-                        {
-                            SendMessage(description.FullFormatHelp, PlayerId, checkl: true);
+                        SendMessage(description.FullFormatHelp, PlayerId, checkl: true);
 
-                            var addhaverole = role.GetRoleInfo()?.AddHaveRole?.Invoke();
-                            if (addhaverole is not null and not CustomRoles.NotAssigned)
-                            {
-                                if (addhaverole.Value.IsEnable()) continue;
-                                var addroleInfo = addhaverole.Value.GetRoleInfo();
-                                if (addroleInfo != null && addroleInfo.Description != null)
-                                    SendMessage(addroleInfo.Description.FullFormatHelp, PlayerId, ColorString(GetRoleColor(role), GetString("AddRoleInfoTitle")), checkl: true);
-                            }
-                        }
-                        // RoleInfoがない役職は従来処理
-                        else
+                        var addhaverole = role.GetRoleInfo()?.AddHaveRole?.Invoke();
+                        if (addhaverole is not null and not CustomRoles.NotAssigned)
                         {
-                            SendMessage(GetRoleName(role) + "\n\n" + GetString(Enum.GetName(typeof(CustomRoles), role) + "InfoLong"), PlayerId, checkl: true);
+                            if (addhaverole.Value.IsEnable()) continue;
+                            var addroleInfo = addhaverole.Value.GetRoleInfo();
+                            if (addroleInfo != null && addroleInfo.Description != null)
+                                SendMessage(addroleInfo.Description.FullFormatHelp, PlayerId, ColorString(GetRoleColor(role), GetString("AddRoleInfoTitle")), checkl: true);
                         }
+                    }
+                    // RoleInfoがない役職は従来処理
+                    else
+                    {
+                        SendMessage(GetRoleName(role) + "\n\n" + GetString(Enum.GetName(typeof(CustomRoles), role) + "InfoLong"), PlayerId, checkl: true);
                     }
                 }
-                foreach (var role in CustomRolesHelper.AllAddOns)
-                    if (role.IsEnable())
-                    {
-                        SendMessage(GetAddonsHelp(role), PlayerId, checkl: true);
-                    }
             }
+            foreach (var role in CustomRolesHelper.AllAddOns)
+                if (role.IsEnable())
+                {
+                    SendMessage(GetAddonsHelp(role), PlayerId, checkl: true);
+                }
             if (Options.NoGameEnd.GetBool()) { SendMessage(GetString("NoGameEndInfo"), PlayerId); }
         }
         public static void ShowActiveSettings(byte PlayerId = byte.MaxValue)
@@ -94,80 +83,59 @@ namespace TownOfHost
                 case CustomGameMode.TaskBattle:
                     sb.Append($"<size=30%>{GetString("TaskBattleInfo")}</size>\n");
                     break;
-                case CustomGameMode.HideAndSeek:
-                    sb.Append($"<size=30%>{GetString("HideAndSeekInfo")}</size>\n");
-                    break;
-                case CustomGameMode.SuddenDeath:
-                    sb.Append($"<size=30%>{GetString("SuddenDeathInfo")}</size>\n");
-                    break;
-                case CustomGameMode.StandardHAS:
-                    sb.Append($"<size=30%>{GetString("StandardHASInfo")}</size>\n");
-                    break;
             }
 
             sb.AppendFormat("<line-height={0}>", "75%");
 
-            if (Options.CurrentGameMode == CustomGameMode.HideAndSeek)
+            sb.Append("<size=100%>").Append(GetString("Settings")).Append('\n').Append("</size>");
+            sb.AppendFormat("<size={0}>", ActiveSettingsSize);
+
+            var nowcount = GetRoleTypesCountInt();
+
+            // わかば村: アサインモードは出さない
+
+            var (impcheck, impmax, impmin) = RoleAssignManager.CheckRoleTypeCount(CustomRoleTypes.Impostor);
+            var (madcheck, madmax, madmin) = RoleAssignManager.CheckRoleTypeCount(CustomRoleTypes.Madmate);
+            var (crewcheck, crewmax, crewmin) = RoleAssignManager.CheckRoleTypeCount(CustomRoleTypes.Crewmate);
+            var (neucheck, neumax, neumin) = RoleAssignManager.CheckRoleTypeCount(CustomRoleTypes.Neutral);
+            if (nowcount.imp > 0) sb.Append(ColorString(Palette.ImpostorRed, "\n☆Impostors☆" + $"({nowcount.imp})" + (impcheck ? $"　[{impmin}～{impmax}]" : "") + "\n"));
+            if (nowcount.mad > 0) sb.Append(ColorString(ModColors.MadMateOrenge, "\n☆MadMates☆" + $"({nowcount.mad})" + (madcheck ? $"　[{madmin}～{madmax}]" : "") + "\n"));
+            if (nowcount.crew > 0) sb.Append(ColorString(Palette.Blue, "\n☆CrewMates☆" + $"({nowcount.crew})" + (crewcheck ? $"　[{crewmin}～{crewmax}]" : "") + "\n"));
+            if (nowcount.neutral > 0) sb.Append(ColorString(ModColors.Gray, "\n☆Neutrals☆" + $"({nowcount.neutral})" + (neucheck ? $"　[{neumin}～{neumax}]" : "") + "\n"));
+            if (nowcount.lovers > 0) sb.Append(ColorString(ModColors.Pink, "\n☆Lovers☆" + $"({nowcount.lovers})" + "\n"));
+            if (nowcount.ghost > 0) sb.Append(ColorString(ModColors.GhostRoleColor, "\n☆GhostRole☆" + $"({nowcount.ghost})" + "\n"));
+            if (nowcount.addon > 0) sb.Append(ColorString(ModColors.AddonsColor, "\n☆Add-Ons☆" + $"({nowcount.addon})" + "\n"));
+
+            sb.Append("\n");
+            if (Options.CustomRoleCounts.Where(x => x.Key.IsEnable()).Count() > 30)
             {
-                sb.Append(GetString("Roles")).Append(':');
-                if (CustomRoles.HASFox.IsEnable()) sb.AppendFormat("\n{0}:{1}", GetRoleName(CustomRoles.HASFox), CustomRoles.HASFox.GetCount());
-                if (CustomRoles.HASTroll.IsEnable()) sb.AppendFormat("\n{0}:{1}", GetRoleName(CustomRoles.HASTroll), CustomRoles.HASTroll.GetCount());
-                SendMessage(sb.ToString(), PlayerId);
-                sb.Clear().Append(GetString("Settings")).Append(':');
-                sb.Append(GetString("HideAndSeek"));
+                sb.Append(GetString("Warning.OverRole") + "\n");
             }
             else
             {
-                sb.Append("<size=100%>").Append(GetString("Settings")).Append('\n').Append("</size>");
-                sb.AppendFormat("<size={0}>", ActiveSettingsSize);
-
-                var nowcount = GetRoleTypesCountInt();
-
-                // わかば村: アサインモードは出さない
-
-                var (impcheck, impmax, impmin) = RoleAssignManager.CheckRoleTypeCount(CustomRoleTypes.Impostor);
-                var (madcheck, madmax, madmin) = RoleAssignManager.CheckRoleTypeCount(CustomRoleTypes.Madmate);
-                var (crewcheck, crewmax, crewmin) = RoleAssignManager.CheckRoleTypeCount(CustomRoleTypes.Crewmate);
-                var (neucheck, neumax, neumin) = RoleAssignManager.CheckRoleTypeCount(CustomRoleTypes.Neutral);
-                if (nowcount.imp > 0) sb.Append(ColorString(Palette.ImpostorRed, "\n☆Impostors☆" + $"({nowcount.imp})" + (impcheck ? $"　[{impmin}～{impmax}]" : "") + "\n"));
-                if (nowcount.mad > 0) sb.Append(ColorString(ModColors.MadMateOrenge, "\n☆MadMates☆" + $"({nowcount.mad})" + (madcheck ? $"　[{madmin}～{madmax}]" : "") + "\n"));
-                if (nowcount.crew > 0) sb.Append(ColorString(Palette.Blue, "\n☆CrewMates☆" + $"({nowcount.crew})" + (crewcheck ? $"　[{crewmin}～{crewmax}]" : "") + "\n"));
-                if (nowcount.neutral > 0) sb.Append(ColorString(ModColors.Gray, "\n☆Neutrals☆" + $"({nowcount.neutral})" + (neucheck ? $"　[{neumin}～{neumax}]" : "") + "\n"));
-                if (nowcount.lovers > 0) sb.Append(ColorString(ModColors.Pink, "\n☆Lovers☆" + $"({nowcount.lovers})" + "\n"));
-                if (nowcount.ghost > 0) sb.Append(ColorString(ModColors.GhostRoleColor, "\n☆GhostRole☆" + $"({nowcount.ghost})" + "\n"));
-                if (nowcount.addon > 0) sb.Append(ColorString(ModColors.AddonsColor, "\n☆Add-Ons☆" + $"({nowcount.addon})" + "\n"));
-
-                sb.Append("\n");
-                if (Options.CustomRoleCounts.Where(x => x.Key.IsEnable()).Count() > 30)
+                foreach (var roleop in Options.CustomRoleCounts)
                 {
-                    sb.Append(GetString("Warning.OverRole") + "\n");
-                }
-                else
-                {
-                    foreach (var roleop in Options.CustomRoleCounts)
-                    {
-                        var role = roleop.Key;
-                        if (!role.IsEnable()) continue;
-                        if (role is CustomRoles.HASFox or CustomRoles.HASTroll) continue;
+                    var role = roleop.Key;
+                    if (!role.IsEnable()) continue;
+                    if (role is CustomRoles.HASFox or CustomRoles.HASTroll) continue;
 
-                        var mark = "";
-                        if (role.IsCrewmate()) mark = "Ⓒ";
-                        if (role.IsImpostor()) mark = "Ⓘ";
-                        if (role.IsNeutral()) mark = "Ⓝ";
-                        if (role.IsMadmate()) mark = "Ⓜ";
-                        if (role.IsAddOn() || role is CustomRoles.Amanojaku or CustomRoles.Twins) mark = "Ⓐ";
-                        if (role.IsGhostRole()) mark = "Ⓖ";
-                        if (role.IsLovers()) mark = "Ⓛ";
+                    var mark = "";
+                    if (role.IsCrewmate()) mark = "Ⓒ";
+                    if (role.IsImpostor()) mark = "Ⓘ";
+                    if (role.IsNeutral()) mark = "Ⓝ";
+                    if (role.IsMadmate()) mark = "Ⓜ";
+                    if (role.IsAddOn() || role is CustomRoles.Amanojaku or CustomRoles.Twins) mark = "Ⓐ";
+                    if (role.IsGhostRole()) mark = "Ⓖ";
+                    if (role.IsLovers()) mark = "Ⓛ";
 
-                        sb.Append($"\n<{GetRoleColorCode(role, true)}>{mark}{UtilsRoleText.GetCombinationName(role, false)}</color>×{role.GetCount()}\n");
-                        CheckPageChange(PlayerId, sb);
-                        if (!(role is CustomRoles.Alien or CustomRoles.JackalAlien or CustomRoles.AllArounder)) ShowChildrenSettings(Options.CustomRoleSpawnChances[role], ref sb, 1);
-                        CheckPageChange(PlayerId, sb);
-                    }
+                    sb.Append($"\n<{GetRoleColorCode(role, true)}>{mark}{UtilsRoleText.GetCombinationName(role, false)}</color>×{role.GetCount()}\n");
+                    CheckPageChange(PlayerId, sb);
+                    if (!(role is CustomRoles.Alien or CustomRoles.JackalAlien or CustomRoles.AllArounder)) ShowChildrenSettings(Options.CustomRoleSpawnChances[role], ref sb, 1);
+                    CheckPageChange(PlayerId, sb);
                 }
-                //sb.Append("</line-hight><line-height=55%>");
-                // わかば村: 役職のあとに続く全体の設定(デフォルトのクールダウン・ゲームを終了しない・BANリストなど)は送らない
             }
+            //sb.Append("</line-hight><line-height=55%>");
+            // わかば村: 役職のあとに続く全体の設定(デフォルトのクールダウン・ゲームを終了しない・BANリストなど)は送らない
             SendMessage(sb.ToString(), PlayerId, checkl: true);
         }
         private static void CheckPageChange(byte PlayerId, StringBuilder sb, bool force = false, string title = "")
@@ -266,7 +234,6 @@ namespace TownOfHost
             CustomRoles[] addons = null;
             if (GameModeManager.IsStandardClass()) roles = CustomRolesHelper.AllStandardRoles;
             if (GameModeManager.IsStandardClass()) addons = CustomRolesHelper.AllAddOns;
-            if (Options.CurrentGameMode == CustomGameMode.HideAndSeek) roles = CustomRolesHelper.AllHASRoles;
             var nowcount = 3;
             if (roles != null)
             {

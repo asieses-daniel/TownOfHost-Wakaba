@@ -172,7 +172,6 @@ namespace TownOfHost
                 GameData.Instance.RecomputeTaskCounts();
                 TaskState.InitialTotalTasks = GameData.Instance.TotalTasks;
             }
-            MurderMystery.CheckArcher();
             if (AmongUsClient.Instance.AmHost is false)
             {
                 UtilsRoleInfo.SetRoleLists();
@@ -264,14 +263,6 @@ namespace TownOfHost
                     __instance.ImpostorText.gameObject.SetActive(PlayerCatch.AllPlayerControls.Count() == 1);
                     if (PlayerCatch.AllPlayerControls.Count() == 1) __instance.ImpostorText.text = GetString("TaskRTAInfo");
                     break;
-            }
-            if (SuddenDeathMode.NowSuddenDeathMode)
-            {
-                __instance.TeamTitle.text = GetString("SuddenDeath");
-                __instance.TeamTitle.color = StringHelper.CodeColor("#db5837");
-                __instance.BackgroundBar.material.color = StringHelper.CodeColor("#db5837");
-                __instance.ImpostorText.gameObject.SetActive(true);
-                __instance.ImpostorText.text = GetString("SuddenDeathIntro");
             }
 
             /*if (Input.GetKey(KeyCode.RightShift))
@@ -393,25 +384,7 @@ namespace TownOfHost
                 {
                     if (Options.firstturnmeeting is false)
                     {
-                        if (SuddenDeathMode.SuddenKillcooltime.GetBool() && SuddenDeathMode.NowSuddenDeathMode)
-                        {
-                            _ = new LateTask(() =>
-                            {
-                                var killcool = SuddenDeathMode.SuddenKillcooltime.GetFloat();
-                                foreach (var pc in PlayerCatch.AllPlayerControls)
-                                {
-                                    if (pc != null)
-                                    {
-                                        if (pc.GetRoleClass() is IKiller killer && killer.CalculateKillCooldown() != Options.DefaultKillCooldown)
-                                        {
-                                            killcool = killer.CalculateKillCooldown();
-                                        }
-                                        pc.SetKillCooldown(killcool, delay: true);
-                                    }
-                                }
-                            }, 0.7f, "FixKillCooldownTask", null);
-                        }
-                        else if (Options.FixFirstKillCooldown.GetBool())
+                        if (Options.FixFirstKillCooldown.GetBool())
                         {
                             _ = new LateTask(() =>
                             {
@@ -474,11 +447,6 @@ namespace TownOfHost
                 foreach (var pc in PlayerCatch.AllPlayerControls)
                 {
                     var role = pc.GetCustomRole();
-                    if (SuddenDeathMode.NowSuddenDeathMode && !SuddenDeathMode.NowSuddenDeathTemeMode)
-                    {
-                        NameColorManager.RemoveAll(pc.PlayerId);
-                        PlayerCatch.AllPlayerControls.DoIf(pl => pl != pc, pl => NameColorManager.Add(pc.PlayerId, pl.PlayerId, Main.PlayerColors[pl.PlayerId].ColorCode()));
-                    }
                     //マッドメイトの最初からの内通
                     if ((role is CustomRoles.MadSnitch && Options.MadCanSeeImpostor.GetBool()) || (role is CustomRoles.MadBreaker && TownOfHost.Roles.Madmate.MadBreaker.OptionCanSeeImpostor.GetBool()))
                     {
@@ -505,7 +473,7 @@ namespace TownOfHost
                 TaskBattle.timer = 0;
 
                 //desyneインポかつ置き換えがimp以外ならそれにする。
-                if ((roleInfo?.IsDesyncImpostor == true || SuddenDeathMode.NowSuddenDeathMode) && roleInfo.BaseRoleType.Invoke() != RoleTypes.Impostor)
+                if (roleInfo?.IsDesyncImpostor == true && roleInfo.BaseRoleType.Invoke() != RoleTypes.Impostor)
                     RoleManager.Instance.SetRole(PlayerControl.LocalPlayer, roleInfo.BaseRoleType.Invoke());
 
                 if (!Options.EnableGM.GetBool() && Options.CurrentGameMode == CustomGameMode.TaskBattle && TaskBattle.TaskBattleCanVent.GetBool())
@@ -568,7 +536,6 @@ namespace TownOfHost
                     UtilsNotifyRoles.NotifyRoles(NoCache: Options.ColorNameMode.GetBool(), ForceLoop: true);
 
                     ExtendedRpc.AllPlayerOnlySeeMePet();
-                    SuddenDeathMode.NotTeamKill();
                 }, 1.25f, "setcolorandpet", true);
 
                 if (Options.firstturnmeeting)

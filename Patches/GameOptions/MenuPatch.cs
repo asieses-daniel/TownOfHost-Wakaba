@@ -39,10 +39,6 @@ namespace TownOfHost
             ModSettingsTab = null;
             activeonly = null;
             ActiveOnlyMode = false;
-            priset = null;
-            prisettext = null;
-            search = null;
-            searchtext = null;
             list = null;
             scOptions = null;
             crlist = null;
@@ -50,9 +46,9 @@ namespace TownOfHost
             roleopts = new();
             rolebutton = new();
             roleInfobutton = new();
+            RoleTile.Clear();
             IsClick = false;
             ModoruTabu = (TabGroup.MainSettings, 0);
-            timer = -100;
             tabGenerated = null;
             ShowFilter.CloseOptionMenu();
             ShowRandomSpawnOption.CloseOptionMenu();
@@ -90,10 +86,6 @@ namespace TownOfHost
         public static RolesSettingsMenu ModSettingsTab;
         public static PassiveButton activeonly;
         public static bool ActiveOnlyMode;
-        public static FreeChatInputField priset;
-        public static TMPro.TextMeshPro prisettext;
-        public static FreeChatInputField search;
-        public static TMPro.TextMeshPro searchtext;
         public static Il2CppSystem.Collections.Generic.List<PassiveButton> tabButtons;
         public static CustomRoles NowRoleTab;
         public static CustomRoles Nowinfo;
@@ -105,7 +97,6 @@ namespace TownOfHost
         public static Dictionary<CustomRoles, PassiveButton> rolebutton = new();
         public static Dictionary<CustomRoles, PassiveButton> roleInfobutton = new();
         public static (TabGroup, float) ModoruTabu;
-        public static float timer;
         public static bool IsClick = false;
         public static TMPro.TextMeshPro InfoTimer;
         public static TMPro.TextMeshPro InfoCount;
@@ -116,13 +107,11 @@ namespace TownOfHost
         public static void Postfix(GameSettingMenu __instance)
         {
             var ErrorNumber = 0;
-            PassiveButton settingsButton = null;
 
             try
             {
                 var size = __instance.transform.localScale;
                 __instance.transform.localScale = new(1, 1, 1);
-                timer = -100;
                 ModoruTabu = (TabGroup.MainSettings, 0);
                 roleopts = new();
                 rolebutton = new();
@@ -207,54 +196,6 @@ namespace TownOfHost
                 backButton.OnClick.AddListener((Action)(() => { ModSettingsTab.CloseMenu(); __instance.ChangeTab(3, true); }));
                 roletaby = ModSettingsTab.transform.position.y;
 
-                if (priset == null)
-                {
-                    try
-                    {
-                        priset = Object.Instantiate(HudManager.Instance.Chat.freeChatField, __instance.RoleSettingsTab.transform.parent);
-                        search = Object.Instantiate(HudManager.Instance.Chat.freeChatField, __instance.RoleSettingsTab.transform.parent);
-
-                        prisettext = Object.Instantiate(HudManager.Instance.TaskPanel.taskText, priset.transform);
-                        prisettext.text = $"<size=120%><#cccccc><b>{GetString("SetPresetName")}</b></color></size>";
-                        prisettext.transform.localPosition = new Vector3(-2f, -1.1f);
-                        searchtext = Object.Instantiate(HudManager.Instance.TaskPanel.taskText, priset.transform);
-                        searchtext.text = $"<size=120%><#ffa826><b>{GetString("Search")}</b></color></size>";
-                        searchtext.transform.localPosition = new Vector3(-2f, -0.3f);
-                        priset.name = "PresetSet";
-                        search.name = "SearchSet";
-                    }
-                    catch (Exception ex)
-                    {
-                        Logger.Exception(ex, "OptionsManager");
-                    }
-                }
-
-                ErrorNumber = 3;
-                if (priset)
-                {
-                    priset.transform.localPosition = new Vector3(0f, 3.2f);
-                    priset.transform.localScale = new Vector3(0.4f, 0.4f, 0f);
-                    priset?.gameObject?.SetActive(true);
-                    priset.submitButton.OnPressed = (Action)(() =>
-                    {
-                        if (priset.textArea.text != "")
-                        {
-                            var pr = OptionItem.AllOptions.Where(op => op.Id == 0).FirstOrDefault();
-                            switch (pr.CurrentValue)
-                            {
-                                case 0: Main.Preset1.Value = priset.textArea.text; break;
-                                case 1: Main.Preset2.Value = priset.textArea.text; break;
-                                case 2: Main.Preset3.Value = priset.textArea.text; break;
-                                case 3: Main.Preset4.Value = priset.textArea.text; break;
-                                case 4: Main.Preset5.Value = priset.textArea.text; break;
-                                case 5: Main.Preset6.Value = priset.textArea.text; break;
-                                case 6: Main.Preset7.Value = priset.textArea.text; break;
-                            }
-                            priset.textArea.Clear();
-                        }
-                    });
-                }
-                else { Logger.Error("prisetでError!", "MenuPatch"); }
                 Dictionary<TabGroup, GameObject> menus = new();
                 Dictionary<CustomRoles, GameObject> crmenus = new();
 
@@ -380,73 +321,6 @@ namespace TownOfHost
                     ModSettingsTab.roleTabs.Add(tabButton);
                 }
 
-                ErrorNumber = 10;
-                if (search)
-                {
-                    search.transform.localPosition = new Vector3(0f, 3.5f);
-                    search.transform.localScale = new Vector3(0.4f, 0.4f, 0f);
-                    search?.gameObject?.SetActive(true);
-                    search.submitButton.OnPressed = (Action)(() =>
-                    {
-                        bool ch = false;
-                        List<OptionItem> subopt = new();
-                        foreach (var op in OptionItem.AllOptions.Where(o => (o as ObjectOptionitem)?.IsHedderObject is not true))
-                        {
-                            var name = op.GetName().RemoveHtmlTags();
-
-                            if (name == search.textArea.text)
-                            {
-                                scroll(op);
-                                ch = true;
-                                break;
-                            }
-
-                            if (name.Contains(search.textArea.text))
-                            {
-                                subopt.Add(op);
-                                break;
-                            }
-                        }
-
-                        //不必要なループをなくしてみる
-                        if (!ch)
-                        {
-                            foreach (var op in subopt)
-                            {
-                                scroll(op);
-                                break;
-                            }
-                        }
-                        search.textArea.Clear();
-
-                        //スクロール処理
-                        void scroll(OptionItem op)
-                        {
-                            var opt = op;
-                            while (opt.Parent != null && (!opt.GetBool() || roleopts.Contains(opt)))
-                            {
-                                opt = opt.Parent;
-                            }
-
-                            int tabIndex = (int)opt.Tab;
-
-                            if (tabIndex >= 0 && tabIndex < tabButtons.Count && tabButtons[tabIndex] != null)
-                            {
-                                tabButtons[tabIndex].OnClick.Invoke();
-                            }
-
-                            _ = new LateTask(() =>
-                            {
-                                if (!(ModSettingsTab?.gameObject?.active ?? false)) return;
-                                ModSettingsTab.scrollBar.velocity = Vector2.zero;
-                                var relativePosition = ModSettingsTab.scrollBar.transform.InverseTransformPoint(opt.OptionBehaviour.transform.FindChild("Title Text").transform.position);// Scrollerのローカル空間における座標に変換
-                                var scrollAmount = 1 - relativePosition.y;
-                                ModSettingsTab.scrollBar.Inner.localPosition = ModSettingsTab.scrollBar.Inner.localPosition + Vector3.up * scrollAmount;  // 強制スクロール
-                                ModSettingsTab.scrollBar.ScrollRelative(Vector2.zero);
-                            }, 0.1f, "", true);
-                        }
-                    });
-                }
                 ErrorNumber = 11;
 
                 ModSettingsButton.OnClick = new();
@@ -469,41 +343,6 @@ namespace TownOfHost
                 ErrorNumber = 12;
                 __instance.GameSettingsTab.gameObject.SetActive(false);
 
-                settingsButton = HudManager.Instance.SettingsButton.GetComponent<PassiveButton>();
-
-                // ボタン生成
-                CreateButton("OptionReset", Color.red, -4.55f, new Action(() =>
-                {
-                    OptionItem.AllOptions.ToArray().Where(x => x.Id > 0 && x.Id is not 2 and not 3 && 1_000_000 > x.Id && x.CurrentValue != x.DefaultValue).Do(x => x.SetValue(x.DefaultValue, false, false));
-                    var pr = OptionItem.AllOptions.Where(op => op.Id == 0).FirstOrDefault();
-                    switch (pr.CurrentValue)
-                    {
-                        case 0: Main.Preset1.Value = GetString("Preset_1"); break;
-                        case 1: Main.Preset2.Value = GetString("Preset_2"); break;
-                        case 2: Main.Preset3.Value = GetString("Preset_3"); break;
-                        case 3: Main.Preset4.Value = GetString("Preset_4"); break;
-                        case 4: Main.Preset5.Value = GetString("Preset_5"); break;
-                        case 5: Main.Preset6.Value = GetString("Preset_6"); break;
-                        case 6: Main.Preset7.Value = GetString("Preset_7"); break;
-                    }
-                    GameSettingMenuChangeTabPatch.meg = GetString("OptionResetMeg");
-                    timer = 3;
-                    VanillaOptionHolder.ResetVanilla();
-                    OptionItem.SyncAllOptions();
-                    OptionSaver.Save();
-                }), "リセット");
-                CreateButton("OptionCopy", Color.green, -3.9f, new Action(() =>
-                {
-                    OptionSerializer.SaveToClipboard();
-                    GameSettingMenuChangeTabPatch.meg = GetString("OptionCopyMeg");
-                    timer = 3;
-                }), "コピー");
-                CreateButton("OptionLoad", Color.green, -3.25f, new Action(() =>
-                {
-                    OptionSerializer.LoadFromClipboard();
-                    GameSettingMenuChangeTabPatch.meg = GetString("OptionLoadMeg");
-                    timer = 3;
-                }), "ロード");
                 ErrorNumber = 13;
 
                 CreateLobbyInfo();
@@ -516,42 +355,6 @@ namespace TownOfHost
                 Logger.Error($"Error:{ErrorNumber}\n{Error.ToString()}", "OptionMenu");
             }
 
-            void CreateButton(string text, Color color, float xPos, Action action, string label)
-            {
-                settingsButton ??= HudManager.Instance.SettingsButton.GetComponent<PassiveButton>();
-                var ToggleButton = Object.Instantiate(settingsButton, __instance.transform);
-
-                ToggleButton.transform.localScale -= new Vector3(0.25f, 0.25f);
-                ToggleButton.name = text;
-                // わかば村: TOH-K のボタン画像は使わず、バニラの歯車ボタンの下に文字で用途を出す
-                var labelText = new GameObject("Label_TMP").AddComponent<TMPro.TextMeshPro>();
-                labelText.transform.SetParent(ToggleButton.transform, false);
-                labelText.gameObject.layer = ToggleButton.gameObject.layer; // UIカメラに映るレイヤーにそろえる
-                labelText.transform.localPosition = new Vector3(0f, -0.55f, -1f);
-                labelText.alignment = TMPro.TextAlignmentOptions.Center;
-                labelText.enableWordWrapping = false;
-                labelText.fontSize = 1.6f;
-                labelText.text = $"<b>{Utils.ColorString(color, label)}</b>";
-
-                ToggleButton.OnClick = new();
-                ToggleButton.OnClick.AddListener(action);
-
-                ToggleButton.OnMouseOut.AddListener((Action)ToolTip.Hide);
-                ToggleButton.OnMouseOver.AddListener((Action)(() => ToolTip.Show(ToggleButton, GetString($"{text}Info"), new Vector3(-4f, ToolTip.GetMoucePos().y - 0.35f, -255))));
-
-                var aspectPosition = ToggleButton.GetComponent<AspectPosition>();
-                aspectPosition.DistanceFromEdge = new Vector3(xPos, 2.49f, -200f);
-                aspectPosition.Alignment = AspectPosition.EdgeAlignments.Center;
-
-                /*var textTMP = new GameObject("Text_TMP").AddComponent<TMPro.TextMeshPro>();
-                textTMP.text = Utils.ColorString(color, GetString(text));
-                textTMP.transform.SetParent(ToggleButton.transform);
-                textTMP.transform.localPosition = new Vector3(0.8f, 0.8f);
-                textTMP.transform.localScale = new Vector3(0, -0.5f);
-                textTMP.alignment = TMPro.TextAlignmentOptions.Top;
-                textTMP.fontSize = 10f;*/
-            }
-
             void CreateLobbyInfo()
             {
                 var baseTimer = GameStartManager._instance.RulesPresetText.transform.parent;
@@ -560,8 +363,9 @@ namespace TownOfHost
                 var timer = GameObject.Instantiate(baseTimer, __instance.transform);
                 var count = GameObject.Instantiate(baseCount, __instance.transform);
 
-                timer.transform.localPosition = new(-1.7905f, 3.9055f, -200f);
-                count.transform.localPosition = new(-2.35f, 2.6545f, -200f);
+                // わかば村: 左上の歯車ボタンを消したので、空いた分だけ左に寄せている
+                timer.transform.localPosition = new(-1.7905f - 2.15f, 3.9055f, -200f);
+                count.transform.localPosition = new(-2.35f - 2.15f, 2.6545f, -200f);
 
                 timer.transform.localScale = new(0.45f, 0.45f, 1);
                 count.transform.localScale = new(0.45f, 0.45f, 1);
@@ -795,6 +599,18 @@ namespace TownOfHost
                                     return;
                                 }
                                 button.selected = false;
+                                // わかば村: タイルを押したときは、有効(出現率 100%)と無効(出現率 0%)を切り替えるだけにする
+                                // 詳細画面は、タイルの「>」ボタンから開く(RoleTile.OpenDetailRequested)
+                                var openDetail = RoleTile.OpenDetailRequested;
+                                RoleTile.OpenDetailRequested = false;
+                                if (!openDetail && RoleTile.IsTileOption(option) && RoleTile.CanToggle(option))
+                                {
+                                    if (!AmongUsClient.Instance.AmHost) return;
+                                    var rule = (option as IntegerOptionItem)?.Rule;
+                                    option.SetValue(option.GetBool() ? 0 : rule?.GetNearestIndex(100) ?? 10);
+                                    return;
+                                }
+                                RoleTile.OnOpenDetail();
                                 NowRoleTab = option.CustomRole;
                                 ModoruTabu = (option.Tab, ModSettingsTab.scrollBar.Inner.localPosition.y);
 
@@ -885,6 +701,8 @@ namespace TownOfHost
                                     Showoptionbutton.OnClick = new();
                                     Showoptionbutton.OnClick.AddListener((System.Action)(() =>
                                     {
+                                        // わかば村: 一覧(タイル)でこのボタンを押したときは、切り替えではなく詳細画面を開く
+                                        if (NowRoleTab is CustomRoles.NotAssigned) RoleTile.OpenDetailRequested = true;
                                         button.OnClick.Invoke();
                                     }));
                                     Showoptionbutton.gameObject.transform.SetLocalX(-0.6f);

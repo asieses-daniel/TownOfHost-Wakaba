@@ -147,7 +147,6 @@ namespace TownOfHost
             if (RoleAddAddons.GetRoleAddon(seer.GetCustomRole(), out var data, seer, subrole: CustomRoles.Seeing))
                 if (data.GiveSeeing.GetBool()) check |= !IsActive(SystemTypes.Comms) || data.SeeingCanSeeComms.GetBool();
 
-            if (SuddenDeathMode.SuddenCanSeeKillflash.GetBool()) return true;
 
             return check || seer.GetCustomRole() switch
             {
@@ -193,7 +192,6 @@ namespace TownOfHost
         }
         public static void AllPlayerKillFlash()
         {
-            if (SuddenDeathMode.NowSuddenDeathMode || Options.CurrentGameMode is CustomGameMode.MurderMystery) return;
 
             if (IsActive(SystemTypes.Reactor) || IsActive(SystemTypes.HeliSabotage))
             {
@@ -513,11 +511,7 @@ namespace TownOfHost
 
                 switch (Options.CurrentGameMode)
                 {
-                    case CustomGameMode.StandardHAS: sb.Append($"\r\n").Append(ColorString(Color.yellow, GetString("StandardHAS"))); break;
-                    case CustomGameMode.HideAndSeek: sb.Append($"\r\n").Append(ColorString(Color.red, GetString("HideAndSeek"))); break;
                     case CustomGameMode.TaskBattle: sb.Append($"\r\n").Append(ColorString(Color.cyan, GetString("TaskBattle"))); break;
-                    case CustomGameMode.SuddenDeath: sb.Append("\r\n").Append(ColorString(GetRoleColor(CustomRoles.Comebacker), GetString("SuddenDeathMode"))); break;
-                    case CustomGameMode.MurderMystery: sb.Append("\r\n").Append($"<#1a389c>{GetString("MurderMystery")}"); break;
                 }
                 n = "<line-height=-100%>\n<b></line-height>" + name + $"\n<line-height=-{(sb.Length is 0 ? "200" : "300")}%>\n<size=60%><line-height=0%><{Main.ModColor}>{Main.ModName} <#ffffff>v{Main.PluginShowVersion}<line-height=100%>{sb.ToString()}</size>\n<size=0> ";
                 if (force)

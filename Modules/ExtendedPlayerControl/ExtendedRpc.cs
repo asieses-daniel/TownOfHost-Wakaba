@@ -44,7 +44,7 @@ namespace TownOfHost
                 if (log == true) UtilsGameLog.LastLogRole[player.PlayerId] = "<b> " + Utils.ColorString(UtilsRoleText.GetRoleColor(role), GetString($"{role}")) + "</b>";
                 else if (log == null) UtilsGameLog.LastLogRole[player.PlayerId] = $"<size=40%>{UtilsGameLog.LastLogRole[player.PlayerId].RemoveSizeTags()}</size><b>=> " + Utils.ColorString(UtilsRoleText.GetRoleColor(role), GetString($"{role}")) + "</b>";
 
-                if (!SuddenDeathMode.NowSuddenDeathMode) NameColorManager.RemoveAll(player.PlayerId);
+                NameColorManager.RemoveAll(player.PlayerId);
 
                 //マッドメイトの最初からの内通
                 if ((role is CustomRoles.MadSnitch && Options.MadCanSeeImpostor.GetBool()) || (role is CustomRoles.MadBreaker && TownOfHost.Roles.Madmate.MadBreaker.OptionCanSeeImpostor.GetBool()))
@@ -125,7 +125,7 @@ namespace TownOfHost
                 //会議中なら処理しない
                 if (GameStates.CalledMeeting) return;
 
-                if (roleInfo?.IsDesyncImpostor ?? false || Options.CurrentGameMode is CustomGameMode.StandardHAS or CustomGameMode.SuddenDeath or CustomGameMode.MurderMystery)
+                if (roleInfo?.IsDesyncImpostor ?? false)
                 {
                     var subSenders = new List<CustomRpcSender>();
                     var sender = CustomRpcSender.Create("SetCustomRole", SendOption.Reliable);
@@ -168,7 +168,7 @@ namespace TownOfHost
                     subSenders.Do(x => x.SendMessage());
                     if (player.PlayerId == PlayerControl.LocalPlayer.PlayerId)
                     {
-                        if ((roleInfo?.IsDesyncImpostor ?? false || SuddenDeathMode.NowSuddenDeathMode) && roleInfo?.BaseRoleType.Invoke() != RoleTypes.Impostor)
+                        if ((roleInfo?.IsDesyncImpostor ?? false) && roleInfo?.BaseRoleType.Invoke() != RoleTypes.Impostor)
                             RoleManager.Instance.SetRole(PlayerControl.LocalPlayer, roleInfo?.BaseRoleType.Invoke() ?? RoleTypes.Crewmate);
                     }
                 }
@@ -177,7 +177,7 @@ namespace TownOfHost
                     player.RpcSetRole(role.GetRoleTypes(), Main.SetRoleOverride);
                     player.GetPlayerState().NowRoleType = role.GetRoleTypes();
                 }
-                if ((roleInfo?.IsCantSeeTeammates == true || player.Is(CustomRoles.OneWolf)) && role.IsImpostor() && !SuddenDeathMode.NowSuddenDeathMode)
+                if ((roleInfo?.IsCantSeeTeammates == true || player.Is(CustomRoles.OneWolf)) && role.IsImpostor())
                 {
                     var clientId = player.GetClientId();
                     foreach (var killer in PlayerCatch.AllPlayerControls)

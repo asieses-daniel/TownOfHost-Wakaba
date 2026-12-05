@@ -213,13 +213,11 @@ public static class CustomRoleManager
                     {
                         appearanceKiller.RpcSetRoleDesync(RoleTypes.Viper, pc.GetClientId());
                     }
-                Achievements.RpcCompleteAchievement(appearanceKiller.PlayerId, 1, Viper.achievements[0]);
             }
             if (info.DontRoleAbility is false)
             {
                 if (appearanceTarget.GetCustomRole().GetRoleInfo()?.BaseRoleType.Invoke() == RoleTypes.Noisemaker)
                 {
-                    Achievements.RpcCompleteAchievement(appearanceTarget.PlayerId, 0, Noisemaker.achievements[0]);
                     if (AmongUsClient.Instance.AmHost)
                         foreach (var pc in PlayerCatch.AllPlayerControls)
                         {
@@ -340,15 +338,11 @@ public static class CustomRoleManager
         PlayerCatch.CountAlivePlayers(true);
 
         Utils.TargetDies(info);
-        MurderMystery.CheckDeath(attemptTarget);
         AllActiveRoles.Do(role => role.Value.OnDead(attemptTarget));
 
         //サドンデスの初手キル処理なので、バウハン等の影響受けないように限定にしておく
-        if (SuddenDeathMode.NowSuddenDeathMode && appearanceKiller.GetPlayerState().Is10secKillButton)
-            appearanceKiller.ResetKillCooldown();
         UtilsOption.SyncAllSettings();
         UtilsNotifyRoles.NotifyRoles();
-        CheckGetNomalAchievement.OnMurderPlayer(info);
         //サブロールは表示めんどいしながいから省略★
         if (PlayerState.GetByPlayerId(appearanceTarget.PlayerId).DeathReason != CustomDeathReason.Guess && !GameStates.CalledMeeting)
         {
@@ -356,11 +350,6 @@ public static class CustomRoleManager
             if (appearanceKiller != appearanceTarget) UtilsGameLog.AddGameLogsub($"\n\t⇐ {UtilsName.GetPlayerColor(appearanceKiller, true)}({UtilsRoleText.GetTrueRoleName(appearanceKiller.PlayerId, false)})");
         }
 
-        if (Options.CurrentGameMode is CustomGameMode.HideAndSeek && targetState.MainRole is CustomRoles.HASTroll)
-        {
-            CustomWinnerHolder.ResetAndSetWinner(CustomWinner.HASTroll);
-            CustomWinnerHolder.WinnerIds.Add(appearanceTarget.PlayerId);
-        }
 
         if (info.IsFakeSuicide || info.IsSuicide) return;
 
@@ -940,6 +929,7 @@ public enum CustomRoles
     TaskPlayerB,
     //DEBUG only Neutral.
     //HideAndSeek
+    // [未使用] わかば村: かくれんぼ・マーダーミステリーは削除した(番号がずれないように残している)
     HASFox,
     HASTroll,
     MMArcher,

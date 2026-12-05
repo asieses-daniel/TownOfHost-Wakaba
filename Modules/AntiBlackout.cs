@@ -265,7 +265,7 @@ namespace TownOfHost
                         role = !isalive ? RoleTypes.CrewmateGhost : RoleTypes.Crewmate;
 
                     var IDesycImpostor = Player.GetCustomRole().GetRoleInfo()?.IsDesyncImpostor ?? false;
-                    IDesycImpostor |= SuddenDeathMode.NowSuddenDeathMode || Player.Is(CustomRoles.OneWolf) || pc.Is(CustomRoles.OneWolf);
+                    IDesycImpostor |= Player.Is(CustomRoles.OneWolf) || pc.Is(CustomRoles.OneWolf);
 
                     if (pc.Is(CustomRoles.Amnesia))
                     {

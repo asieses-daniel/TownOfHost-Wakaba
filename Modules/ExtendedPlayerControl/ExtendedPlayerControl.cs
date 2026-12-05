@@ -283,7 +283,6 @@ namespace TownOfHost
         }
         public static bool CanUseSabotageButton(this PlayerControl pc)
         {
-            if (Options.CurrentGameMode is CustomGameMode.SuddenDeath or CustomGameMode.MurderMystery) return false;
             if (pc.GetPlayerState() is null) return false;
             // [未使用] 削除済みの幽霊役職（デモニックサポーター）専用のため
             // if (pc.Is(CustomRoles.DemonicSupporter)) return true;
@@ -332,20 +331,6 @@ namespace TownOfHost
         }
         public static void ResetKillCooldown(this PlayerControl player)
         {
-            if (SuddenDeathMode.NowSuddenDeathMode)
-            {
-                var roleclass = player.GetRoleClass();
-                var killcool = SuddenDeathMode.SuddenKillcooltime.GetFloat();
-                if (roleclass is IKiller killer && killer.CalculateKillCooldown() != Options.DefaultKillCooldown)
-                {
-                    killcool = killer.CalculateKillCooldown();
-                }
-                if (player.GetPlayerState().Killcount <= 0 && 0 < killcool)
-                {
-                    Main.AllPlayerKillCooldown[player.PlayerId] = killcool;
-                    return;
-                }
-            }
             if (!Main.AllPlayerKillCooldown.ContainsKey(player.PlayerId)) Main.AllPlayerKillCooldown.Add(player.PlayerId, Options.DefaultKillCooldown);
             Main.AllPlayerKillCooldown[player.PlayerId] = (player.GetRoleClass() as IKiller)?.CalculateKillCooldown() ?? Options.DefaultKillCooldown; //キルクールをデフォルトキルクールに変更
             if (player.Is(CustomRoles.Serial))
@@ -417,12 +402,8 @@ namespace TownOfHost
                 var tage = playerInfo.Object;
 
                 if (tage == null || tage.inVent || !tage.IsAlive()) continue;
-                if (!SuddenDeathMode.NowSuddenDeathTemeMode && IsOneclick && tage.GetCustomRole().GetCustomRoleTypes() == roletype && roletype is CustomRoleTypes.Impostor
+                if (IsOneclick && tage.GetCustomRole().GetCustomRoleTypes() == roletype && roletype is CustomRoleTypes.Impostor
                 && !tage.Is(CustomRoles.OneWolf) && !pc.Is(CustomRoles.OneWolf) && !pc.Is(CustomRoles.Amnesiac)) continue;
-                if (SuddenDeathMode.NowSuddenDeathTemeMode)
-                {
-                    if (SuddenDeathMode.IsSameteam(pc.PlayerId, tage.PlayerId)) continue;
-                }
 
                 var vector = tage.GetTruePosition() - psi;
                 float dis = vector.magnitude;
@@ -536,17 +517,6 @@ namespace TownOfHost
                 {
                     return Utils.ColorString(UtilsRoleText.GetRoleColor(state.GhostRole), GetString($"{state.GhostRole}Info"));
                 }
-            }
-            if (SuddenDeathMode.NowSuddenDeathMode)
-            {
-                var suddeninfo = "<size=60%>" + GetString($"{Prefix}{text}{Info}") + "\n</size>";
-                suddeninfo += "<size=80%>" + GetString("SuddenDeathModeInfo") + "</size>";
-                return suddeninfo;
-            }
-            if (Options.CurrentGameMode is CustomGameMode.MurderMystery && role.IsVanilla())
-            {
-                var mminfo = GetString($"{Prefix}{text}Info_MM");
-                return mminfo;
             }
             return GetString($"{Prefix}{text}{Info}");
         }

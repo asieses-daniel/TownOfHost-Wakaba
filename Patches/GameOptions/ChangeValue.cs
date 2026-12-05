@@ -103,7 +103,7 @@ namespace TownOfHost
             if (option == null) return true;
             //if (option.Id == 1 && option.CurrentValue == 1 && !Main.TaskBattleOptionv) option.CurrentValue++;
             if (option.Name == "KickModClient") Main.LastKickModClient.Value = true;
-            if (option.Name is "Role" or "SuddenRedTeamRole" or "SuddenBlueTeamRole" or "SuddenYellowTeamRole" or "SuddenGreenTeamRole" or "SuddenPurpleTeamRole")
+            if (option.Name is "Role")
             {
                 var ch = true;
                 var v = option.CurrentValue;
@@ -191,7 +191,7 @@ namespace TownOfHost
             //if (option.Id == 1 && option.CurrentValue == 0 && !Main.TaskBattleOptionv) option.CurrentValue--;
             if (option.Name == "KickModClient") Main.LastKickModClient.Value = false;
 
-            if (option.Name is "Role" or "SuddenRedTeamRole" or "SuddenBlueTeamRole" or "SuddenYellowTeamRole" or "SuddenGreenTeamRole" or "SuddenPurpleTeamRole")
+            if (option.Name is "Role")
             {
                 var ch = true;
                 var v = option.CurrentValue;

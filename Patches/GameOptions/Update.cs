@@ -19,34 +19,12 @@ namespace TownOfHost
 
             try
             {
-                if (priset)
+                if (activeonly)
                 {
-                    search.transform.localScale = priset.transform.localScale = new Vector3(0.4f, 0.4f, 0f);
-
-                    activeonly.transform.localPosition = new Vector3(-2.05f, 3.3f);
+                    // わかば村: 左上の歯車ボタンを消したので、空いた分だけ左に寄せている
+                    activeonly.transform.localPosition = new Vector3(-2.05f - 2.15f, 3.3f);
                     activeonly.transform.localScale = new Vector3(0.6f, 0.6f, 0f);
-
-                    searchtext.enabled = search.textArea.text == "";
-                    prisettext.enabled = priset.textArea.text == "";
-
-                    var active = ModSettingsButton?.selected ?? false;
-
-                    searchtext.gameObject.SetActive(active);
-                    prisettext.gameObject.SetActive(active);
-                    search.gameObject.SetActive(active);
-                    priset.gameObject.SetActive(active);
-                    activeonly.gameObject.SetActive(active);
-                }
-                if (timer > 0)
-                {
-                    timer -= Time.fixedDeltaTime;
-                }
-                else if (timer > -10)
-                {
-                    timer = -100;
-
-                    // わかば村: ランダムな一言は出さず、MOD設定の説明に戻す
-                    GameSettingMenuChangeTabPatch.meg = GetString("ModSettingInfo0");
+                    activeonly.gameObject.SetActive(ModSettingsButton?.selected ?? false);
                 }
 
                 var isOnline = AmongUsClient.Instance.NetworkMode == NetworkModes.OnlineGame;
@@ -66,6 +44,17 @@ namespace TownOfHost
 
             if (NowRoleTab is not CustomRoles.NotAssigned)
             {
+                // わかば村: 詳細画面で出現率を 0% にしたら、役職を無効にしたとみなして一覧に戻る
+                // (無効のまま「>」から開いたときは戻さず、一度有効にしてから 0% にしたときだけ戻す)
+                if (Options.CustomRoleSpawnChances.TryGetValue(NowRoleTab, out var nowRoleOption)
+                    && RoleTile.IsTileOption(nowRoleOption) && RoleTile.CanToggle(nowRoleOption)
+                    && RoleTile.CheckTurnedOff(nowRoleOption.GetBool())
+                    && rolebutton.TryGetValue(NowRoleTab, out var backButton))
+                {
+                    // NowRoleTab が決まっているときにこのボタンを押すと、一覧に戻る
+                    backButton.OnClick.Invoke();
+                    return;
+                }
                 float numItems = __instance.Children.Count;
                 var offset = 2.7f;
                 var y = 0.713f;
@@ -80,6 +69,8 @@ namespace TownOfHost
                         }
                         continue;
                     }
+                    // わかば村: 一覧でタイルにしていた出現率の行を、行の見た目に戻す
+                    RoleTile.ToRow(option);
                     var p = option;
                     var parentrole = option.ParentRole;
                     while (p.Parent != null)
@@ -273,6 +264,8 @@ namespace TownOfHost
                 float numItems = __instance.Children.Count;
                 var offset = 2.7f;
                 var y = 0.713f;
+                // わかば村: 今のタイルの行で、次に置く列(-1 はタイルの行がない、-2 は見出しの直後)
+                var tileCol = -1;
 
                 foreach (var option in OptionItem.AllOptions)
                 {
@@ -299,6 +292,7 @@ namespace TownOfHost
                             option.OptionHedder.gameObject.SetActive(henabled);
                             if (henabled)
                             {
+                                tileCol = -2;
                                 offset -= option.IsHeader ? 0.68f : 0.45f;
                                 option.OptionHedder.transform.localPosition = new Vector3(
                                     option.OptionHedder.transform.localPosition.x,//0.952f,
@@ -347,7 +341,8 @@ namespace TownOfHost
                             crOptions[option.ParentRole].Remove(option.OptionBehaviour);
                         }
                     }
-                    if (!isroleoption && option.ParentRole is not CustomRoles.NotAssigned && option.Name is not "Maximum")
+                    // わかば村: 役職タブでは配役数も一覧に出さず、詳細画面で設定する
+                    if (!isroleoption && option.ParentRole is not CustomRoles.NotAssigned && (option.Name is not "Maximum" || RoleTile.IsTileTab(option.Tab)))
                     {
                         option.OptionBehaviour?.gameObject?.SetActive(false);
                         continue;
@@ -385,7 +380,8 @@ namespace TownOfHost
                         button.gameObject.SetActive(!(2f < (opt.transform.position.y - roletaby) ||
                         (opt.transform.position.y - roletaby) <= -2));
 
-                        if (roleInfobutton.TryGetValue(option.CustomRole, out var infobutton))
+                        // わかば村: タイルでは「?」を出さない(詳細画面で出す)
+                        if (!RoleTile.IsTileOption(option) && roleInfobutton.TryGetValue(option.CustomRole, out var infobutton))
                         {
                             if (!infobutton.isActiveAndEnabled) infobutton.gameObject.SetActive(true);
                         }
@@ -447,8 +443,23 @@ namespace TownOfHost
                     }
 
                     option.OptionBehaviour.gameObject.SetActive(enabled);
-                    if (enabled)
+                    if (enabled && RoleTile.IsTileOption(option))
                     {
+                        // わかば村: 役職はタイルにして、Columns 個ずつ横に並べる
+                        if (tileCol < 0 || tileCol >= RoleTile.Columns)
+                        {
+                            // 見出しの直後は、見出しの帯に重ならないよう元の役職の行と同じだけ下げる
+                            offset -= tileCol == -2 ? RoleTile.RowHeightAfterHeader : RoleTile.RowHeight;
+                            tileCol = 0;
+                        }
+                        var tilePos = option.OptionBehaviour.transform.localPosition;
+                        option.OptionBehaviour.transform.localPosition = new Vector3(tilePos.x, offset - 1.5f, tilePos.z);
+                        RoleTile.ToTile(option, tileCol);
+                        tileCol++;
+                    }
+                    else if (enabled)
+                    {
+                        tileCol = -1;
                         opt.color = color;
                         opt.size = size;
                         offset -= option.IsHeader ? 0.68f : 0.45f;
@@ -496,20 +507,6 @@ namespace TownOfHost
             }
             if (allButton?.active == true)
                 allButton?.SetActive(false);
-        }
-    }
-    [HarmonyPatch(typeof(FreeChatInputField), nameof(FreeChatInputField.UpdateCharCount))]
-    class BlockUpdateCharCount
-    {
-        public static bool Prefix(FreeChatInputField __instance)
-        {
-            if (__instance.transform.name is "SearchSet" or "PresetSet")
-            {
-                __instance.textArea.characterLimit = 20;
-                __instance.charCountText.text = $"{__instance.textArea.text.Length}/20";
-                return false;
-            }
-            return true;
         }
     }
 }

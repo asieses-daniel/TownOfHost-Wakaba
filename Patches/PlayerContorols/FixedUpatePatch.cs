@@ -125,12 +125,6 @@ namespace TownOfHost
                         }
 
                         //サドンデスモード
-                        if (SuddenDeathMode.NowSuddenDeathMode)
-                        {
-                            if (SuddenDeathMode.SuddenDeathTimeLimit.GetFloat() > 0) SuddenDeathMode.SuddenDeathReactor();
-                            if (SuddenDeathMode.SuddenPlayerArrow.GetBool()) SuddenDeathMode.ItijohoSend();
-                        }
-                        MurderMystery.OnFixedUpdate();
 
                         if (!GameStates.IsMeeting && timer is 7)
                         {
@@ -177,7 +171,6 @@ namespace TownOfHost
                     }
 
                     VentManager.CheckVentLimit();
-                    SuddenDeathMode.UpdateTeam();
                 }
                 //Utils.ApplySuffix(__instance);
             }
@@ -253,17 +246,6 @@ namespace TownOfHost
                     }
                     else __instance.cosmetics.nameText.text = __instance?.Data?.PlayerName;
 
-                    if (SuddenDeathMode.SuddenTeamOption.GetBool())
-                    {
-                        var color = "#ffffff";
-                        if (SuddenDeathMode.TeamRed.Contains(__instance.PlayerId)) color = ModColors.codered;
-                        if (SuddenDeathMode.TeamBlue.Contains(__instance.PlayerId)) color = ModColors.codeblue;
-                        if (SuddenDeathMode.TeamYellow.Contains(__instance.PlayerId)) color = ModColors.codeyellow;
-                        if (SuddenDeathMode.TeamGreen.Contains(__instance.PlayerId)) color = ModColors.codegreen;
-                        if (SuddenDeathMode.TeamPurple.Contains(__instance.PlayerId)) color = ModColors.codepurple;
-
-                        __instance.cosmetics.nameText.text = $"{__instance.cosmetics.nameText.text}<color={color}>★</color>";
-                    }
 
                     var client = __instance.GetClient();
                     if (BanManager.CheckWhiteList(client?.FriendCode, client?.ProductUserId))
@@ -359,7 +341,7 @@ namespace TownOfHost
                         if ((Utils.IsActive(SystemTypes.Comms) && Options.CommsCamouflage.GetBool())
                         || (seer.Is(CustomRoles.Monochromer) && seer.IsAlive())
                         //|| Camouflager.NowUse
-                        || (SuddenDeathMode.SuddenCannotSeeName && !TemporaryName))
+                        )
                             RealName = $"<size=0>{RealName}</size> ";
                     }
                     bool? canseedeathreasoncolor = seer.PlayerId.CanDeathReasonKillerColor() == true ? true : null;

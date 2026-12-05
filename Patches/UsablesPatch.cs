@@ -35,8 +35,7 @@ namespace TownOfHost
     {
         public static void Postfix(EmergencyMinigame __instance)
         {
-            if (Options.CurrentGameMode is CustomGameMode.HideAndSeek or CustomGameMode.TaskBattle
-            or CustomGameMode.StandardHAS or CustomGameMode.SuddenDeath or CustomGameMode.MurderMystery)
+            if (Options.CurrentGameMode is CustomGameMode.TaskBattle)
                 __instance.Close();
         }
     }

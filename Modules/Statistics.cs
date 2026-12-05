@@ -220,6 +220,8 @@ namespace TownOfHost
                         if (!int.TryParse(subage[1], out int count)) continue;
                         if (!int.TryParse(subage[2], out int win)) continue;
 
+                        // わかば村: 削除したゲームモードの記録は読み込まない
+                        if (!Enum.IsDefined(typeof(CustomGameMode), gamemodenumber)) continue;
                         CustomGameMode gamemode = (CustomGameMode)gamemodenumber;
                         gamemodecount.TryAdd(gamemode, (count, win));
                     }
@@ -288,11 +290,7 @@ namespace TownOfHost
                 switch (gamemodedata.Key)
                 {
                     case CustomGameMode.Standard: colorcode = Main.ModColor; break;
-                    case CustomGameMode.HideAndSeek: colorcode = "#ff1919"; break;
-                    case CustomGameMode.StandardHAS: colorcode = "#ffff00"; break;
-                    case CustomGameMode.SuddenDeath: colorcode = "#ff9966"; break;
                     case CustomGameMode.TaskBattle: colorcode = "#8cb8ff"; break;
-                    case CustomGameMode.MurderMystery: colorcode = "#1a389c"; break;
                 }
                 wincount += gamemodedata.Value.win;
                 modetext += $"\n<{colorcode}>{GetString(gamemodedata.Key.ToString())}</color> ： {gamemodedata.Value.win}/{gamemodedata.Value.count}<size=30%>({Getpercent(gamemodedata.Value.win, gamemodedata.Value.count)})</size>";

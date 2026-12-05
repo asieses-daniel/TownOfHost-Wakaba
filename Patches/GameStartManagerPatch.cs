@@ -529,16 +529,6 @@ namespace TownOfHost
                         }
                     }
 
-                    if (SuddenDeathMode.SuddenTeamOption.GetBool())
-                    {
-                        var color = "#ffffff";
-                        if (SuddenDeathMode.TeamRed.Contains(host.Character.PlayerId)) color = ModColors.codered;
-                        if (SuddenDeathMode.TeamBlue.Contains(host.Character.PlayerId)) color = ModColors.codeblue;
-                        if (SuddenDeathMode.TeamYellow.Contains(host.Character.PlayerId)) color = ModColors.codeyellow;
-                        if (SuddenDeathMode.TeamGreen.Contains(host.Character.PlayerId)) color = ModColors.codegreen;
-                        if (SuddenDeathMode.TeamPurple.Contains(host.Character.PlayerId)) color = ModColors.codepurple;
-                        mark = $"  <{color}>★</color>";
-                    }
                     var colorid = host?.ColorId ?? 0;
                     var colorr = Palette.PlayerColors.Length > colorid ? Palette.PlayerColors[colorid] : ModColors.White;
                     __instance.playerName.text = host == null ? "???" : $"<b>{host.PlayerName.Color(colorr)}{mark}</b>";

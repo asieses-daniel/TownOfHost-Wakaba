@@ -55,7 +55,7 @@ public static class FixedRoleAssign
         Planned.Clear();
         Reserved.Clear();
         if (!IsEnabled) return;
-        if (!GameModeManager.IsStandardClass() || SuddenDeathMode.NowSuddenDeathMode) return;
+        if (!GameModeManager.IsStandardClass()) return;
 
         foreach (var (role, opt) in PlayerOptions)
         {

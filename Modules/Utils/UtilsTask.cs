@@ -21,83 +21,75 @@ namespace TownOfHost
                 if (States is null) return false;
                 if (p.Role.IsImpostor)
                     hasTasks = false; //タスクはCustomRoleを元に判定する
-                if (Options.CurrentGameMode == CustomGameMode.HideAndSeek)
+                // 死んでいて，死人のタスク免除が有効なら確定でfalse
+                if (p.IsDead && Options.GhostIgnoreTasks.GetBool() && Main.DisableTaskPlayerList.Contains(p.PlayerId))
                 {
-                    if (p.IsDead) hasTasks = false;
-                    if (States.MainRole is CustomRoles.HASFox or CustomRoles.HASTroll) hasTasks = false;
+                    return false;
                 }
-                else
+                var role = States.MainRole;
+                var roleClass = CustomRoleManager.GetByPlayerId(p.PlayerId);
+                if (roleClass != null)
                 {
-                    // 死んでいて，死人のタスク免除が有効なら確定でfalse
-                    if (p.IsDead && Options.GhostIgnoreTasks.GetBool() && Main.DisableTaskPlayerList.Contains(p.PlayerId))
+                    switch (roleClass.HasTasks)
                     {
-                        return false;
-                    }
-                    var role = States.MainRole;
-                    var roleClass = CustomRoleManager.GetByPlayerId(p.PlayerId);
-                    if (roleClass != null)
-                    {
-                        switch (roleClass.HasTasks)
-                        {
-                            case HasTask.True:
-                                hasTasks = true;
-                                break;
-                            case HasTask.False:
-                                hasTasks = false;
-                                break;
-                            case HasTask.ForRecompute:
-                                hasTasks = !ForRecompute;
-                                break;
-                        }
-                    }
-                    switch (role)
-                    {
-                        case CustomRoles.GM:
-                        case CustomRoles.SKMadmate:
-                        // [未使用] 削除済みの役職（ジャッカルドール）専用のため
-                        // case CustomRoles.Jackaldoll:
+                        case HasTask.True:
+                            hasTasks = true;
+                            break;
+                        case HasTask.False:
                             hasTasks = false;
                             break;
-                        default:
-                            if (role.IsImpostor()) hasTasks = false;
+                        case HasTask.ForRecompute:
+                            hasTasks = !ForRecompute;
+                            break;
+                    }
+                }
+                switch (role)
+                {
+                    case CustomRoles.GM:
+                    case CustomRoles.SKMadmate:
+                    // [未使用] 削除済みの役職（ジャッカルドール）専用のため
+                    // case CustomRoles.Jackaldoll:
+                        hasTasks = false;
+                        break;
+                    default:
+                        if (role.IsImpostor()) hasTasks = false;
+                        break;
+                }
+
+                foreach (var subRole in States.SubRoles)
+                    switch (subRole)
+                    {
+                        case CustomRoles.Amanojaku:
+                        // [未使用] 削除済みの役職（片思い）専用のため
+                        // case CustomRoles.OneLove:
+                            hasTasks &= !ForRecompute; break;
+                        case CustomRoles.Amnesia:
+                            {
+                                var ch = false;
+                                switch (role.GetRoleInfo()?.BaseRoleType.Invoke())
+                                {
+                                    case RoleTypes.Crewmate:
+                                    case RoleTypes.Engineer:
+                                    case RoleTypes.Scientist:
+                                    case RoleTypes.Noisemaker:
+                                    case RoleTypes.Tracker:
+                                    case RoleTypes.Detective:
+                                    case RoleTypes.Judge:
+                                        ch = true;
+                                        break;
+                                }
+                                hasTasks = role.IsCrewmate() && ch ? hasTasks : (!ForRecompute && !States.MainRole.IsImpostor());
+                            }
                             break;
                     }
 
-                    foreach (var subRole in States.SubRoles)
-                        switch (subRole)
-                        {
-                            case CustomRoles.Amanojaku:
-                            // [未使用] 削除済みの役職（片思い）専用のため
-                            // case CustomRoles.OneLove:
-                                hasTasks &= !ForRecompute; break;
-                            case CustomRoles.Amnesia:
-                                {
-                                    var ch = false;
-                                    switch (role.GetRoleInfo()?.BaseRoleType.Invoke())
-                                    {
-                                        case RoleTypes.Crewmate:
-                                        case RoleTypes.Engineer:
-                                        case RoleTypes.Scientist:
-                                        case RoleTypes.Noisemaker:
-                                        case RoleTypes.Tracker:
-                                        case RoleTypes.Detective:
-                                        case RoleTypes.Judge:
-                                            ch = true;
-                                            break;
-                                    }
-                                    hasTasks = role.IsCrewmate() && ch ? hasTasks : (!ForRecompute && !States.MainRole.IsImpostor());
-                                }
-                                break;
-                        }
+                // [未使用] 削除済みの幽霊役職（アシスティングエンジェル）専用のため
+                // if (States.GhostRole is CustomRoles.AsistingAngel) hasTasks = false;
 
-                    // [未使用] 削除済みの幽霊役職（アシスティングエンジェル）専用のため
-                    // if (States.GhostRole is CustomRoles.AsistingAngel) hasTasks = false;
-
-                    //ラバーズはタスクを勝利用にカウントしない
-                    //回線落ちになってもタスクは復活しない
-                    if (Lovers.HaveLoverDontTaskPlayers.Contains(p.PlayerId))
-                        hasTasks &= !ForRecompute;
-                }
+                //ラバーズはタスクを勝利用にカウントしない
+                //回線落ちになってもタスクは復活しない
+                if (Lovers.HaveLoverDontTaskPlayers.Contains(p.PlayerId))
+                    hasTasks &= !ForRecompute;
                 return hasTasks;
             }
             catch (Exception ex)

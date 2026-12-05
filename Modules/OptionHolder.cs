@@ -14,12 +14,10 @@ namespace TownOfHost
     [Flags]
     public enum CustomGameMode
     {
-        Standard, //= 0x01,
-        HideAndSeek, //= 0x02,
-        TaskBattle, //= 0x03,
-        StandardHAS,//= 0x04
-        SuddenDeath,//= 0x05
-        MurderMystery,//= 0x06
+        // わかば村: かくれんぼ・スタンダードかくれんぼ・サドンデス・マーダーミステリーは削除した
+        // 戦績(Statistics)はこの番号で保存しているので、残したモードの番号は変えない
+        Standard = 0,
+        TaskBattle = 2,
         All = int.MaxValue
     }
 
@@ -27,11 +25,7 @@ namespace TownOfHost
     public enum CustomOptionTags
     {
         Standard,//スタンダードモード
-        HideAndSeek,//かくれんぼモード
         TaskBattle,//タスクバトルMode
-        SuddenDeath,//サドンデス(Sta)
-        MurderMystery,
-        StandardHAS,//役職入りかくれんぼ(Sta)
         Role,//役職設定
         GameOption,//ゲーム設定
         OtherOption,//その他の設定
@@ -88,11 +82,13 @@ namespace TownOfHost
 
         // ゲームモード
         public static OptionItem GameMode;
-        public static CustomGameMode CurrentGameMode => (CustomGameMode)GameMode.GetValue();
+        // わかば村: ゲームモードはスタンダードとタスクバトルだけにした
+        // (選択肢の番号と enum の番号は違うので、ここで対応させる)
+        public static CustomGameMode CurrentGameMode => GameMode.GetValue() == 1 ? CustomGameMode.TaskBattle : CustomGameMode.Standard;
 
         public static readonly string[] gameModes =
         {
-            "Standard", "HideAndSeek","TaskBattle","StandardHAS","SuddenDeath","MurderMystery",
+            "Standard", "TaskBattle",
         };
 
         // MapActive
@@ -173,9 +169,6 @@ namespace TownOfHost
         // HideAndSeek
         public static OptionItem AllowCloseDoors;
         public static OptionItem AfterTurnCantCloseDoor;
-        public static OptionItem KillDelay;
-        public static OptionItem IgnoreVent;
-        public static float HideAndSeekKillDelayTimer = 0f;
         //特殊モード
         public static OptionItem ONspecialMode;
         public static OptionItem ColorNameMode;
@@ -428,11 +421,6 @@ namespace TownOfHost
         public static OptionItem LadderDeathNuuun;
         public static OptionItem LadderDeathZipline;
 
-        // 通常モードでかくれんぼ
-        public static bool IsStandardHAS => CurrentGameMode == CustomGameMode.StandardHAS;
-        public static OptionItem StandardHAS;
-        public static OptionItem StandardHASWaitingTime;
-
         // リアクターの時間制御
         public static OptionItem SabotageActivetimerControl;
         public static OptionItem SkeldReactorTimeLimit;
@@ -603,21 +591,6 @@ namespace TownOfHost
             ObjectOptionitem.Create(1_000_124, "RoleOption", true, null, TabGroup.MainSettings).SetOptionName(() => "Role Setting").SetTag(CustomOptionTags.Role).SetEnabled(() => GameSettingMenuStartPatch.NowRoleTab is not CustomRoles.NotAssigned);
             //タスクバトル
             TaskBattle.SetupOptionItem();
-            //最初のオプションのみここ
-            SuddenDeathMode.CreateOption();
-            MurderMystery.SetUpMurderMysteryOption();
-            ObjectOptionitem.Create(1_000_121, "StandardHAS", true, null, TabGroup.MainSettings).SetOptionName(() => "Standard HAS").SetColorcode("#ecff41ff").SetTag(CustomOptionTags.StandardHAS);
-            StandardHASWaitingTime = FloatOptionItem.Create(100007, "StandardHASWaitingTime", new(0f, 180f, 2.5f), 10f, TabGroup.MainSettings, false)
-                .SetValueFormat(OptionFormat.Seconds).SetTag(CustomOptionTags.StandardHAS).SetHeader(true);
-            // HideAndSeek
-            ObjectOptionitem.Create(1_000_123, "StandardHAS", true, null, TabGroup.MainSettings).SetOptionName(() => "HideAndSeek").SetColorcode("#ff1919").SetTag(CustomOptionTags.HideAndSeek);
-            SetupRoleOptions(112000, TabGroup.NeutralRoles, CustomRoles.HASFox, customGameMode: CustomGameMode.HideAndSeek);
-            SetupRoleOptions(112100, TabGroup.NeutralRoles, CustomRoles.HASTroll, customGameMode: CustomGameMode.HideAndSeek);
-            KillDelay = FloatOptionItem.Create(112200, "HideAndSeekWaitingTime", new(0f, 180f, 5f), 10f, TabGroup.MainSettings, false)
-                .SetValueFormat(OptionFormat.Seconds)
-                .SetHeader(true).SetTag(CustomOptionTags.HideAndSeek);
-            IgnoreVent = BooleanOptionItem.Create(112002, "IgnoreVent", false, TabGroup.MainSettings, false)
-                .SetTag(CustomOptionTags.HideAndSeek);
 
             //特殊モード
             ObjectOptionitem.Create(1_000_113, "GameOption", true, null, TabGroup.MainSettings).SetOptionName(() => "Game").SetColorcode("#ea633eff");
@@ -899,7 +872,7 @@ namespace TownOfHost
             Sabotage = BooleanOptionItem.Create(108000, "Sabotage", false, TabGroup.MainSettings, false)
                 .SetHeader(true)
                 .SetColorcode("#b71e1e")
-                .SetTag(CustomOptionTags.Standard).SetDisableTag([CustomOptionTags.SuddenDeath, CustomOptionTags.StandardHAS, CustomOptionTags.MurderMystery]);
+                .SetTag(CustomOptionTags.Standard);
             // リアクターの時間制御
             SabotageActivetimerControl = BooleanOptionItem.Create(108001, "SabotageActivetimerControl", false, TabGroup.MainSettings, false).SetParent(Sabotage)
                 .SetColorcode("#f22c50");
@@ -985,7 +958,6 @@ namespace TownOfHost
             //会議設定
             MeetingAndVoteOpt = BooleanOptionItem.Create(109000, "MeetingAndVoteOpt", false, TabGroup.MainSettings, false)
                 .SetTag(CustomOptionTags.Standard)
-                .SetDisableTag([CustomOptionTags.SuddenDeath, CustomOptionTags.StandardHAS])
                 .SetColorcode("#64ff0a")
                 .SetHeader(true);
             LowerLimitVotingTime = FloatOptionItem.Create(109001, "LowerLimitVotingTime", new(5f, 300f, 1f), 60f, TabGroup.MainSettings, false)
@@ -1061,7 +1033,7 @@ namespace TownOfHost
                     .SetColorcode("#cc3366")
                     .SetHeader(true);
             FirstTurnMeeting = BooleanOptionItem.Create(111001, "FirstTurnMeeting", false, TabGroup.MainSettings, false)
-                .SetDisableTag([CustomOptionTags.TaskBattle, CustomOptionTags.HideAndSeek, CustomOptionTags.SuddenDeath])//初手強制会議
+                .SetDisableTag([CustomOptionTags.TaskBattle])//初手強制会議
                 .SetColorcode("#4fd6a7")
                 .SetParent(ConvenientOptions);
             FirstTurnMeetingCantability = BooleanOptionItem.Create(111002, "FirstTurnMeetingCantability", false, TabGroup.MainSettings, false).SetParent(FirstTurnMeeting);
@@ -1206,7 +1178,7 @@ namespace TownOfHost
         private static CustomRoleTypes GetOptionRoleType(SimpleRoleInfo info)
             => info.CustomRoleType is CustomRoleTypes.Madmate && info.Tab is TabGroup.CrewmateRoles ? CustomRoleTypes.Crewmate : info.CustomRoleType;
         public static void SetupRoleOptions(SimpleRoleInfo info) => SetupRoleOptions(info.ConfigId, info.Tab, info.RoleName, info.AssignInfo.AssignCountRule, fromtext: UtilsOption.GetFrom(info), combination: info.Combination);
-        public static OptionItem SetupRoleOptions(int id, TabGroup tab, CustomRoles role, IntegerValueRule assignCountRule = null, CustomGameMode customGameMode = CustomGameMode.Standard, string fromtext = "", CombinationRoles combination = CombinationRoles.None, int defo = -1)
+        public static OptionItem SetupRoleOptions(int id, TabGroup tab, CustomRoles role, IntegerValueRule assignCountRule = null, string fromtext = "", CombinationRoles combination = CombinationRoles.None, int defo = -1)
         {
             if ((role is CustomRoles.Phantom) || (combination != CombinationRoles.None && Combinations.Contains(combination))) return null;
             if (role.IsVanilla())
@@ -1234,12 +1206,6 @@ namespace TownOfHost
             var from = "<line-height=25%><size=25%>\n</size><size=60%><pos=10%></color> <b>" + fromtext + "</b></size>";
 
             var tag = CustomOptionTags.Role;
-            if (role is CustomRoles.MMArcher) customGameMode = CustomGameMode.MurderMystery;
-            switch (customGameMode)
-            {
-                case CustomGameMode.HideAndSeek: tag = CustomOptionTags.HideAndSeek; break;
-                case CustomGameMode.MurderMystery: tag = CustomOptionTags.MurderMystery; break;
-            }
             CustomRoleManager.SortCustomRoles.Add(role);
             if (role.GetCombination() is not CustomRoles.NotAssigned) CustomRoleManager.SortCustomRoles.Add(role.GetCombination());
             var spawnOption = IntegerOptionItem.Create(id, combination == CombinationRoles.None ? role.ToString() : combination.ToString(), new(0, 100, 10), 0, tab, false, from)

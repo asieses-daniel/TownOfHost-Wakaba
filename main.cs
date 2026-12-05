@@ -307,9 +307,7 @@ namespace TownOfHost
             Harmony.PatchAll(Assembly.GetExecutingAssembly());
             Application.quitting += new Action(UtilsOutputLog.SaveNowLog);
             Application.quitting += new Action(SaveStatistics.Save);
-            Application.quitting += new Action(AchievementSaver.Save);
             Statistics.NowStatistics = SaveStatistics.Load();
-            AchievementSaver.Load();
         }
 
         public static bool IsCs()
@@ -419,9 +417,7 @@ namespace TownOfHost
         Strawdoll = CustomRoles.Strawdoll,
         Missioneer = CustomRoles.Missioneer,
 
-        HASTroll = CustomRoles.HASTroll,
         TaskPlayerB = CustomRoles.TaskPlayerB,
-        SuddenDeathRed = 1000, SuddenDeathBlue = 1001, SuddenDeathYellow = 1002, SuddenDeathGreen = 1003, SuddenDeathPurple = 1004
     }
     /*public enum CustomRoles : byte
     {

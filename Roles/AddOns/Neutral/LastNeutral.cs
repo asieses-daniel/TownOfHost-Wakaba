@@ -106,8 +106,7 @@ namespace TownOfHost.Roles.AddOns.Neutral
         public static void SetSubRole()
         {
             if (currentId != byte.MaxValue) return;
-            if (CurrentGameMode == CustomGameMode.HideAndSeek
-            || !CustomRoles.LastNeutral.IsPresent() || PlayerCatch.AliveNeutalCount != 1)
+            if (!CustomRoles.LastNeutral.IsPresent() || PlayerCatch.AliveNeutalCount != 1)
                 return;
             foreach (var pc in PlayerCatch.AllAlivePlayerControls)
             {

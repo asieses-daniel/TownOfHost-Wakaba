@@ -40,7 +40,7 @@ namespace TownOfHost
                     {
                         RoleInfoShower.CreateMenu(__instance);
                     },
-                    "Role/Achivement"
+                    "Role"
                 );
             }
             //Discordボタンを生成

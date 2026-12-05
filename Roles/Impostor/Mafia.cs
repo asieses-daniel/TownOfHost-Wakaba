@@ -76,14 +76,10 @@ public sealed class Mafia : RoleBase, IImpostor, IUsePhantomButton
         ResetCooldown = false;
         if (!SKMad || Options.CanMakeMadmateCount.GetInt() <= PlayerCatch.SKMadmateNowCount) return;
         var target = Player.GetKillTarget(true);
-        if (target == null || target.GetCustomRole() is CustomRoles.King or CustomRoles.Merlin or CustomRoles.AlienHijack || (target.IsTeammate(Player) && !SuddenDeathMode.NowSuddenDeathTemeMode)) return;
+        if (target == null || target.GetCustomRole() is CustomRoles.King or CustomRoles.Merlin or CustomRoles.AlienHijack || target.IsTeammate(Player)) return;
 
         SKMad = false;
         SendRPC();
-        if (SuddenDeathMode.NowSuddenDeathTemeMode)
-        {
-            target.SideKickChangeTeam(Player);
-        }
         Player.RpcProtectedMurderPlayer(target);
         target.RpcProtectedMurderPlayer(Player);
         target.RpcProtectedMurderPlayer(target); target.RpcSetCustomRole(Player.Is(CustomRoles.JackalWolf) ? CustomRoles.Jackaldoll : CustomRoles.SKMadmate, log: null);
@@ -128,19 +124,5 @@ public sealed class Mafia : RoleBase, IImpostor, IUsePhantomButton
     public override void ReceiveRPC(MessageReader reader)
     {
         SKMad = reader.ReadBoolean();
-    }
-    public override void OnExileWrapUp(NetworkedPlayerInfo exiled, ref bool DecidedWinner)
-    {
-        if (CanUseKillButton() && exiled is not null && !(exiled?.Object?.GetCustomRole().IsNeutralKiller() ?? false))
-            f1flug++;
-        if (f1flug is 2) Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[0]);
-    }
-    int f1flug;
-    public static System.Collections.Generic.Dictionary<int, Achievement> achievements = new();
-    [Attributes.PluginModuleInitializer]
-    public static void Load()
-    {
-        var l1 = new Achievement(RoleInfo, 0, 1, 0, 1);
-        achievements.Add(0, l1);
     }
 }

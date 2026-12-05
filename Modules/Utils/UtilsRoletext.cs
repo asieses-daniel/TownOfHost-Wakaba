@@ -362,10 +362,6 @@ namespace TownOfHost
             seen.GetRoleClass()?.OverrideProgressTextAsSeen(seer, ref enabled, ref text);
 
             var progress = enabled ? text : "";
-            if (SuddenDeathMode.NowSuddenDeathMode && seer == seen)
-            {
-                progress += SuddenDeathMode.SuddenDeathProgersstext(seer);
-            }
             return progress;
         }
         public static string GetTaskProgressText(byte playerId, bool comms = false, bool ShowManegementText = true, bool hide = false)
@@ -457,37 +453,6 @@ namespace TownOfHost
             }
             if (isHasntTask) return "";
             else return ColorString(TextColor, $"({Completed}/{state.taskState.GetNeedCountOrAll()})");
-        }
-        public static (string, Color) GetRoleTextHideAndSeek(RoleTypes oRole, CustomRoles hRole)
-        {
-            string text = "Invalid";
-            Color color = Color.red;
-            switch (oRole)
-            {
-                case RoleTypes.Impostor:
-                case RoleTypes.Shapeshifter:
-                    text = "Impostor";
-                    color = Palette.ImpostorRed;
-                    break;
-                default:
-                    switch (hRole)
-                    {
-                        case CustomRoles.Crewmate:
-                            text = "Crewmate";
-                            color = Color.white;
-                            break;
-                        case CustomRoles.HASFox:
-                            text = "Fox";
-                            color = Color.magenta;
-                            break;
-                        case CustomRoles.HASTroll:
-                            text = "Troll";
-                            color = Color.green;
-                            break;
-                    }
-                    break;
-            }
-            return (text, color);
         }
         public static string GetSubRolesText(byte id, bool disableColor = false, bool amkesu = false, bool mark = false, bool onlyaddon = false)
         {

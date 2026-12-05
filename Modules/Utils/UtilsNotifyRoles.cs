@@ -169,15 +169,11 @@ namespace TownOfHost
                     //RealNameを取得 なければ現在の名前をRealNamesに書き込む
                     string SeerRealName = seer.GetRealName(false);
 
-                    if (SuddenDeathMode.SuddenCannotSeeName)
-                    {
-                        SeerRealName = "";
-                    }
 
                     if (TemporaryName ?? false)
                         SeerRealName = name;
 
-                    if (MeetingStates.FirstMeeting && (Options.ChangeNameToRoleInfo.GetBool() || SuddenDeathMode.NowSuddenDeathMode) && Main.ShowRoleIntro)
+                    if (MeetingStates.FirstMeeting && Options.ChangeNameToRoleInfo.GetBool() && Main.ShowRoleIntro)
                     {
                         SeerRealName = seer?.GetRoleDesc() ?? "";
                         if (GameStates.introDestroyed is false)
@@ -356,7 +352,7 @@ namespace TownOfHost
                             if (((IsActive(SystemTypes.Comms) && Options.CommsCamouflage.GetBool())
                             || (role is CustomRoles.Monochromer && seerisAlive)
                             //|| Camouflager.NowUse
-                            || (SuddenDeathMode.SuddenCannotSeeName && !TemporaryName)))
+                            ))
                             {
                                 TargetPlayerName = $"<size=0>{TargetPlayerName}</size> ";
                                 name = $"<size=0>{name}</size>";
