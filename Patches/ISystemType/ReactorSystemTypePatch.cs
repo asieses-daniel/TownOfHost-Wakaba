@@ -1,6 +1,5 @@
 using HarmonyLib;
 using Hazel;
-using TownOfHost.Modules;
 using TownOfHost.Roles.AddOns.Common;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;

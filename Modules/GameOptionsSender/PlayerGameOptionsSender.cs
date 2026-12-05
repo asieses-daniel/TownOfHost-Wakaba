@@ -217,7 +217,6 @@ namespace TownOfHost.Modules
                 if (roleClass == null)
                 {
                     Logger.Error($"roleClassがnullだ", "Pl.BuildGameOptions");
-                    //    return opt;
                 }
 
                 if (player.Is(CustomRoles.MagicHand))

@@ -1,44 +1,29 @@
 using System;
-using System.Linq;
-using System.Text;
 using System.Text.Json;
 using System.Collections;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using BepInEx.Unity.IL2CPP.Utils.Collections;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
-using UnityEngine.Networking;
 
 namespace TownOfHost.Modules;
 
 [HarmonyPatch]
 class VersionInfoManager
 {
-    // [未使用] versions.json は使わないため(リポジトリからも削除済み)
-    // public static readonly string URL = "https://raw.githubusercontent.com/" + Main.GitHubRepository + "/main/versions.json";
-    //public static readonly string URL = "https://raw.githubusercontent.com/KYMario/TOHk-Test/main/versions.json";
     public static Dictionary<string, VersionInfo> Versions { get; protected set; }
     public static VersionInfo version { get; protected set; }
     public static VersionInfo allversion { get; protected set; }
     public static bool isChecked = false;
     public static bool BlockVanillaSaver = false;
     private static bool IsSupported = true;
-    // [未使用] どこからも使われていないため
-    // private static int totalSeconds = 0;
-    // [未使用] 書き込みのみで読まれないため
-    // private static TextMeshPro ModInfoText;
     private static ulong CustomFlags = 0;
 
     [HarmonyPatch(typeof(MainMenuManager), nameof(MainMenuManager.Start)), HarmonyPostfix, HarmonyPriority(Priority.Last)]
     public static void StartPostfix(MainMenuManager __instance)
     {
         if (__instance == null) return;
-
-        // [未使用] versions.json は使わないため、取得しない(version/allversion は null のまま)
-        // var result = CheckVersionsJson();
-        // if (result) isChecked = true;
 
         if (version == null || allversion == null) return;
 
@@ -113,8 +98,6 @@ class VersionInfoManager
         text.color = Color.red;
         text.text = infoText;
         text.gameObject.SetActive(true);
-        // [未使用] 書き込みのみで読まれないため
-        // ModInfoText = text;
 
         if (isChecked && !IsSupported)
         {
@@ -151,118 +134,10 @@ class VersionInfoManager
             yield return new WaitForSeconds(300f);
         }
     }
-    // [未使用] 呼び出し元（ゲーム内コマンド）がないため
-    // private static void SendBugList(byte sendTo = byte.MaxValue)//allversion不可
-    // {
-    //     if (version?.BugInfos == null) return;
-    //     var bugTexts = new Dictionary<BugCategory, StringBuilder>();
-    //     for (var i = 0; version.BugInfos.Count > i; i++)
-    //     {
-    //         var bugInfo = version.BugInfos[i];
-    //         if (!bugTexts.TryGetValue(bugInfo.Category, out var sb))
-    //         {
-    //             sb = new StringBuilder();
-    //             bugTexts[bugInfo.Category] = sb;
-    //         }
 
-    //         sb.AppendLine($"[{i}]{bugInfo.Title}");
-    //     }
-    //     foreach (var (category, bugText) in bugTexts)
-    //     {
-    //         Utils.SendMessage(bugText.ToString(), sendTo, Translator.GetString(category.ToString()));
-    //     }
-    // }
     // public static void SendBugInfo(int? index = null, byte sendTo = byte.MaxValue)//allversion不可
-    // {
     //     //バグ一覧がまだない
-    //     if (version?.BugInfos == null || !version.BugInfos.Any())
-    //     {
-    //         Utils.SendMessage("まだバグは報告されていません。", sendTo);
-    //         return;
-    //     }
     //     //idが入力されていない or idが無効
-    //     if (!index.HasValue || version.BugInfos.Count <= index.Value)
-    //     {
-    //         SendBugList(sendTo);
-    //         return;
-    //     }
-
-    //     var bugInfo = version.BugInfos[index.Value];
-    //     Utils.SendMessage(bugInfo.Description, sendTo, bugInfo.Title);
-    // }
-
-    /* [未使用] versions.json は使わないため(リポジトリからも削除済み)
-    public static bool CheckVersionsJson(bool force = false)//Task使うと起動クラッシュあるのかな? //結果が出るまでメニューを必ず待たせたい//もはやこれでいいのでは..!?!?!?
-    {
-        if (Versions != null && !force) return true;
-        try
-        {
-            UnityWebRequest request = UnityWebRequest.Get(URL);
-            request.SetRequestHeader("User-Agent", "TownOfHost-Wakaba VersionChecker");
-
-            var co = request.SendWebRequest();
-            while (!co.isDone) { System.Threading.Thread.Sleep(10); }
-
-            if (request.isNetworkError || request.isHttpError)
-            {
-                Logger.Error($"ステータスコード: {request.responseCode.ToString()}", "CheckVersionJson");
-                return false;
-            }
-
-            var result = request.downloadHandler.text;
-            var versions = JsonSerializer.Deserialize<Dictionary<string, VersionInfo>>(result);
-            if (versions == null) return false;
-            Versions = versions;
-            if (GetMatchedVersionInfo(Main.PluginVersion, out var verInfo)) version = verInfo;
-            if (Versions.ContainsKey("AllVersion")) allversion = Versions["AllVersion"];
-            return true;
-        }
-        catch (Exception ex)
-        {
-            Logger.Error($"バージョン情報の取得に失敗！\n{ex}", "CheckVersionJson", false);
-            return false;
-        }
-    }
-
-    [MemberNotNullWhen(true, nameof(versionInfo))]
-    private static bool GetMatchedVersionInfo(string version, out VersionInfo versionInfo)
-    {
-        //まず完全一致があるのなら、それを返さなければ
-        if (Versions.TryGetValue(version, out versionInfo))
-            return true;
-        var versionParts = version.Split('.');
-        var minIndex = 9999; //とりあえず大きい数
-        foreach (var (ver, info) in Versions)
-        {
-            //部分一致があればそれを取得(何かの間違いで上で完全一致が取れなくてもここで取れるハズ)
-            if (!IsMatchVersion(ver, versionParts, out int index) || index >= minIndex)
-                continue;
-            minIndex = index;
-            versionInfo = info;
-        }
-        return versionInfo != null;
-    }
-
-    /// <param name="checkVersion">検索するバージョンパターン</param>
-    /// <param name="versionParts">パターンに一致するか比較するバージョンをsplit('.')したもの</param>
-    /// <returns>一致する場合trueを返します</returns>
-    private static bool IsMatchVersion(string checkVersion, string[] versionParts, out int index)
-    {
-        var checkParts = checkVersion.Split('.');
-
-        for (index = 0; index < checkParts.Length; index++)
-        {
-            if (checkParts[index] == "*")
-                return true;
-            // 元のバージョンよりverの長さが大きい or うちの子(バージョン)と違う ならfalse
-            if (index >= versionParts.Length || checkParts[index] != versionParts[index])
-                return false;
-        }
-
-        //全部一致してー..*がなくて数が一緒ならー まぁタブンダイジョウブデショ
-        return checkParts.Length == versionParts.Length;
-    }
-    */
 
     /// <summary>カスタムなフラグを取得 </summary> <param name="id">0から63まで</param>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
@@ -279,25 +154,9 @@ class VersionInfoManager
         public bool DisableMM { get; set; }
         public bool? BlockVanillaSaver { get; set; }
 
-        // [未使用] どこからも使われていないため
-        // public UpdateInfo Update { get; set; }
-        // public List<BugInfo> BugInfos { get; set; }
         public List<EventData> Events { get; set; }
         public Dictionary<int, bool> CustomFlags { get; set; } //intは0から63まで
 
-        // [未使用] どこからも使われていないため
-        // public class UpdateInfo
-        // {
-        //     public string Version { get; set; }
-        //     public bool? Forced { get; set; } //強制アップデートはあんま好きじゃないので機能はまだ考え中
-        //     public bool? ShowUpdateButton { get; set; }
-        // }
-        // public class BugInfo
-        // {
-        //     public string Title { get; set; }
-        //     public BugCategory Category { get; set; }
-        //     public string Description { get; set; }
-        // }
         public class EventData
         {
             public int RoleId { get; set; }
@@ -313,18 +172,4 @@ class VersionInfoManager
             }
         }
     }
-    // [未使用] どこからも使われていないため
-    // public enum BugCategory
-    // {
-    //     MainSystemBug,
-    //     ImpostorBug,
-    //     MadmateBug,
-    //     CrewmateBug,
-    //     NeutralBug
-    // }
 }
-
-// [未使用] 空のクラスでどこからも使われていないため
-// static class BugInfoShower
-// {
-// }

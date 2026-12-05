@@ -6,7 +6,6 @@ using AmongUs.GameOptions;
 
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
-using TownOfHost.Roles.Impostor;
 using TownOfHost.Roles.Neutral;
 using static TownOfHost.Translator;
 
@@ -216,8 +215,6 @@ public sealed class Sheriff : RoleBase, IKiller, ISchrodingerCatOwner
 
         if (player.IsLovers() && CanKillLovers.GetBool()) return true;
 
-        // [未使用] 削除済みの役職（ジャッカルドール）専用のため
-        // if (cRole == CustomRoles.Jackaldoll) return CanKillNeutrals.GetValue() == 0 || (!KillTargetOptions.TryGetValue(CustomRoles.Jackal, out var option) && option.GetBool()) || (!KillTargetOptions.TryGetValue(CustomRoles.JackalMafia, out var op) && op.GetBool());
         if (cRole == CustomRoles.SKMadmate) return KillTargetOptions.TryGetValue(CustomRoles.Madmate, out var option) && option.GetBool();
         if (player.Is(CustomRoles.Amanojaku)) return CanKillNeutrals.GetValue() == 0;
 

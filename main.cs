@@ -88,7 +88,6 @@ namespace TownOfHost
         public static bool ExceptionMessageIsShown = false;
         public static string credentialsText;
         public static NormalGameOptionsV12 NormalOptions => GameOptionsManager.Instance.currentNormalGameOptions;
-        public static HideNSeekGameOptionsV12 HideNSeekSOptions => GameOptionsManager.Instance.currentHideNSeekGameOptions;
         //Client Options
         public static ConfigEntry<string> HideName { get; private set; }
         public static ConfigEntry<string> HideColor { get; private set; }
@@ -125,8 +124,6 @@ namespace TownOfHost
         public static ConfigEntry<string> JoinWord { get; private set; }
         public static ConfigEntry<string> RemoveWord { get; private set; }
         //Other Configs
-        // [未使用] アップデート確認は削除済みで読まれないため
-        // public static ConfigEntry<string> BetaBuildURL { get; private set; }
         public static ConfigEntry<float> LastKillCooldown { get; private set; }
         public static ConfigEntry<float> LastShapeshifterCooldown { get; private set; }
         public static ConfigEntry<bool> LastKickModClient { get; private set; }
@@ -225,7 +222,6 @@ namespace TownOfHost
             TownOfHost.Logger.Disable("SwitchSystem");
             TownOfHost.Logger.Disable("CustomRpcSender");
             TownOfHost.Logger.Disable("CoroutinPatcher");
-            //TownOfHost.Logger.isDetail = true;
 
             try
             {
@@ -255,8 +251,6 @@ namespace TownOfHost
             Preset6 = Config.Bind("Preset Name Options", "Preset6", "Preset_6");
             Preset7 = Config.Bind("Preset Name Options", "Preset7", "Preset_7");
             SKey = Config.Bind("Other", "countdata", "141c2e1c");
-            // [未使用] アップデート確認は削除済みで読まれないため
-            // BetaBuildURL = Config.Bind("Other", "BetaBuildURL", "");
             MessageWait = Config.Bind("Other", "MessageWait", 1f);
             LastKillCooldown = Config.Bind("Other", "LastKillCooldown", (float)30);
             LastShapeshifterCooldown = Config.Bind("Other", "LastShapeshifterCooldown", (float)30);
@@ -341,10 +335,10 @@ namespace TownOfHost
             if (IsCs())
                 return AllowCS;
 
-            return !ModUpdater.hasUpdate && !ModUpdater.isBroken && AllowPublicRoom && IsPublicAvailableOnThisVersion;
+            return AllowPublicRoom && IsPublicAvailableOnThisVersion;
         }
         public static bool IsroleAssigned
-            => !SetRoleOverride/* && Options.CurrentGameMode == CustomGameMode.Standard*/ || SelectRolesPatch.roleAssigned;
+            => !SetRoleOverride || SelectRolesPatch.roleAssigned;
     }
     public enum CustomDeathReason
     {
@@ -372,6 +366,7 @@ namespace TownOfHost
         NotGather,
         Hit,
         Suffocation,
+        Drunk,
         etc = -1
     }
     //WinData
@@ -419,12 +414,6 @@ namespace TownOfHost
 
         TaskPlayerB = CustomRoles.TaskPlayerB,
     }
-    /*public enum CustomRoles : byte
-    {
-        Default = 0,
-        HASTroll = 1,
-        HASHox = 2
-    }*/
     public enum SuffixModes
     {
         None = 0,

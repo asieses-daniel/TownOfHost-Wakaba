@@ -27,7 +27,7 @@ public sealed class OddityHunter : RoleBase, ISelfVoter
             CustomRoleTypes.Crewmate,
             39000,
             SetupOptionItem,
-            "Dt",
+            "Oh",
             "#EC7578",
             (3, 11)
         );

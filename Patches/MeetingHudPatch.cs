@@ -7,20 +7,15 @@ using UnityEngine;
 
 using TownOfHost.Modules;
 using TownOfHost.Patches;
-using TownOfHost.Roles;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Crewmate;
-using TownOfHost.Roles.Impostor;
 using TownOfHost.Roles.Neutral;
 using TownOfHost.Roles.Core.Interfaces;
-using TownOfHost.Roles.AddOns.Impostor;
-using TownOfHost.Roles.AddOns.Neutral;
 using TownOfHost.Roles.AddOns.Common;
 using static TownOfHost.Translator;
 using TownOfHost.Modules.ChatManager;
 using System;
 using InnerNet;
-using Hazel;
 
 namespace TownOfHost;
 
@@ -72,7 +67,10 @@ public static class MeetingHudPatch
 
                 if (roleClass?.CheckVoteAsVoter(suspectPlayerId, voter) == false || (!votefor.IsAlive() && suspectPlayerId != 253 && suspectPlayerId != 254))
                 {
-                    __instance.RpcClearVote(voter.PlayerId);
+                    // マッドブレーカーの強制終了などで、この投票の中で会議が終わっていることがある。
+                    // そのあとに投票を消すと、投票した人(ホストなら自分)の会議画面が「未投票」に戻って会議が進まなくなる
+                    if (__instance.state is not (MeetingHud.MeetingStates.Results or MeetingHud.MeetingStates.Proceeding))
+                        __instance.RpcClearVote(voter.PlayerId);
                     Logger.Info($"{voter.GetNameWithRole().RemoveHtmlTags()} は投票しない！ => {suspectPlayerId}", nameof(CastVotePatch));
                     return false;
                 }
@@ -116,7 +114,6 @@ public static class MeetingHudPatch
             {
                 MeetingVoteManager.Instance?.SetVote(judgePlayerId, targetPlayerId, Isjudgevote: true,
                     ovex: CallerId == byte.MaxValue ? ExilePlayerid : byte.MaxValue);
-                //MeetingVoteManager.Instance?.EndMeeting();
                 if (CallerId == byte.MaxValue)
                 {
                     OverruleNonce = overruleNonce;
@@ -150,7 +147,6 @@ public static class MeetingHudPatch
             PlayerCatch.OldAlivePlayerControles.Clear();
             foreach (var pc in PlayerCatch.AllPlayerControls)
             {
-                //pc.GetPlayerState().IsBlackOut = false;
                 pc.Data.Role.NameColor = Palette.White;
                 pc.GetPlayerTaskState().hasTasks = UtilsTask.HasTasks(pc.Data, false);
 
@@ -162,7 +158,6 @@ public static class MeetingHudPatch
                 }
                 if (!pc.IsAlive())
                 {
-                    //if (AmongUsClient.Instance.AmHost) pc.RpcExileV3();
                 }//  会議時に生きてたぜリスト追加
                 else
                 {
@@ -255,11 +250,6 @@ public static class MeetingHudPatch
                 {
                     MeetingInfo.enabled = true;
                     MeetingInfo.text = $"<#ffffff><line-height=95%>" + $"Day.{UtilsGameLog.day}".Color(Palette.Orange) + Bakery.BakeryMark() + $"\n{UtilsNotifyRoles.ExtendedMeetingText}";
-                    // [未使用] ゲッサーのコマンドはゲーム内コマンド無効化により使えないため（案内表示）
-                    // if (CustomRolesHelper.CheckGuesser() || PlayerCatch.AllPlayerControls.Any(pc => pc.Is(CustomRoles.Guesser)))
-                    // {
-                    //     MeetingInfo.text = $"<size=50%>\n </size>{MeetingInfo.text}\n<size=50%><#999900>{GetString("GuessInfo")}</color></size>";
-                    // }
                     MeetingInfo.text += "<line-height=0%>\n</line-height></line-height><line-height=300%>\n</line-height></color> ";
                 }
             }
@@ -579,16 +569,6 @@ public static class MeetingHudPatch
     {
         public static void Postfix()
         {
-            // [未使用] ゲーム内コマンド（/mi）でしか読まれないため
-            // if (0 < StartPatch.meetingsends.Count)
-            // {
-            //     if (Utils.meetingsendhis.TryAdd(UtilsGameLog.day, StartPatch.meetingsends) is false)
-            //     {
-            //         var a = Utils.meetingsendhis[UtilsGameLog.day];
-            //         StartPatch.meetingsends.Do(x => a.Add((x.sentto, x.title, x.text)));
-            //         Utils.meetingsendhis[UtilsGameLog.day] = a;
-            //     }
-            // }
             StartPatch.meetingsends = [];
             MeetingStates.FirstMeeting = false;
             Logger.Info("------------会議終了------------", "Phase");
@@ -635,12 +615,6 @@ public static class MeetingHudPatch
                 if (!data.IsLoversDead && data.LoverPlayer.Find(lp => lp.PlayerId == playerId) != null)
                     data.LoversSuicide(playerId, true);
             }
-            // [未使用] 削除済みの役職（マドンナ・片思い）専用のため
-            // if (CustomRoles.MadonnaLovers.IsPresent() && !Lovers.isMadonnaLoversDead && Lovers.MaMadonnaLoversPlayers.Find(lp => lp.PlayerId == playerId) != null)
-            //     Lovers.MadonnLoversSuicide(playerId, true);
-            // if (CustomRoles.OneLove.IsPresent() && !Lovers.isOneLoveDead)
-            //     Lovers.OneLoveSuicide(playerId, true);
-            //道連れチェック
             RevengeOnExile(playerId, deathReason);
         }
     }

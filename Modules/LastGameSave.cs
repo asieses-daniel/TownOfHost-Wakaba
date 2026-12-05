@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using UnityEngine;
 
 using TownOfHost.Attributes;
-using TownOfHost.Roles.Core;
 using static TownOfHost.Translator;
 
 namespace TownOfHost.Modules;

@@ -142,48 +142,4 @@ class VanillaOptionHolder
         }
         OptionSaver.Save();
     }
-    public static void ResetVanilla()
-    {
-        foreach (var data in EnumHelper.GetAllValues<VanillaOptionName>())
-        {
-            switch (data)
-            {
-                case VanillaOptionName.GameKillCooldown: Main.NormalOptions.SetFloat(FloatOptionNames.KillCooldown, 30); break;
-                case VanillaOptionName.GamePlayerSpeed: Main.NormalOptions.SetFloat(FloatOptionNames.PlayerSpeedMod, 1.25f); break;
-                case VanillaOptionName.GameNumImpostors: Main.NormalOptions.SetInt(Int32OptionNames.NumImpostors, 2); break;
-                case VanillaOptionName.GameEmergencyCooldown: Main.NormalOptions.SetInt(Int32OptionNames.EmergencyCooldown, 15); break;
-                case VanillaOptionName.GameDiscussTime: Main.NormalOptions.SetInt(Int32OptionNames.DiscussionTime, 0); break;
-                case VanillaOptionName.GameVotingTime: Main.NormalOptions.SetInt(Int32OptionNames.VotingTime, 180); break;
-                case VanillaOptionName.GameKillDistance: Main.NormalOptions.SetInt(Int32OptionNames.KillDistance, 0); break;
-                case VanillaOptionName.GameImpostorLight: Main.NormalOptions.SetFloat(FloatOptionNames.ImpostorLightMod, 1.25f); break;
-                case VanillaOptionName.GameCrewLight: Main.NormalOptions.SetFloat(FloatOptionNames.CrewLightMod, 0.5f); break;
-                case VanillaOptionName.GameCommonTasks: Main.NormalOptions.SetInt(Int32OptionNames.NumCommonTasks, 2); break;
-                case VanillaOptionName.GameLongTasks: Main.NormalOptions.SetInt(Int32OptionNames.NumLongTasks, 2); break;
-                case VanillaOptionName.GameShortTasks: Main.NormalOptions.SetInt(Int32OptionNames.NumShortTasks, 4); break;
-                case VanillaOptionName.NumEmergencyMeetings: Main.NormalOptions.SetInt(Int32OptionNames.NumEmergencyMeetings, 1); break;
-                case VanillaOptionName.GameAnonymousVotes: Main.NormalOptions.SetBool(BoolOptionNames.AnonymousVotes, true); break;
-                case VanillaOptionName.MapId: Main.NormalOptions.SetByte(ByteOptionNames.MapId, 0); break;
-            }
-        }
-        StringOptionStartPatch.all.Do(x =>
-        {
-            x.Value = Main.NormalOptions.GetInt(x.stringOptionName);
-            x.ValueText.text = Translator.GetString(x.Values[x.Value]);
-        });
-        NumberOptionStartPatch.all.Do(x =>
-        {
-            var opt = x.intOptionName is Int32OptionNames.Invalid ? Main.NormalOptions.GetFloat(x.floatOptionName) : Main.NormalOptions.GetInt(x.intOptionName);
-            x.Value = opt;
-            x.ValueText.text = x.data.GetValueString(opt);
-        });
-        ToggleOptionStartPatch.all.Do(x =>
-        {
-            try
-            {
-                x.CheckMark.enabled = Main.NormalOptions.GetBool(x.boolOptionName);
-            }
-            catch { }
-        });
-        GameOptionsSender.RpcSendOptions();
-    }
 }

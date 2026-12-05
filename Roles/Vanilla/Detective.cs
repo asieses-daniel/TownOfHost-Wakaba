@@ -1,4 +1,3 @@
-using System.Linq;
 using AmongUs.GameOptions;
 using HarmonyLib;
 using Il2CppSystem.Collections.Generic;

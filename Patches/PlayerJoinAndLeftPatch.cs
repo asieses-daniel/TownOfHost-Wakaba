@@ -4,13 +4,10 @@ using System.Linq;
 using AmongUs.Data;
 using AmongUs.GameOptions;
 using HarmonyLib;
-using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using InnerNet;
 using TownOfHost.Modules;
 using TownOfHost.Modules.ChatManager;
-using TownOfHost.Roles;
 using TownOfHost.Roles.Core;
-using TownOfHost.Roles.Neutral;
 using static TownOfHost.Translator;
 
 namespace TownOfHost
@@ -138,7 +135,6 @@ namespace TownOfHost
                 LastGameSave.CreateIfNotExists(destroy: true);//落ちでも保存
             }
             Main.AssignSameRoles = false;
-            //GameSettingMenuClosePatch.Postfix();
             CustomRoleManager.Dispose();
         }
     }
@@ -254,7 +250,6 @@ namespace TownOfHost
                     }
                     if (GameStates.IsInGame)
                     {
-                        //data.Character.Data.Role.Role = RoleTypes.CrewmateGhost;
 
                         Lovers.LoverDisconnected(data.Character);
                         var state = PlayerState.GetByPlayerId(data.Character.PlayerId);
@@ -270,13 +265,9 @@ namespace TownOfHost
                         state.SetDead();
                         AntiBlackout.OnDisconnect(data.Character.Data);
                         PlayerGameOptionsSender.RemoveSender(data.Character);
-                        //PlayerCatch.AllPlayerControls.Do(pc => Camouflage.RpcSetSkin(pc, RevertToDefault: true, force: true));
                         UtilsNotifyRoles.NotifyRoles(NoCache: true);
                         ChatManager.OnDisconnectOrDeadPlayer(data.Character.PlayerId);
                     }
-                    /*Croissant.diaries.Remove($"{data.Character.PlayerId}");
-                    var diary = Croissant.diaries.Where(x => x.Value.day == data.Character.PlayerId).FirstOrDefault().Value;
-                    if (diary != null) diary.day = byte.MaxValue;*/
                     Main.playerVersion.Remove(data.Character.PlayerId);
                     Logger.Info($"{data?.PlayerName ?? "('ω')"}(ClientID:{data.Id})が切断(理由:{reason}, ping:{AmongUsClient.Instance.Ping}), Platform:{data?.PlatformData?.Platform} , friendcode:{data?.FriendCode ?? "???"} , PuId:{data?.ProductUserId ?? "???"}", "Session");
                 }
@@ -316,9 +307,6 @@ namespace TownOfHost
         {
             if (AmongUsClient.Instance.AmHost)
             {
-                /*if (client?.Character?.PlayerId == 0)
-                    _ = new LateTask(() => CheckPingPatch.Check = true, 10f, "Start Ping Check", true);*/
-                //OptionItem.SyncAllOptions();
 
                 _ = new LateTask(() =>
                 {
@@ -327,7 +315,6 @@ namespace TownOfHost
 
                     if (OnPlayerLeftPatch.IsIntroError && client.Character.PlayerId == PlayerControl.LocalPlayer.PlayerId)
                     {
-                        //Utils.SendMessage(GetString("IntroLeftPlayerError"), client.Character.PlayerId);
                         OnPlayerLeftPatch.IsIntroError = false;
                     }
                     Utils.ApplySuffix(client.Character, true);

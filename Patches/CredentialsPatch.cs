@@ -8,8 +8,6 @@ using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using TownOfHost.Templates;
 using static TownOfHost.Translator;
-using System.Linq;
-using System.Collections.Generic;
 
 namespace TownOfHost
 {
@@ -20,9 +18,6 @@ namespace TownOfHost
         private static TextMeshPro pingTrackerCredential = null;
         private static AspectPosition pingTrackerCredentialAspectPos = null;
         private static float deltaTime = 0.0f;
-        // [未使用] ゲーム内コマンド（/fps）でしか使われないため
-        // public static bool a = false;
-        // public static List<float> fpss = new();
 
         [HarmonyPatch(typeof(PingTracker), nameof(PingTracker.Update))]
         class PingTrackerUpdatePatch
@@ -99,9 +94,6 @@ namespace TownOfHost
 
                     if (GameStates.IsLobby)
                     {
-                        // [未使用] 削除済みの役職（エゴイスト）専用のため
-                        // if (Options.IsStandardHAS && !CustomRoles.Sheriff.IsEnable() && !CustomRoles.SerialKiller.IsEnable() && CustomRoles.Egoist.IsEnable())
-                        //     sb.Append($"\r\n").Append(Utils.ColorString(Color.red, GetString("Warning.EgoistCannotWin")));
                     }
 
                     pingTrackerCredential.text = sb.ToString();
@@ -114,8 +106,6 @@ namespace TownOfHost
                     float fps = 1.0f / deltaTime;
                     __instance.text.text += $"({AmongUsClient.Instance.Ping / 1000f}秒/{serverName}/FPS: {Mathf.Ceil(fps)})\n";
                     __instance.text.alignment = TextAlignmentOptions.Top;
-                    // [未使用] ゲーム内コマンド（/fps）でしか使われないため
-                    // if (a) fpss.Add(fps);
                 }
                 else __instance.text.alignment = TextAlignmentOptions.TopLeft;
 #endif

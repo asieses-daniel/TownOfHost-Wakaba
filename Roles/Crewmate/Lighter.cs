@@ -115,11 +115,4 @@ public sealed class Lighter : RoleBase
 
         return true;
     }
-
-    // [未使用] 呼び出し元がないため
-    // ///Lighter以外から視野を変更する場合は以下メソッドを使用すること
-    // public void AddCurrentVision(float addVision)
-    // {
-    //     CurrentVision += addVision;
-    // }
 }

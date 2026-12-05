@@ -50,38 +50,6 @@ namespace TownOfHost
             WinPriority = -1;
             GameStates.CalledMeeting = false;
         }
-        // [未使用] 呼び出し元がないため
-        // public static void ClearWinners()
-        // {
-        //     CantWinPlayerIds.Clear();
-        //     WinnerRoles.Clear();
-        //     WinnerIds.Clear();
-        //     NeutralWinnerIds.Clear();
-        //     winners.Clear();
-        //     WinPriority = -1;
-        // }
-        // [未使用] 呼び出し元がないため
-        // /// <summary><para>WinnerTeamに値を代入します。</para><para>すでに代入されている場合、AdditionalWinnerRolesに追加します。</para></summary>
-        // public static void SetWinnerOrAdditonalWinner(CustomWinner winner)
-        // {
-        //     GameStates.CalledMeeting = false;
-        //     if (WinnerTeam == CustomWinner.Default)
-        //     {
-        //         winners.Add(winner);
-        //         WinnerTeam = winner;
-        //     }
-        //     else AdditionalWinnerRoles.Add((CustomRoles)winner);
-        // }
-        // [未使用] 呼び出し元がないため
-        // /// <summary><para>WinnerTeamに値を代入します。</para><para>すでに代入されている場合、既存の値をAdditionalWinnerRolesに追加してから代入します。</para></summary>
-        // public static void ShiftWinnerAndSetWinner(CustomWinner winner)
-        // {
-        //     if (WinnerTeam != CustomWinner.Default)
-        //         AdditionalWinnerRoles.Add((CustomRoles)WinnerTeam);
-        //     WinnerTeam = winner;
-        //     winners.Add(winner);
-        // }
-        /// <summary><para>既存の値をすべて削除してから、WinnerTeamに値を代入します。</para></summary>
         public static void ResetAndSetWinner(CustomWinner winner)
         {
             GameStates.CalledMeeting = false;

@@ -3,7 +3,6 @@ using HarmonyLib;
 using TownOfHost.Roles.Core;
 using UnityEngine;
 using static TownOfHost.GameSettingMenuStartPatch;
-using static TownOfHost.Translator;
 
 namespace TownOfHost
 {
@@ -97,10 +96,6 @@ namespace TownOfHost
                     var parent = option.Parent;
                     var opt = option.OptionBehaviour.LabelBackground;
                     var isroleoption = option.CustomRole is not CustomRoles.NotAssigned;
-                    /*if (isroleoption && rolebutton.TryGetValue(option.CustomRole, out var button))
-                    {
-                        button.gameObject.SetActive(false);
-                    }*/
                     if (roleInfobutton.TryGetValue(option.CustomRole, out var infobutton))
                     {
                         if (!infobutton.isActiveAndEnabled)

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using AmongUs.Data.Player;
 using Assets.InnerNet;
 using HarmonyLib;

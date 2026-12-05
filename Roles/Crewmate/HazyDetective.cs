@@ -27,7 +27,7 @@ public sealed class HazyDetective : RoleBase, ISelfVoter
             CustomRoleTypes.Crewmate,
             38800,
             SetupOptionItem,
-            "Tc",
+            "Hd",
             "#ECC0D3",
             (3, 9)
         );

@@ -36,7 +36,6 @@ namespace TownOfHost
     [HarmonyPatch]
     public static class Options
     {
-        //static Task taskOptionsLoad;
         public static bool LoadError;
         [HarmonyPatch(typeof(TranslationController), nameof(TranslationController.Initialize)), HarmonyPostfix]
         public static void OptionsLoadStart(TranslationController __instance)
@@ -50,7 +49,6 @@ namespace TownOfHost
             Main.ShowDistance.Value = false;
             Main.DebugChatopen.Value  =false;
 #endif
-            //taskOptionsLoad = Task.Run(Load);
             try
             {
                 Load();
@@ -68,17 +66,10 @@ namespace TownOfHost
         public static void WaitOptionsLoad()
         {
             if (IsLoaded) return;
-            //taskOptionsLoad.Wait();
             Logger.Info("Options.Load End", "Options");
         }
 
         // プリセット
-        private static readonly string[] presets =
-        {
-            Main.Preset1.Value, Main.Preset2.Value, Main.Preset3.Value,
-            Main.Preset4.Value, Main.Preset5.Value,Main.Preset6.Value,
-            Main.Preset7.Value
-        };
 
         // ゲームモード
         public static OptionItem GameMode;
@@ -154,8 +145,6 @@ namespace TownOfHost
         public static OptionItem ExperimentalMode;
         public static OptionItem ExAftermeetingflash;
         public static OptionItem ExHideChatCommand;
-        // [未使用] 宣言のみで代入も参照もされないため
-        // public static OptionItem ExCsHideChat;
         public static OptionItem FixSpawnPacketSize;
         public static OptionItem ExRpcWeightR;
         public static OptionItem ExCallMeetingBlackout;
@@ -253,7 +242,6 @@ namespace TownOfHost
         public static OptionItem AddedPolus;
         public static OptionItem AddedTheAirShip;
         public static OptionItem AddedTheFungle;
-        // public static OptionItem AddedDleks;
         // ランダムプリセット
         public static OptionItem RandomPreset;
         public static OptionItem AddedPreset1;
@@ -605,7 +593,6 @@ namespace TownOfHost
                 .SetTooltip(() => Translator.GetString("ColorNameModeInfo")); ;
             CanSeeImpostorRole = BooleanOptionItem.Create(100004, "CanSeeImpostorRole", false, TabGroup.MainSettings, false).SetParent(ONspecialMode)
                 .SetTag(CustomOptionTags.Standard);
-
 
             // 試験的機能
             ExperimentalMode = BooleanOptionItem.Create(105000, "ExperimentalMode", false, TabGroup.MainSettings, false).SetColor(Palette.CrewmateSettingChangeText)
@@ -1196,12 +1183,11 @@ namespace TownOfHost
                     case CustomRoles.Noisemaker: id = 350; break;
                     case CustomRoles.Detective: id = 23100; break;
                     case CustomRoles.Judge: id = 25100; break;
-                        //case CustomRoles. : id = 25150;break;
                 }
             }
             assignCountRule ??= new(1, 15, 1);
             // わかば村: 元ネタ表示がない役職は TOH-K 由来なので、そう分かるようにする(わかば村で作った役職と仕様を変えた役職は除く)
-            if (fromtext.RemoveHtmlTags().Trim() == "" && !role.IsVanilla() && role is not (CustomRoles.HazyDetective or CustomRoles.HardWorker or CustomRoles.OddityHunter or CustomRoles.MadBreaker or CustomRoles.Electrician or CustomRoles.Berserker or CustomRoles.PureLover or CustomRoles.EvilHacker))
+            if (fromtext.RemoveHtmlTags().Trim() == "" && !role.IsVanilla() && role is not (CustomRoles.HazyDetective or CustomRoles.HardWorker or CustomRoles.OddityHunter or CustomRoles.MadBreaker or CustomRoles.Electrician or CustomRoles.Sleeper or CustomRoles.PartyHost or CustomRoles.ComedyBoss or CustomRoles.ButtonFanatic or CustomRoles.Berserker or CustomRoles.PureLover or CustomRoles.EvilHacker))
                 fromtext = UtilsOption.GetFrom(From.TownOfHost_K, role);
             var from = "<line-height=25%><size=25%>\n</size><size=60%><pos=10%></color> <b>" + fromtext + "</b></size>";
 

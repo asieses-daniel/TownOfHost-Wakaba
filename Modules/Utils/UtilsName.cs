@@ -11,8 +11,6 @@ namespace TownOfHost
         {
             if (player == null) return "";
             var name = Main.AllPlayerNames.TryGetValue(player.PlayerId, out var N) ? N : player.Data.PlayerName;
-            /*if (bold) return "<b>" + ColorString(Main.PlayerColors[player.PlayerId], $"{name}</b>");
-            else*/
             return ColorString(Main.PlayerColors[player.PlayerId], $"{name}");
         }
         /// <summary></summary>
@@ -23,8 +21,6 @@ namespace TownOfHost
             var pc = PlayerCatch.GetPlayerById(player);
             if (pc == null) return "";
             var name = Main.AllPlayerNames.TryGetValue(player, out var N) ? N : pc.Data.PlayerName;
-            /*if (bold) return "<b>" + ColorString(Main.PlayerColors[player], $"{name}</b>");
-            else*/
             return ColorString(Main.PlayerColors[player], $"{name}");
         }
         /// <summary></summary>
@@ -34,8 +30,6 @@ namespace TownOfHost
         {
             if (player == null) return "";
             var name = player.PlayerName;
-            /*if (bold) return "<b>" + ColorString(Main.PlayerColors[player.PlayerId], $"{name}</b>");
-            else*/
             return ColorString(Main.PlayerColors[player.PlayerId], $"{name}");
         }
 

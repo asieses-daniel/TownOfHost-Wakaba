@@ -171,7 +171,6 @@ class TaskBattle
         }
     }
 
-    //public static OptionItem TaskBattleSet;
     public static OptionItem TaskBattleCanVent;
     public static OptionItem TaskBattleVentCooldown;
     public static OptionItem TaskBattelCanSeeOtherPlayer;
@@ -192,7 +191,6 @@ class TaskBattle
     public static void SetupOptionItem()
     {
         ObjectOptionitem.Create(1_000_122, "TaskBattle", true, null, TabGroup.MainSettings).SetOptionName(() => "Task Battle").SetColorcode("#87cffa").SetTag(CustomOptionTags.TaskBattle);
-        //TaskBattleSet = BooleanOptionItem.Create(200317, "TaskBattleSet", false, TabGroup.MainSettings, false)
         TaskBattleCanVent = BooleanOptionItem.Create(200307, "TaskBattleCanVent", false, TabGroup.MainSettings, false).SetColorcode("#87cffa").SetTag(CustomOptionTags.TaskBattle).SetHeader(true);
         TaskBattleVentCooldown = FloatOptionItem.Create(200308, "TaskBattleVentCooldown", new(0f, 99f, 1f), 5f, TabGroup.MainSettings, false).SetParent(TaskBattleCanVent)
             .SetValueFormat(OptionFormat.Seconds);

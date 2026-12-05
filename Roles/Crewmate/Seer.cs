@@ -126,8 +126,6 @@ public sealed class Seer : RoleBase, IKillFlashSeeable
 
         delays = (lastMaxdelay - ((lastMaxdelay - FirstMaxdelay) * proportion),
         lastMindelay - ((lastMindelay - FirstMindelay) * proportion));
-        /*delays = (Mathf.Max(lastMaxdelay, FirstMaxdelay) - (Mathf.Abs((lastMaxdelay - FirstMaxdelay) * 10) * proportion * 0.001f),
-        Mathf.Max(lastMindelay, FirstMindelay) - Mathf.Abs((lastMindelay - FirstMindelay) * 10) * proportion * 0.001f);*/
 
         if (delays.Maxdelay < 0) delays.Maxdelay = 0;
         if (delays.Mindelay < 0) delays.Mindelay = 0;

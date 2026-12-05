@@ -21,7 +21,8 @@ public sealed class Berserker : RoleBase, IImpostor
             CustomRoleTypes.Impostor,
             38700,
             SetupOptionItem,
-            "Rm",
+            "Bk",
+            "#50EF3A",
             OptionSort: (8, 4)
         );
     public Berserker(PlayerControl player)

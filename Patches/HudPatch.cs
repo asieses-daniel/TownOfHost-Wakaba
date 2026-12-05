@@ -9,8 +9,6 @@ using TownOfHost.Roles;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
 using TownOfHost.Roles.AddOns.Common;
-using TownOfHost.Roles.Impostor;
-using TownOfHost.Roles.Neutral;
 using static TownOfHost.Translator;
 
 namespace TownOfHost
@@ -291,7 +289,6 @@ namespace TownOfHost
         }
         public static string GetTaskBattleTimerNonRta()
         {
-
             var x = GameStates.IsInTask ? TaskBattleTimer : 0;
             int hours = (int)TaskBattle.timer / 3600;
             int minutes = (int)TaskBattle.timer % 3600 / 60;
@@ -314,7 +311,6 @@ namespace TownOfHost
             OldValue ??= Main.CustomSprite.Value;
             if (!AmongUsClient.Instance) return;
             if (!AmongUsClient.Instance.IsGameStarted) return;
-            //if (!GameStates.AfterIntro) return;
             try
             {
                 if (SetHudActivePatch.IsActive)
@@ -394,7 +390,6 @@ namespace TownOfHost
                             if ((roleClass as IKiller)?.OverrideKillButton(out string name) == true && Main.CustomSprite.Value && CustomButton.Get(name) is { } killSprite)
                             {
                                 __instance.KillButton.ChangeGraphic(killSprite);
-                                //__instance.KillButton.graphic.sprite = CustomButton.Get(name);
                             }
                             else if (MotoKillButton)
                             {
@@ -459,14 +454,6 @@ namespace TownOfHost
             {
                 Mark.Append(Utils.ColorString(UtilsRoleText.GetRoleColor(targetlover), "♥"));
             }
-            // [未使用] 削除済みの役職（片思い）専用のため
-            // else
-            //     if ((Lovers.OneLovePlayer.BelovedId == target.PlayerId && target.PlayerId != seer.PlayerId && seer.Is(CustomRoles.OneLove))
-            //     || (target.Is(CustomRoles.OneLove) && target.PlayerId != seer.PlayerId && seer.Is(CustomRoles.OneLove))
-            //     || (seer.Data.IsDead && target.Is(CustomRoles.OneLove) && !seer.Is(CustomRoles.OneLove)))
-            //     {
-            //         Mark.Append(Utils.ColorString(UtilsRoleText.GetRoleColor(CustomRoles.OneLove), "♡"));
-            //     }
 
             if (target.Is(CustomRoles.Connecting) && PlayerControl.LocalPlayer.Is(CustomRoles.Connecting)
             && !target.Is(CustomRoles.WolfBoy) && !PlayerControl.LocalPlayer.Is(CustomRoles.WolfBoy))

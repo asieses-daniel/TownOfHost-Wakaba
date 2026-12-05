@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using AmongUs.GameOptions;
-using HarmonyLib;
 using Hazel;
-using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
 

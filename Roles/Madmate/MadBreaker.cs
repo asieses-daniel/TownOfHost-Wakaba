@@ -26,7 +26,8 @@ public sealed class MadBreaker : RoleBase, IKillFlashSeeable, IDeathReasonSeeabl
             CustomRoleTypes.Madmate,
             39100,
             SetupOptionItem,
-            "Tn",
+            "Mb",
+            "#928776",
             OptionSort: (3, 12),
             // マッドスニッチと同じく、クルー役職として設定・配役する(陣営はインポスター)
             tab: TabGroup.CrewmateRoles,
@@ -156,7 +157,8 @@ public sealed class MadBreaker : RoleBase, IKillFlashSeeable, IDeathReasonSeeabl
 
         foreach (var impostor in PlayerCatch.AllPlayerControls.Where(player => player.Is(CustomRoleTypes.Impostor) || player.Is(CustomRoles.WolfBoy)))
         {
-            NameColorManager.Add(Player.PlayerId, impostor.PlayerId, Player.GetRoleColorCode());
+            // マッドブレーカーの役職色はインポスターの赤ではないので、インポスターの名前は赤で見せる
+            NameColorManager.Add(Player.PlayerId, impostor.PlayerId, "#ff1919");
         }
     }
 

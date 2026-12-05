@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using TownOfHost.Modules;
 using TownOfHost.Attributes;
-using UnityEngine.UIElements;
 
 namespace TownOfHost;
 
@@ -103,16 +102,6 @@ public class CustomSpawnManager
         public string Name { get; set; } = name;
         public Color32 Color { get; set; } = UnityEngine.Color.white;
         public Vector2 Position { get; set; } = position;
-
-        // [未使用] 呼び出し元がないため
-        // public void SetPreset(CustomSpawnPreset preset, MapNames map)
-        // {
-        //     if (!preset.SpawnMaps.TryGetValue(map, out var data))
-        //     {
-        //         data = preset.SpawnMaps[map] = new(map);
-        //     }
-        //     data.AddSpawn(this);
-        // }
 
         public void SetColor(Color color)
             => this.Color = color;

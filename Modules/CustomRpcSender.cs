@@ -27,7 +27,6 @@ namespace TownOfHost
         }
         private State currentState = State.BeforeInit;
 
-        //0~: targetClientId (GameDataTo)
         //-1: 全プレイヤー (GameData)
         //-2: 未設定
         private int currentRpcTarget;
@@ -197,7 +196,6 @@ namespace TownOfHost
             }
             if (currentRpcTarget != targetClientId)
             {
-                //Logger.Warn($"{currentRpcTarget} - {targetClientId}前回とClientIdが異なります。", "AuteStartRpc");
                 //StartMessage処理
                 if (currentState == State.InRootMessage) this.EndMessage();
                 this.StartMessage(targetClientId);

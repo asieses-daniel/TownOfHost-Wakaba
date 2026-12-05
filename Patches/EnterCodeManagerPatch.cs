@@ -1,6 +1,4 @@
 using System;
-using System.Linq;
-using System.Text.RegularExpressions;
 using UnityEngine;
 using HarmonyLib;
 using TMPro;
@@ -16,8 +14,6 @@ namespace TownOfHost
     {
         private static GameObject ModScreen;
         private static PassiveButton RestoreButton;
-        // [未使用] アップデート確認は削除済みで使われないため
-        // private static PassiveButton DownloadButton;
         private static PassiveButton UnloadAndJoinButton;
         private static TextMeshPro VersionText;
         private static PassiveButton ServerList;
@@ -74,25 +70,6 @@ namespace TownOfHost
                 }));
                 RestoreButton = button;
             }
-
-            // [未使用] アップデート確認は削除済みで使われないため
-            // if (DownloadButton.IsDestroyedOrNull())
-            // {
-            //     var joinGameButton = __instance.joinGamePassiveButton;
-            //     var button = UnityEngine.Object.Instantiate(joinGameButton, ModScreen.transform);
-            //     var text = button.buttonText;
-
-            //     button.name = "Download";
-            //     button.transform.localPosition += new Vector3(2.5f, 0.25f);
-            //     button.transform.localScale = new Vector3(0.4f, 0.4f, 1f);
-
-            //     text.DestroyTranslator();
-            //     text.text = Translator.GetString("DownloadMod");
-
-            //     button.OnClick = new();
-
-            //     DownloadButton = button;
-            // }
 
             if (UnloadAndJoinButton.IsDestroyedOrNull())
             {
@@ -166,8 +143,6 @@ namespace TownOfHost
             vServerOnlyCheckBox.transform.GetComponentInChildren<TextMeshPro>().text = "選択中のサーバーのみ検索する";
 
             VersionText.text = "";
-            // [未使用] アップデート確認は削除済みで使われないため
-            // DownloadButton.SetButtonEnableState(false);
             UnloadAndJoinButton.SetButtonEnableState(false);
             CheckRestoreButton();
 
@@ -201,8 +176,6 @@ namespace TownOfHost
             VersionText.fontSize =
             VersionText.fontSizeMin = 1.8f;
             VersionText.color = Color.red;
-            // [未使用] アップデート確認は削除済みで使われないため
-            // DownloadButton?.SetButtonEnableState(false);
             UnloadAndJoinButton?.SetButtonEnableState(true);
 
             var hostVersion = CheckHostVersion(__instance?.gameFound);
@@ -214,18 +187,6 @@ namespace TownOfHost
                     VersionText.fontSize =
                     VersionText.fontSizeMin = 1f;
                     VersionText.text = $"{string.Format(Translator.GetString("Warning.MismatchedHostVersion"), $"<color={Main.ModColor}>{hostVersion.forkId}v{hostVersion.version}</color>")}";
-                    // [未使用] アップデート確認は削除済みで使われないため
-                    // var version = ModUpdater.releases.FirstOrDefault(x => hostVersion.version.ToString() == x.TagName.TrimStart('v')?.Trim('S')?.Trim('s'));
-                    // if (hostVersion.forkId == Main.ForkId && version != null)
-                    // {
-                    //     DownloadButton.OnClick = new();
-                    //     DownloadButton.OnClick.AddListener((Action)(() =>
-                    //     {
-                    //         ModScreen?.gameObject.SetActive(false);
-                    //         ModUpdater.StartUpdate(version.DownloadUrl);
-                    //     }));
-                    //     DownloadButton?.SetButtonEnableState(true);
-                    // }
                 }
             }
             else
@@ -270,13 +231,11 @@ namespace TownOfHost
         public static string backupPlatformName = "";
         private static void Prefix(PlatformSpecificData __instance)
         {
-            // if (!AmongUsClient.Instance.AmHost) return;
             backupPlatformName = __instance.PlatformName;
             __instance.PlatformName += EnterCodeManagerPatch.VersionTag;
         }
         private static void Postfix(PlatformSpecificData __instance)
         {
-            //if (!AmongUsClient.Instance.AmHost) return;
             __instance.PlatformName = backupPlatformName;
         }
     }

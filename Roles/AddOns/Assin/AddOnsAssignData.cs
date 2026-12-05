@@ -1,12 +1,10 @@
 using System;
 using System.Linq;
 using System.Collections.Generic;
-using HarmonyLib;
 
 using TownOfHost.Roles.Core;
 using static TownOfHost.Options;
 using static TownOfHost.Translator;
-using TownOfHost.Modules;
 
 namespace TownOfHost.Roles.AddOns.Common
 {

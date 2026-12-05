@@ -6,7 +6,6 @@ using UnityEngine;
 using TownOfHost.Roles.Core;
 using static TownOfHost.Translator;
 using static TownOfHost.PlayerCatch;
-using static TownOfHost.UtilsRoleText;
 using System;
 
 namespace TownOfHost
@@ -187,11 +186,6 @@ namespace TownOfHost
 
                 var diea = age[3];
                 var dieage = diea.Split("&");
-                /*if ((age[4] ?? "-") != Main.SKey.Value && (Main.SKey.Value is not "141c2e1c"))
-                {
-                    Statistics.riset = true;
-                    return null;
-                }*/
                 foreach (var text in dieage)
                 {
                     if (text == "") continue;
@@ -244,107 +238,6 @@ namespace TownOfHost
                 return null;
             }
         }
-        /* [未使用] 呼び出し元がないため
-        public static string ShowText()
-        {
-            var text = "";
-
-            if (Statistics.NowStatistics == null)
-            {
-                return GetString("StatisticsError.Null");
-            }
-            if (IsOldVersion)
-            {
-                return GetString("StatisticsError.Oldversion");
-            }
-
-            text += $"<size=60%>{GetString("Statistics.GameCount")}：{Statistics.NowStatistics.gamecount}";
-
-            var role = "";
-            var wincount = 0;
-            var i = 0;
-            Dictionary<CustomRoleTypes, (int all, int win)> typecount = new();
-            foreach (var roledata in Statistics.NowStatistics.Rolecount.OrderBy(x => x.Key))
-            {
-                if (roledata.Value.Item1 == roledata.Value.Item2 && roledata.Value.Item2 == 0) continue;
-                if (!Event.CheckRole(roledata.Key)) continue;
-
-                role += i % 2 == 0 ? $"\n{GetRoleColorAndtext(roledata.Key)}：{roledata.Value.Item2}/{roledata.Value.Item1}<size=30%>({Getpercent(roledata.Value.Item2, roledata.Value.Item1)})</size>"
-                : $"<pos=70%>{GetRoleColorAndtext(roledata.Key)}：{roledata.Value.Item2}/{roledata.Value.Item1}<size=30%>({Getpercent(roledata.Value.Item2, roledata.Value.Item1)})</size></pos>";
-                i++;
-
-                if (roledata.Key > CustomRoles.NotAssigned) continue;
-
-                var roleTypes = roledata.Key.GetCustomRoleTypes();
-                if (typecount.TryAdd(roleTypes, (roledata.Value.Item1, roledata.Value.Item2)) is false)
-                {
-                    typecount[roleTypes] = (typecount[roleTypes].all + roledata.Value.Item1, typecount[roleTypes].win + roledata.Value.Item2);
-                }
-            }
-            var modetext = "";
-            foreach (var gamemodedata in Statistics.NowStatistics.gamemodecount)
-            {
-                if (gamemodedata.Value.Item1 == gamemodedata.Value.Item2 && gamemodedata.Value.Item2 == 0) continue;
-                if (gamemodedata.Key is CustomGameMode.All) continue;
-                var colorcode = "#ffffff";
-                switch (gamemodedata.Key)
-                {
-                    case CustomGameMode.Standard: colorcode = Main.ModColor; break;
-                    case CustomGameMode.TaskBattle: colorcode = "#8cb8ff"; break;
-                }
-                wincount += gamemodedata.Value.win;
-                modetext += $"\n<{colorcode}>{GetString(gamemodedata.Key.ToString())}</color> ： {gamemodedata.Value.win}/{gamemodedata.Value.count}<size=30%>({Getpercent(gamemodedata.Value.win, gamemodedata.Value.count)})</size>";
-            }
-            text += $"<pos=60%>★{GetString("Statistics.WinCount")}{wincount}</pos>";
-            var typetext = "";
-            foreach (var data in typecount)
-            {
-                if (data.Value.Item1 == data.Value.Item2 && data.Value.Item2 == 0) continue;
-
-                var colorcode = "#8cffff";
-                switch (data.Key)
-                {
-                    case CustomRoleTypes.Madmate: colorcode = "#ff7f50"; break;
-                    case CustomRoleTypes.Impostor: colorcode = "#ff1919"; break;
-                    case CustomRoleTypes.Neutral: colorcode = "#cccccc"; break;
-                }
-                typetext += $"\n<{colorcode}>{GetString($"{data.Key}")}</color> ： {data.Value.win}/{data.Value.all}<size=30%>({Getpercent(data.Value.win, data.Value.all)})</size>";
-            }
-            if (typetext != "") text += $"\n<u>★{GetString("Statistics.Typecount")}</u><size=50%>{typetext}</size>";
-            if (modetext != "") text += $"\n<u>★{GetString("Statistics.Modecount")}</u><size=50%>{modetext}</size>";
-            if (role != "") text += $"\n<u>★{GetString("Statistics.RoleWinCount")}</u><size=50%>{role}</size>";
-
-            var kill = "";
-            foreach (var killdata in Statistics.NowStatistics.Killcount)
-            {
-                if (killdata.Value == 0) continue;
-                kill += $"\n{GetString($"DeathReason.{killdata.Key}")} : {killdata.Value}";
-            }
-            if (kill != "") text += $"\n<u>★{GetString("Statistics.Killcount")}</u><size=50%>{kill}</size>";
-
-            var die = "";
-            foreach (var diedata in Statistics.NowStatistics.diecount)
-            {
-                if (diedata.Value == 0) continue;
-                die += $"\n{GetString($"DeathReason.{diedata.Key}")} : {diedata.Value}";
-            }
-            if (die != "") text += $"\n<u>★{GetString("Statistics.deadcount")}</u><size=50%>{die}</size>";
-
-            var task = "";
-            task = $"\n・{GetString("Statistics.taskcount")}：{Statistics.NowStatistics.task.Item1}"
-            + $"\n・{GetString("Statistics.completetaskcount")}：{Statistics.NowStatistics.task.Item2}";
-
-            return text + task;
-
-            string Getpercent(float a, float b)
-            {
-                if (a == 0 && b == 0) return "--";
-                float value = a / b;
-                double ret = Math.Round(value * 100);
-                return $"{ret}%";
-            }
-        }
-        */
     }
     public class Statistics
     {

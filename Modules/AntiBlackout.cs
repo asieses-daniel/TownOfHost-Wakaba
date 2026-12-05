@@ -11,7 +11,6 @@ using TownOfHost.Patches;
 using TownOfHost.Roles.AddOns.Common;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
-using TownOfHost.Roles.Impostor;
 using static TownOfHost.Modules.MeetingVoteManager;
 
 namespace TownOfHost
@@ -25,7 +24,6 @@ namespace TownOfHost
         public static Dictionary<byte, (bool isDead, bool Disconnected)> isDeadCache = new();
         public static List<byte> isRoleCache = new();
         public static VoteResult? voteresult;
-        //private static Dictionary<(byte, byte), RoleTypes> RoleTypeCache = new();
         private readonly static LogHandler logger = Logger.Handler("AntiBlackout");
         public const int MustPlayerCount = 4;
 
@@ -220,7 +218,6 @@ namespace TownOfHost
                 _ = new LateTask(() => Main.CanUseAbility = true, 1f, "", true);
                 //個々視点のみになってるっぽい。会議時とかそういう場で相互性が取れなくなる。
                 //1000msとか行ったら暗転するけどそこまで考えるのは...
-                //_ = new LateTask(() => SendGameData(), 1f, "SetAllPlayerData", true);
             }
             if (Player != PlayerControl.LocalPlayer)
             {
@@ -307,7 +304,6 @@ namespace TownOfHost
                 }
                 sender.EndMessage();
                 sender.SendMessage();
-                //Player.Revive();
             }
 
             Player.GetPlayerState().IsBlackOut = false;
@@ -329,7 +325,6 @@ namespace TownOfHost
                     else
                     {
                         Player.Exiled();
-                        //Player.RpcExileV3();
                         if (Player.PlayerId == PlayerControl.LocalPlayer.PlayerId && Player.IsGhostRole())
                         {
                             Player.RpcSetRole(Player.Is(CustomRoles.SpiritGuide) ? RoleTypes.SpiritGuide : RoleTypes.GuardianAngel, true);
@@ -346,32 +341,6 @@ namespace TownOfHost
             }
         }
 
-        ///<summary>
-        ///一時的にIsDeadを本来のものに戻した状態でコードを実行します
-        ///<param name="action">実行内容</param>
-        ///</summary>
-        public static void TempRestore(Action action)
-        {
-            logger.Info("==Temp Restore==");
-            //IsDeadが上書きされた状態でTempRestoreが実行されたかどうか
-            bool before_IsCached = IsCached;
-            try
-            {
-                if (before_IsCached) RestoreIsDead(doSend: false);
-                action();
-            }
-            catch (Exception ex)
-            {
-                logger.Warn("AntiBlackout.TempRestore内で例外が発生しました");
-                logger.Exception(ex);
-            }
-            finally
-            {
-                if (before_IsCached) SetIsDead(doSend: false);
-                logger.Info("==/Temp Restore==");
-            }
-        }
-
         [GameModuleInitializer]
         public static void Reset()
         {
@@ -380,7 +349,6 @@ namespace TownOfHost
             if (isRoleCache == null) isRoleCache = new();
             isRoleCache.Clear();
             isDeadCache.Clear();
-            //RoleTypeCache.Clear();
             voteresult = null;
             IsCached = false;
             Iswaitsend = false;

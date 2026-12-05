@@ -9,7 +9,6 @@ using AmongUs.GameOptions;
 using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
-using TownOfHost.Roles.Crewmate;
 using static TownOfHost.Roles.Core.Interfaces.ISchrodingerCatOwner;
 
 namespace TownOfHost.Roles.Neutral;
@@ -103,12 +102,6 @@ public sealed class SchrodingerCat : RoleBase, IAdditionalWinner, IDeathReasonSe
         if (info.IsSuicide) return true;
         if (killer.GetRoleClass() is not ISchrodingerCatOwner) return true;
 
-        // [未使用] 削除済みの役職（グリムリーパー・ばけねこ）専用のため
-        // if (killer.Is(CustomRoles.GrimReaper) || killer.Is(CustomRoles.BakeCat))
-        // {
-        //     return true;
-        // }
-        // else
             if (Team == TeamType.None)
             {
                 info.CanKill = false;
@@ -152,12 +145,6 @@ public sealed class SchrodingerCat : RoleBase, IAdditionalWinner, IDeathReasonSe
             {
                 if (member.GetCustomRole().IsMadmate()) continue;
                 var rolecolor = RoleInfo.RoleColorCode;
-                // [未使用] 削除済みの役職（狼少年）専用のため
-                // if (member.Is(CustomRoles.WolfBoy))
-                // {
-                //     if (killerRoleId is not CustomRoles.WolfBoy) continue;
-                //     rolecolor = "#ffffff";
-                // }
                 NameColorManager.Add(member.PlayerId, Player.PlayerId, rolecolor);
                 NameColorManager.Add(Player.PlayerId, member.PlayerId);
             }
@@ -165,11 +152,6 @@ public sealed class SchrodingerCat : RoleBase, IAdditionalWinner, IDeathReasonSe
         else
         {
             var rolecolor = RoleInfo.RoleColorCode;
-            // [未使用] 削除済みの役職（狼少年）専用のため
-            // if (killer.Is(CustomRoles.WolfBoy))
-            // {
-            //     rolecolor = "#ffffff";
-            // }
             NameColorManager.Add(killer.PlayerId, Player.PlayerId, rolecolor);
             NameColorManager.Add(Player.PlayerId, killer.PlayerId);
         }
@@ -203,11 +185,6 @@ public sealed class SchrodingerCat : RoleBase, IAdditionalWinner, IDeathReasonSe
             TeamType.Crew,
             TeamType.Mad,
         };
-        // [未使用] 削除済みの役職（エゴイスト）専用のため
-        // if (CustomRoles.Egoist.IsPresent())
-        // {
-        //     candidates.Add(TeamType.Egoist);
-        // }
         if (CustomRoles.Jackal.IsPresent() || CustomRoles.JackalMafia.IsPresent() || CustomRoles.JackalAlien.IsPresent() || CustomRoles.JackalWolf.IsPresent())
         {
             candidates.Add(TeamType.Jackal);
@@ -223,13 +200,6 @@ public sealed class SchrodingerCat : RoleBase, IAdditionalWinner, IDeathReasonSe
             TeamType.Mad => CustomWinnerHolder.winners.Contains(CustomWinner.Impostor),
             TeamType.Crew => CustomWinnerHolder.winners.Contains(CustomWinner.Crewmate),
             TeamType.Jackal => CustomWinnerHolder.winners.Contains(CustomWinner.Jackal),
-            // [未使用] 該当する陣営に変化する役職が存在しないため
-            // TeamType.Egoist => CustomWinnerHolder.winners.Contains(CustomWinner.Egoist),
-            // TeamType.CountKiller => CustomWinnerHolder.winners.Contains(CustomWinner.CountKiller),
-            // TeamType.Remotekiller => CustomWinnerHolder.winners.Contains(CustomWinner.Remotekiller),
-            // TeamType.DoppelGanger => CustomWinnerHolder.winners.Contains(CustomWinner.DoppelGanger),
-            // TeamType.MilkyWay => CustomWinnerHolder.winners.Contains(CustomWinner.MilkyWay),
-            // TeamType.Betrayer => CustomWinnerHolder.winners.Contains(CustomWinner.MadBetrayer),
             _ => null,
         };
         if (!won.HasValue)

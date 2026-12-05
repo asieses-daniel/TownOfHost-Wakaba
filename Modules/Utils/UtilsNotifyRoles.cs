@@ -4,15 +4,11 @@ using System.Data;
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 using HarmonyLib;
-using UnityEngine;
 
 using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Impostor;
-using TownOfHost.Roles.Neutral;
 using TownOfHost.Roles.AddOns.Common;
-using TownOfHost.Roles.AddOns.Neutral;
-using TownOfHost.Roles.AddOns.Impostor;
 
 using static TownOfHost.Utils;
 using static TownOfHost.RandomSpawn;
@@ -29,7 +25,6 @@ namespace TownOfHost
         private static StringBuilder TargetMark = new(20);
         private static StringBuilder TargetSuffix = new(20);
 
-        public static bool NowSend;
         /// <summary>
         /// タスクターン中の役職名の変更
         /// </summary>
@@ -169,7 +164,6 @@ namespace TownOfHost
                     //RealNameを取得 なければ現在の名前をRealNamesに書き込む
                     string SeerRealName = seer.GetRealName(false);
 
-
                     if (TemporaryName ?? false)
                         SeerRealName = name;
 
@@ -194,7 +188,6 @@ namespace TownOfHost
                     SelfName = SelfSuffix.ToString() == "" ? SelfName : ($"\n{SelfName}" + "<line-height=85%>\r\n " + SelfSuffix.ToString() + "</line-height>");
                     SelfName = "<line-height=85%>" + SelfName + "\r\n";
                     SelfName = SelfName.RemoveDeltext("color=#", "#");
-                    //SelfName = $"\n\n\n\n\n\n{SelfName}{(SelfSuffix.ToString() == "" ? "\n\n\n\n\n\n" : "\n\n\n\n")}<{Main.ModColor}55>TOH-K</color>";
 
                     if (SelfName.Length > 340 && IsRestriction())
                     {
@@ -286,18 +279,10 @@ namespace TownOfHost
                             var tageri = target.GetLoverRole();
                             var seerisone = seerSubrole.Contains(CustomRoles.OneLove);
                             var targetsubrole = target.GetCustomSubRoles();
-                            // [未使用] 削除済みの役職（片思い）専用のため
-                            // var seenIsOne = targetsubrole.Contains(CustomRoles.OneLove);
                             if (seerri == tageri && seer.IsLovers() && !seerisone)
                                 TargetMark.Append(ColorString(GetRoleColor(seerri), "♥"));
                             else if (seer.Data.IsDead && !seer.Is(tageri) && tageri != CustomRoles.NotAssigned && !seerisone)
                                 TargetMark.Append(ColorString(GetRoleColor(tageri), "♥"));
-
-                            // [未使用] 削除済みの役職（片思い）専用のため
-                            // if ((seerisone && seenIsOne)
-                            // || ((seer.Data.IsDead || seerisone) && target.PlayerId == Lovers.OneLovePlayer.BelovedId)
-                            // )
-                            //     TargetMark.Append("<#ff7961>♡</color>");
 
                             if (seerConnecting && targetsubrole.Contains(CustomRoles.Connecting) && (role is not CustomRoles.WolfBoy || !seerisAlive)
                             || (seer.Data.IsDead && !seerConnecting && targetsubrole.Contains(CustomRoles.Connecting))
@@ -320,7 +305,6 @@ namespace TownOfHost
                             var targetRoleData = GetRoleNameAndProgressTextData(seer, target, false);
                             var TargetRoleText = targetRoleData.enabled ? $"<size={fontSize}>{targetRoleData.text}</size>\r\n" : $"";
 
-
                             TargetSuffix.Clear();
                             //seerに関わらず発動するLowerText
                             TargetSuffix.Append(CustomRoleManager.GetLowerTextOthers(seer, target, isForMeeting: false));
@@ -336,7 +320,6 @@ namespace TownOfHost
                                 //seer役職が対象のMark
                                 TargetMark.Append(seerRole?.GetMark(seer, target, false) ?? "");
                                 TargetSuffix.Append(seerRole?.GetSuffix(seer, target, isForMeeting: false) ?? "");
-
                             }
 
                             //RealNameを取得 なければ現在の名前をRealNamesに書き込む
@@ -437,13 +420,6 @@ namespace TownOfHost
             /* 会議拡張の奴 */
             var secondpcMinfo = $"<voffset=20><line-height=0><{Main.ModColor}><size=85%>{Main.ModName}</size>\t\t \n \t\t</color><size=70%><#ffffff>v{Main.PluginShowVersion}</color></size></voffset>";
             var Minfo = $"\n<line-height=0><voffset=17.5><#fc9003>Day.{UtilsGameLog.day}</color>" + Bakery.BakeryMark() + $"<voffset=15>\n{ExtendedMeetingText}";
-            // [未使用] ゲッサーのコマンドはゲーム内コマンド無効化により使えないため（案内表示）
-            // if (CustomRolesHelper.CheckGuesser() || PlayerCatch.AllPlayerControls.Any(pc => pc.Is(CustomRoles.Guesser)))
-            // {
-            //     secondpcMinfo += $"<voffset=17.5>\n<#999900><size=60%>{Translator.GetString("GuessInfoForVanilla").RemoveColorTags()}</size>";
-            // }
-            //seer:ここで行われた変更を見ることができるプレイヤー
-            //target:seerが見ることができる変更の対象となるプレイヤー
             foreach (var seer in PlayerControl.AllPlayerControls)
             {
                 //seerが落ちているときに何もしない
@@ -579,7 +555,6 @@ namespace TownOfHost
                     SelfName = SelfName.RemoveDeltext("color=#", "#");
                     Logger.Info($"{seer.Data?.GetLogPlayerName() ?? "???"}(Me) => {SelfName}", "NotifyRoles");
                     //適用
-                    //Logger.Info(SelfName, "Name");
                     if (SelfName.Length > 340 && IsRestriction())
                     {
                         Logger.Error($"Large!{seer.PlayerId}:{SelfName}", "MNotifyRoles_Large");
@@ -647,18 +622,10 @@ namespace TownOfHost
                             var tageri = target.GetLoverRole();
                             var seerisone = seerSubrole.Contains(CustomRoles.OneLove);
                             var targetsubrole = target.GetCustomSubRoles();
-                            // [未使用] 削除済みの役職（片思い）専用のため
-                            // var seenIsOne = targetsubrole.Contains(CustomRoles.OneLove);
                             if (seerri == tageri && seer.IsLovers() && !seerisone)
                                 TargetMark.Append(ColorString(GetRoleColor(seerri), "♥"));
                             else if (seer.Data.IsDead && !seer.Is(tageri) && tageri is not CustomRoles.NotAssigned and not CustomRoles.OneLove && !seerisone)
                                 TargetMark.Append(ColorString(GetRoleColor(tageri), "♥"));
-
-                            // [未使用] 削除済みの役職（片思い）専用のため
-                            // if ((seerisone && seenIsOne)
-                            // || ((seer.Data.IsDead || seerisone) && target.PlayerId == Lovers.OneLovePlayer.BelovedId)
-                            // )
-                            //     TargetMark.Append("<#ff7961>♡</color>");
 
                             if (seercone && targetsubrole.Contains(CustomRoles.Connecting) && (role is not CustomRoles.WolfBoy || !seerisAlive)
                             || (seer.Data.IsDead && !seercone && targetsubrole.Contains(CustomRoles.Connecting))
@@ -681,7 +648,6 @@ namespace TownOfHost
                             var targetRoleData = GetRoleNameAndProgressTextData(seer, target, false);
                             var TargetRoleText = targetRoleData.enabled ? $"<size={fontSize}>{targetRoleData.text}</size>\r\n" : $"";
                             var meetingageru = targetRoleData.enabled;
-
 
                             if (TargetRoleText is "" && tageismeI)
                             {
@@ -707,7 +673,6 @@ namespace TownOfHost
                                 //seer役職が対象のMark
                                 TargetMark.Append(seerRole?.GetMark(seer, target, true) ?? "");
                                 TargetSuffix.Append(seerRole?.GetSuffix(seer, target, isForMeeting: true) ?? "");
-
                             }
 
                             //RealNameを取得 なければ現在の名前をRealNamesに書き込む

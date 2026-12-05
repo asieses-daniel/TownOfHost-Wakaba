@@ -3,7 +3,6 @@ using Hazel;
 using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
-using TownOfHost.Roles.Madmate;
 
 namespace TownOfHost.Patches.ISystemType;
 

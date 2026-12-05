@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using UnityEngine;
 using TownOfHost.Roles.Core;
 using static TownOfHost.Options;
 using TownOfHost.Roles.AddOns.Neutral;

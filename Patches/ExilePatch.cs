@@ -1,11 +1,8 @@
 using AmongUs.Data;
 using AmongUs.GameOptions;
 using HarmonyLib;
-using TownOfHost.Modules;
 using TownOfHost.Roles.AddOns.Common;
 using TownOfHost.Roles.Core;
-using TownOfHost.Roles.Impostor;
-using TownOfHost.Roles.Neutral;
 
 namespace TownOfHost
 {
@@ -155,7 +152,6 @@ namespace TownOfHost
                 _ = new LateTask(() =>
                 {
                     exiled = AntiBlackout_LastExiled;
-                    //AntiBlackout.SendGameData();
                 }, 0.5f, "Restore IsDead Task");
                 _ = new LateTask(() =>
                 {
@@ -239,7 +235,6 @@ namespace TownOfHost
             GameStates.AlreadyDied |= !PlayerCatch.IsAllAlive;
             RemoveDisableDevicesPatch.UpdateDisableDevices();
             SoundManager.Instance.ChangeAmbienceVolume(DataManager.Settings.Audio.AmbienceVolume);
-            //ExtendedPlayerControl.RpcResetAbilityCooldownAllPlayer();
             _ = new LateTask(() => Main.CanUseAbility = true, 1f, "", true);
             MeetingStates.First = false;
 

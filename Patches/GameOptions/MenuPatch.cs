@@ -1,12 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using Il2CppSystem.Linq;
 using HarmonyLib;
 using UnityEngine;
 
 using Object = UnityEngine.Object;
-using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using static TownOfHost.Translator;
 using static TownOfHost.GameSettingMenuStartPatch;

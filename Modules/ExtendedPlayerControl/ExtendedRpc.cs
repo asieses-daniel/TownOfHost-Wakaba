@@ -6,7 +6,6 @@ using HarmonyLib;
 using UnityEngine;
 using AmongUs.GameOptions;
 
-using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
 using static TownOfHost.ExtendedPlayerControl;
@@ -17,7 +16,6 @@ namespace TownOfHost
 {
     static class ExtendedRpc
     {
-
         /// <summary>
         /// 役職変える奴。
         /// </summary>
@@ -208,35 +206,6 @@ namespace TownOfHost
             }
         }
 
-        /// <summary>
-        /// 属性変える奴。(一時用)
-        /// </summary>
-        /// <param name="player">対象者</param>
-        /// <param name="role">変更する役職</param>
-        public static void RpcReplaceSubRole(this PlayerControl player, CustomRoles role, bool remove = false)
-        {
-            if (!AmongUsClient.Instance.AmHost || role < CustomRoles.NotAssigned) return;
-            if (player is null) return;
-
-            var state = PlayerState.GetByPlayerId(player.PlayerId);
-            if (state is null) return;
-            if (remove)
-            {
-                if (!state.SubRoles.Contains(role)) return;//不要なRPCは飛ばさない
-                state.RemoveSubRole(role);
-            }
-            else
-            {
-                state.SetSubRole(role, true);
-            }
-
-            MessageWriter writer = AmongUsClient.Instance.StartRpcImmediately(PlayerControl.LocalPlayer.NetId, (byte)CustomRPC.ReplaceSubRole, SendOption.Reliable, -1);
-            writer.Write(player.PlayerId);
-            writer.WritePacked((int)role);
-            writer.Write(remove);
-            AmongUsClient.Instance.FinishRpcImmediately(writer);
-        }
-
         public static void RpcSetNameEx(this PlayerControl player, string name)
         {
             foreach (var seer in PlayerCatch.AllPlayerControls)
@@ -278,8 +247,6 @@ namespace TownOfHost
             if (player == null) return;
 
             var pc = AmongUsClient.Instance.allClients.ToArray().FirstOrDefault(x => x.Id == clientId);
-
-            //Logger.Info($"({pc?.PlayerName ?? "???"}){player?.Data?.GetLogPlayerName() ?? "( ᐛ )"} =>  {role}", "RpcSetRoleDesync");
 
             if (AmongUsClient.Instance.ClientId == clientId)
             {
@@ -576,85 +543,14 @@ namespace TownOfHost
             messageWriter.Write(num);
             AmongUsClient.Instance.FinishRpcImmediately(messageWriter);
         }
-        // [未使用] 呼び出し元がないため
-        // /// <summary>
-        // /// 自身の色を特定の人視点のみ変更する。<br/>
-        // /// 前→変更対象者<br/>
-        // /// target→視認対象者<br/>
-        // /// </summary>
-        // /// <param name="seer">見せる相手</param>
-        // /// <param name="Color">色</param>
-        // public static void RpcChColor(this PlayerControl pc, PlayerControl seer, byte Color, bool NonSkin = false)
-        // {
-        //     if (Options.firstturnmeeting && MeetingStates.FirstMeeting) return;
-        //     if (GameStates.IsLobby) return;
 
-        //     if (seer.PlayerId == PlayerControl.LocalPlayer.PlayerId)
-        //     {
-        //         pc.SetColor(Color);
-        //         /*if (NonSkin)
-        //         {
-        //             pc.SetSkin("", Color);
-        //             pc.SetHat("", Color);
-        //             pc.SetVisor("", Color);
-        //             return;
         //         }*/
-        //     }
-        //     var sender = CustomRpcSender.Create("DChengeColor", SendOption.Reliable);
-        //     sender.StartMessage(seer.GetClientId());
 
-        //     sender.StartRpc(pc.NetId, RpcCalls.SetColor)
-        //     .Write(pc.NetId)
-        //     .Write(Color)
-        //     .EndRpc();
-
-        //     /*if (NonSkin)
-        //     {
-        //         sender.StartRpc(pc.NetId, RpcCalls.SetHatStr)
-        //         .Write("")
-        //         .Write(pc.GetNextRpcSequenceId(RpcCalls.SetHatStr))
-        //         .EndRpc();
-        //         sender.StartRpc(pc.NetId, RpcCalls.SetSkinStr)
-        //         .Write("")
-        //         .Write(pc.GetNextRpcSequenceId(RpcCalls.SetSkinStr))
-        //         .EndRpc();
-        //         sender.StartRpc(pc.NetId, RpcCalls.SetVisorStr)
-        //         .Write("")
-        //         .Write(pc.GetNextRpcSequenceId(RpcCalls.SetVisorStr))
-        //         .EndRpc();
         //     }*/
-        //     sender.EndMessage();
-        //     sender.SendMessage();
-        // }
         public static void OnlySeeMyPet(this PlayerControl pc, string petid = null)
         {
             return;
-            /*
-            petid ??= Camouflage.PlayerSkins.TryGetValue(pc.PlayerId, out var outfit) ? outfit.PetId : "";
-            if (CustomWinnerHolder.WinnerTeam is not CustomWinner.Default) return;
-            //pc.RpcSetPet("");
 
-            foreach (var ap in PlayerCatch.AllPlayerControls)
-            {
-                var petId = "";
-                if (ap.GetClient() == null) continue;
-                if (pc.PlayerId == ap.PlayerId && pc.IsAlive()) petId = petid;
-
-                MessageWriter writer = AmongUsClient.Instance.StartRpcImmediately(pc.NetId, (byte)RpcCalls.SetPetStr, SendOption.None, ap.GetClientId());
-                writer.Write(petId);
-                writer.Write(pc.GetNextRpcSequenceId(RpcCalls.SetPetStr));
-                AmongUsClient.Instance.FinishRpcImmediately(writer);
-            }
-            /*
-            if (pc.IsAlive() && pc.GetClient() != null)
-            {
-                MessageWriter writer = AmongUsClient.Instance.StartRpcImmediately(pc.NetId, (byte)RpcCalls.SetPetStr, SendOption.None, pc.GetClientId());
-                writer.Write(petid);
-                writer.Write(pc.GetNextRpcSequenceId(RpcCalls.SetPetStr));
-                AmongUsClient.Instance.FinishRpcImmediately(writer);
-            }*/
-
-            //pc.RawSetPet(pc.PlayerId == PlayerControl.LocalPlayer.PlayerId ? petid : "pet_EmptyPet", pc.Data.DefaultOutfit.ColorId);
         }
         public static void AllPlayerOnlySeeMePet() => PlayerCatch.AllPlayerControls.Do(pc => pc.OnlySeeMyPet(Camouflage.PlayerSkins.TryGetValue(pc.PlayerId, out var outfit) ? outfit.PetId : ""));
     }

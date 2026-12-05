@@ -346,7 +346,6 @@ namespace TownOfHost.Patches
         }
     }
 
-    //[HarmonyPatch(typeof(CategoryHeaderMasked))]
     public static class CategoryHeaderMaskedPatch
     {
         public static void SetHeader(this CategoryHeaderMasked header, string title, int maskLayer)
@@ -367,7 +366,6 @@ namespace TownOfHost.Patches
         }
     }
 
-    //[HarmonyPatch(typeof(ViewSettingsInfoPanel))]
     public static class ViewSettingsInfoPanelPatch
     {
         public static void SetInfo(this ViewSettingsInfoPanel viewPanel, string title, string valueString, int maskLayer)
@@ -379,7 +377,6 @@ namespace TownOfHost.Patches
         }
     }
 
-    //[HarmonyPatch(typeof(AdvancedRoleViewPanel))]
     public static class AdvancedRoleViewPanelPatch
     {
         public static float SetUp(this AdvancedRoleViewPanel viewPanel, CustomRoles role, float spacingY, int maskLayer)
@@ -423,7 +420,6 @@ namespace TownOfHost.Patches
         }
     }
 
-    //[HarmonyPatch(typeof(CategoryHeaderRoleVariant))]
     public static class CategoryHeaderRoleVariantPatch
     {
         public static void SetHeader(this CategoryHeaderRoleVariant header, CustomRoles role, int maskLayer)

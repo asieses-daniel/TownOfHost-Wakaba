@@ -101,7 +101,6 @@ namespace TownOfHost
         {
             var option = OptionItem.AllOptions.FirstOrDefault(opt => opt.OptionBehaviour == __instance);
             if (option == null) return true;
-            //if (option.Id == 1 && option.CurrentValue == 1 && !Main.TaskBattleOptionv) option.CurrentValue++;
             if (option.Name == "KickModClient") Main.LastKickModClient.Value = true;
             if (option.Name is "Role")
             {
@@ -188,7 +187,6 @@ namespace TownOfHost
         {
             var option = OptionItem.AllOptions.FirstOrDefault(opt => opt.OptionBehaviour == __instance);
             if (option == null) return true;
-            //if (option.Id == 1 && option.CurrentValue == 0 && !Main.TaskBattleOptionv) option.CurrentValue--;
             if (option.Name == "KickModClient") Main.LastKickModClient.Value = false;
 
             if (option.Name is "Role")

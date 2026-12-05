@@ -5,7 +5,6 @@ using AmongUs.GameOptions;
 
 using TownOfHost.Roles.Core;
 using static TownOfHost.Translator;
-using TownOfHost.Roles.Crewmate;
 
 namespace TownOfHost.Roles.Ghost
 {
@@ -84,25 +83,6 @@ namespace TownOfHost.Roles.Ghost
 
                     if (!AntiBlackout.IsSet)
                     {
-                        // [未使用] 削除済みの幽霊役職（デモニックサポーター）専用のため
-                        // if (role is CustomRoles.DemonicSupporter)
-                        // {
-                        //     if (!IsDead)
-                        //     {
-                        //         pc.RpcSetRole(RoleTypes.ImpostorGhost, true);
-                        //     }
-                        //     else
-                        //     {
-                        //         _ = new LateTask(() =>
-                        //             {
-                        //                 if (!GameStates.CalledMeeting)
-                        //                 {
-                        //                     pc.RpcSetRole(RoleTypes.ImpostorGhost, true);
-                        //                 }
-                        //             }, 1.4f, "Fix sabotage");
-                        //     }
-                        //     return;
-                        // }
                         if (!IsDead)
                         {
                             pc.RpcSetRole(role is CustomRoles.SpiritGuide ? RoleTypes.SpiritGuide : RoleTypes.GuardianAngel, true);

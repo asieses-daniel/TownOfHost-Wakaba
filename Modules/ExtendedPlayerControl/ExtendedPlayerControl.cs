@@ -9,13 +9,11 @@ using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
 using TownOfHost.Roles.Impostor;
-using TownOfHost.Roles.Neutral;
 using TownOfHost.Roles.AddOns.Impostor;
 using TownOfHost.Roles.AddOns.Neutral;
 using TownOfHost.Roles.AddOns.Common;
 
 using static TownOfHost.Translator;
-using TownOfHost.Roles.Madmate;
 
 namespace TownOfHost
 {
@@ -103,8 +101,8 @@ namespace TownOfHost
                     player.ResetKillCooldown();
                 }
                 // わかば村: バーサーカーの自動キルをキルボタンのクールと合わせる
-                if (AmongUsClient.Instance.AmHost && player.GetRoleClass() is Roles.Impostor.Berserker ramuchi)
-                    ramuchi.OnSetKillCooldown(0f <= time ? time : Main.AllPlayerKillCooldown[player.PlayerId]);
+                if (AmongUsClient.Instance.AmHost && player.GetRoleClass() is Roles.Impostor.Berserker berserker)
+                    berserker.OnSetKillCooldown(0f <= time ? time : Main.AllPlayerKillCooldown[player.PlayerId]);
                 if (0f <= time)
                 {
                     Main.AllPlayerKillCooldown[player.PlayerId] = time * 2;
@@ -237,7 +235,6 @@ namespace TownOfHost
         {
             if (pc == null || GameStates.IsLobby) return;
             int clientId = pc.GetClientId();
-            // Logger.Info($"{pc}", "ReactorFlash");
             var systemtypes = Utils.GetCriticalSabotageSystemType();
             float FlashDuration = Options.KillFlashDuration.GetFloat();
 
@@ -284,8 +281,6 @@ namespace TownOfHost
         public static bool CanUseSabotageButton(this PlayerControl pc)
         {
             if (pc.GetPlayerState() is null) return false;
-            // [未使用] 削除済みの幽霊役職（デモニックサポーター）専用のため
-            // if (pc.Is(CustomRoles.DemonicSupporter)) return true;
             if (pc.Is(CustomRoles.Amnesia) && !pc.Is(CustomRoleTypes.Impostor)) return false;
             if (GameStates.IsMeeting) return false;
 
@@ -501,13 +496,10 @@ namespace TownOfHost
                         Prefix = mafia.CanUseKillButton() ? "After" : "Before";
                         break;
                     case CustomRoles.MadSnitch:
-                    // [未使用] 削除済みの役職（マッドガーディアン）専用のため
-                    // case CustomRoles.MadGuardian:
                         text = CustomRoles.Madmate.ToString();
                         Prefix = player.GetPlayerTaskState().IsTaskFinished ? "" : "Before";
                         break;
                 }
-
 
             var Info = (role.IsVanilla() ? "Blurb" : "Info") + (InfoLong ? "Long" : "");
             if (player.IsGhostRole())
@@ -705,13 +697,6 @@ namespace TownOfHost
             }
             var players = player.GetPlayersInAbilityRangeSorted(false);
             return players.Count <= 0 ? null : players[0];
-        }
-        public static bool IsWinner(this PlayerControl player, CustomWinner? team = null)
-        {
-            if (CustomWinnerHolder.WinnerIds.Contains(player.PlayerId) && !CustomWinnerHolder.CantWinPlayerIds.Contains(player.PlayerId))
-                return team.HasValue ? CustomWinnerHolder.winners.Contains(team.Value) || CustomWinnerHolder.AdditionalWinnerRoles.Contains((CustomRoles)team.Value)
-                                        : true;
-            return false;
         }
 
         //アプデ対応の参考

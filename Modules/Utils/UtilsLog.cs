@@ -8,14 +8,11 @@ using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using UnityEngine;
 
-using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using static TownOfHost.Utils;
 using static TownOfHost.Translator;
 using static TownOfHost.PlayerCatch;
 using static TownOfHost.UtilsRoleText;
-using TownOfHost.Attributes;
-using Rewired;
 
 namespace TownOfHost
 {
@@ -181,22 +178,8 @@ namespace TownOfHost
                     CustomWinnerColor = GetRoleColorCode(CustomRoles.Crewmate);
                     break;
                 //特殊勝利
-                // [未使用] 削除済みの役職（テロリスト）専用のため
-                // case CustomWinner.Terrorist: barColor = Color.red; break;
                 case CustomWinner.Lovers: barColor = GetRoleColor(CustomRoles.Lovers); break;
-                // [未使用] ラバーズ（色違い）・マドンナ・片思いは割り当てられないため
-                // case CustomWinner.RedLovers: barColor = GetRoleColor(CustomRoles.RedLovers); break;
-                // case CustomWinner.YellowLovers: barColor = GetRoleColor(CustomRoles.YellowLovers); break;
-                // case CustomWinner.BlueLovers: barColor = GetRoleColor(CustomRoles.BlueLovers); break;
-                // case CustomWinner.GreenLovers: barColor = GetRoleColor(CustomRoles.GreenLovers); break;
-                // case CustomWinner.WhiteLovers: barColor = GetRoleColor(CustomRoles.WhiteLovers); break;
-                // case CustomWinner.PurpleLovers: barColor = GetRoleColor(CustomRoles.PurpleLovers); break;
-                // case CustomWinner.MadonnaLovers: barColor = GetRoleColor(CustomRoles.MadonnaLovers); break;
                 case CustomWinner.PureLovers: barColor = GetRoleColor(CustomRoles.PureLovers); break;
-                // [未使用] 削除済みの役職（片思い）専用のため
-                // case CustomWinner.OneLove: CustomWinnerText = ColorString(GetRoleColor(CustomRoles.OneLove), GetString("OneLoveWin")); barColor = GetRoleColor(CustomRoles.OneLove); break;
-                // [未使用] 削除済みの役職（ベガ/アルタイル）専用のため
-                // case CustomWinner.MilkyWay: var MilkyWayColor = StringHelper.CodeColor("#f0e7a8"); CustomWinnerText = ColorString(MilkyWayColor, GetString("TeamMilkyWay")); barColor = MilkyWayColor; break;
                 case CustomWinner.TaskPlayerB:
                     if (winnerList.Count is 0) break;
                     if (winnerList.Count == 1)
@@ -334,11 +317,6 @@ namespace TownOfHost
             if (Options.ExChatMonochrome.GetBool() || IsMonochrome) text = text.RemoveColorTags();
             SendMessage(text, PlayerId, checkl: true, setsize: true);
         }
-        // [未使用] ゲーム内コマンド専用で呼び出し元がないため
-        // public static void ShowLastWins(byte PlayerId = byte.MaxValue)
-        // {
-        //     SendMessage("<size=0>", PlayerId, $"{SetEverythingUpPatch.LastWinsText}");
-        // }
         public static void ShowKillLog(byte PlayerId = byte.MaxValue, bool IsMonochrome = false)
         {
             if (GameStates.IsInGame)
@@ -372,43 +350,7 @@ namespace TownOfHost
                     break;
                 }
             }
-            //SendMessage(/*EndGamePatch.KillLog*/, PlayerId);
         }
-        // [未使用] ゲーム内コマンド専用で呼び出し元がないため
-        // public static void ShowAchievement(byte playerid)
-        // {
-        //     if (GameStates.IsInGame)
-        //     {
-        //         SendMessage(GetString("CantUse.Achievement"), playerid);
-        //         return;
-        //     }
-        //     var key = playerid.GetPlayerControl().GetClient()?.ProductUserId ?? $"{GetPlayerInfoById(playerid).GetLogPlayerName()}";
-        //     if (Achievements.AllPlayerAchievements.TryGetValue(key, out var achievements) && achievements?.Count is not null and not 0)
-        //     {
-        //         var text = GetString("Achievement") + "<size=80%>";
-        //         foreach (var achievement in achievements)
-        //         {
-        //             var mark = "";
-        //             var color = "";
-        //             switch (achievement.Difficulty)
-        //             {
-        //                 case 0: mark += "◎"; color = "<#674020>"; break;
-        //                 case 1: mark += "◆"; color = "<#aacbf7>"; break;
-        //                 case 2: mark += "★"; color = "<#ffea4e>"; break;
-        //                 case 3: mark += "ф"; color = "<#17f7aa>"; break;
-        //             }
-        //             text += $"\n{color}{mark}" + "  ";
-        //             text += $"～{Achievements.GetAchievementNames(achievement, "Title")}～</color>" +
-        //             (achievement.role is CustomRoles.NotAssigned ? "" : $"<size=60%>({GetRoleColorAndtext(achievement.role)})</size>");
-        //             text += $"<size=60%>{Achievements.GetAchievementNames(achievement, "Info")}</size>";
-        //         }
-        //         SendMessage(text, playerid);
-        //     }
-        //     else
-        //     {
-        //         SendMessage(GetString("Null.Achievement"), playerid);
-        //     }
-        // }
         public static void Reset()
         {
             Main.showkillbutton = false;
@@ -454,7 +396,6 @@ namespace TownOfHost
             StringBuilder sb;
             if (GameModeManager.IsStandardClass())
             {
-
                 sb = new StringBuilder("```cs\n").Append(GetString("Roles")).Append(':');
                 sb.AppendFormat("\n# {0}:{1}", GetRoleName(CustomRoles.GM), Options.EnableGM.GetString().RemoveHtmlTags());
                 CustomRoleTypes? rr = null;//☆インポスターも表示させるため
@@ -501,52 +442,6 @@ namespace TownOfHost
             sb.Append("\n```");
             Webhook.Send(sb.ToString());
         }
-        /* [未使用] 呼び出し元がないため
-        public static void WH_ShowLastResult()
-        {
-            var sb = new StringBuilder();
-
-            var winnerColor = ((CustomRoles)CustomWinnerHolder.WinnerTeam).GetRoleInfo()?.RoleColor ?? Palette.DisabledGrey;
-            var tb = Options.CurrentGameMode == CustomGameMode.TaskBattle;
-            sb.Append(GetString("LastResult"));
-            if (!tb) sb.Append("\n## ").Append(SetEverythingUpPatch.LastWinsText).Append('\n');
-            List<byte> cloneRoles = new(PlayerState.AllPlayerStates.Keys);
-            foreach (var id in Main.winnerList)
-            {
-                var sr = GetSubRolesText(id).RemoveColorTags() != "";
-                sb.Append("\n**★ ").Append(Main.AllPlayerNames[id] + "**");
-                if (!tb)
-                {
-                    sb.Append("\n┣  ").Append(GetVitalText(id)).Append('　');
-                    sb.Append(GetProgressText(id, ShowManegementText: false, gamelog: true).RemoveColorTags());
-                    sb.Append(sr ? "\n┣  " : "\n┗   ").Append(GetTrueRoleName(id, false).RemoveColorTags());
-                    if (sr) sb.Append("\n┗  ").Append(GetSubRolesText(id).RemoveColorTags());
-                }
-                else
-                {
-                    sb.Append('\n').Append($"{Main.AllPlayerNames[id]}{GetString("Win")}").Append('\n');
-                    sb.Append('　').Append(GetProgressText(id, ShowManegementText: false, gamelog: true).RemoveColorTags());
-                }
-                cloneRoles.Remove(id);
-            }
-            foreach (var id in cloneRoles)
-            {
-                var sr = GetSubRolesText(id).RemoveColorTags() != "";
-                sb.Append("\n〇 ").Append(Main.AllPlayerNames[id]);
-                if (!tb)
-                {
-                    sb.Append("\n┣  ").Append(GetVitalText(id)).Append('　');
-                    sb.Append(GetProgressText(id, ShowManegementText: false, gamelog: true).RemoveColorTags());
-                    sb.Append(sr ? "\n┣  " : "\n┗   ").Append(GetTrueRoleName(id, false).RemoveColorTags());
-                    if (sr) sb.Append("\n┗  ").Append(GetSubRolesText(id).RemoveColorTags());
-                }
-                else
-                    sb.Append('　').Append(GetProgressText(id, gamelog: true).RemoveColorTags());
-            }
-            Webhook.Send(sb.ToString());
-            Webhook.Send($"```\n{EndGamePatch.KillLog.RemoveHtmlTags()}\n```");
-        }
-        */
     }
 }
     #endregion

@@ -1,6 +1,5 @@
 using HarmonyLib;
 using TownOfHost.Roles.Core;
-using TownOfHost.Roles.Neutral;
 
 namespace TownOfHost;
 

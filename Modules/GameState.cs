@@ -190,7 +190,6 @@ namespace TownOfHost
         public int CompletedTasksCount;
         public bool hasTasks;
         public int RemainingTasksCount => AllTasksCount - CompletedTasksCount;
-        public bool DoExpose => RemainingTasksCount <= Options.SnitchExposeTaskLeft && hasTasks;
         public bool IsTaskFinished => RemainingTasksCount <= 0 && hasTasks;
         public TaskState()
         {
@@ -258,11 +257,6 @@ namespace TownOfHost
             tag = tag_str;
             this.forkId = forkId;
         }
-        // [未使用] 呼び出し元がないため
-        // public bool IsEqual(PlayerVersion pv)
-        // {
-        //     return pv.version == version && pv.tag == tag;
-        // }
     }
     public static class GameStates
     {
@@ -288,7 +282,6 @@ namespace TownOfHost
         public static bool IsModHost => Main.playerVersion.ContainsKey(0);//PlayerControl.AllPlayerControls.ToArray().FirstOrDefault(x => x.PlayerId == 0 && x.IsModClient());
         public static bool IsLobby => AmongUsClient.Instance.GameState == AmongUsClient.GameStates.Joined;
         public static bool IsInGame => InGame;
-        public static bool IsEnded => AmongUsClient.Instance.GameState == AmongUsClient.GameStates.Ended;
         public static bool IsNotJoined => AmongUsClient.Instance.GameState == AmongUsClient.GameStates.NotJoined;
         public static bool IsOnlineGame => AmongUsClient.Instance.NetworkMode == NetworkModes.OnlineGame;
         public static bool IsLocalGame => AmongUsClient.Instance.NetworkMode == NetworkModes.LocalGame;

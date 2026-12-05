@@ -6,7 +6,6 @@ using HarmonyLib;
 
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
-using TownOfHost.Modules;
 
 namespace TownOfHost.Roles.Impostor;
 
@@ -40,7 +39,6 @@ public sealed class TeleportKiller : RoleBase, IImpostor
         TeleportKillerLadderFall = OptionTeleportKillerLadderFall.GetBool();
         //ZiplineFall = OptionZiplineFall.GetBool(); ziplineってどうやってチェックするの..
         TeleportKillerDokkaaaan = OptionTeleportKillerDokkaaaan.GetBool();
-        //LeaveSkin = OptionLeaveSkin.GetBool();
         TeleportKillerKillCooldownReset = OptionTeleportKillerKillCooldownReset.GetBool();
         DeathReason = OptionDeathReason.GetBool();
         usecount = 0;
@@ -73,9 +71,7 @@ public sealed class TeleportKiller : RoleBase, IImpostor
     static OptionItem OptionTeleportKillerVentgaaa;
     static OptionItem OptionTeleportKillerPlatformFall;
     static OptionItem OptionTeleportKillerLadderFall;
-    //static OptionItem OptionZiplineFall;
     static OptionItem OptionTeleportKillerDokkaaaan;
-    //static OptionItem OptionLeaveSkin;
     static OptionItem OptionTeleportKillerKillCooldownReset;
     static OptionItem OptionDeathReason;
     static float KillCooldown;
@@ -86,9 +82,7 @@ public sealed class TeleportKiller : RoleBase, IImpostor
     static bool TeleportKillerVentgaaa; //↓ターゲットが使ってると自爆する系
     static bool TeleportKillerPlatformFall;
     static bool TeleportKillerLadderFall;
-    //static bool ZiplineFall;
     static bool TeleportKillerDokkaaaan; //ターゲットが死んでいると自爆する
-    //static bool LeaveSkin;
     static bool TeleportKillerKillCooldownReset;
     static bool DeathReason;
     List<byte> TeleportandKill;
@@ -109,9 +103,7 @@ public sealed class TeleportKiller : RoleBase, IImpostor
         OptionTeleportKillerVentgaaa = BooleanOptionItem.Create(RoleInfo, 15, OptionName.TeleportKillerVentgaaa, false, false, OptionTeleportKillerFall);
         OptionTeleportKillerPlatformFall = BooleanOptionItem.Create(RoleInfo, 16, OptionName.TeleportKillerPlatformFall, false, false, OptionTeleportKillerFall);
         OptionTeleportKillerLadderFall = BooleanOptionItem.Create(RoleInfo, 17, OptionName.TeleportKillerLadderFall, false, false, OptionTeleportKillerFall);
-        //OptionZiplineFall = BooleanOptionItem.Create(RoleInfo, 18, OptionName.ZiplineFall, false, false,OptionTeleportKillerFall);
         OptionTeleportKillerDokkaaaan = BooleanOptionItem.Create(RoleInfo, 19, OptionName.TeleportKillerDokkaaaan, false, false, OptionTeleportKillerFall);
-        //OptionLeaveSkin = BooleanOptionItem.Create(RoleInfo, 15, OptionName.LeaveSkin, false, false);
         OptionTeleportKillerKillCooldownReset = BooleanOptionItem.Create(RoleInfo, 20, OptionName.TeleportKillerKillCooldownReset, false, false);
         OptionDeathReason = BooleanOptionItem.Create(RoleInfo, 21, OptionName.TeleportKillerChangeDeathReason, false, false);
     }
@@ -285,7 +277,6 @@ public sealed class TeleportKiller : RoleBase, IImpostor
     public override void ApplyGameOptions(IGameOptions opt)
     {
         AURoleOptions.ShapeshifterCooldown = Cooldown;
-        //AURoleOptions.ShapeshifterLeaveSkin = LeaveSkin;
         AURoleOptions.ShapeshifterDuration = Duration;
         AURoleOptions.KillCooldown = KillCooldown;
     }

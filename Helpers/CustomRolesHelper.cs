@@ -1,10 +1,7 @@
 using AmongUs.GameOptions;
 using System.Linq;
-using TownOfHost.Roles;
-using TownOfHost.Roles.AddOns.Impostor;
 using TownOfHost.Roles.AddOns.Neutral;
 using TownOfHost.Roles.Core;
-using TownOfHost.Roles.Madmate;
 
 namespace TownOfHost
 {
@@ -193,24 +190,12 @@ namespace TownOfHost
         public static bool IsLovers(this PlayerControl pc, bool checkonelover = true)
         {
             return pc.Is(CustomRoles.Lovers) || pc.Is(CustomRoles.RedLovers) ||
-            // [未使用] ラバーズ（色違い）・マドンナ・片思いは割り当てられないため
-            // pc.Is(CustomRoles.YellowLovers) || pc.Is(CustomRoles.BlueLovers) ||
-            // pc.Is(CustomRoles.GreenLovers) || pc.Is(CustomRoles.WhiteLovers) ||
-            // pc.Is(CustomRoles.PurpleLovers) || pc.Is(CustomRoles.MadonnaLovers) ||
             pc.Is(CustomRoles.PureLovers) ||
             (pc.Is(CustomRoles.OneLove) && checkonelover);
         }
         public static bool IsLovers(this CustomWinner winner)
         {
             return winner is CustomWinner.Lovers or
-                            // [未使用] ラバーズ（色違い）・マドンナ・片思いは割り当てられないため
-                            // CustomWinner.RedLovers or
-                            // CustomWinner.BlueLovers or
-                            // CustomWinner.YellowLovers or
-                            // CustomWinner.GreenLovers or
-                            // CustomWinner.WhiteLovers or
-                            // CustomWinner.PurpleLovers or
-                            // CustomWinner.MadonnaLovers or
                             CustomWinner.PureLovers or
                             CustomWinner.OneLove;
         }
@@ -222,25 +207,9 @@ namespace TownOfHost
                 switch (sub)
                 {
                     case CustomRoles.Lovers: return CustomRoles.Lovers;
-                    // [未使用] ラバーズ（色違い）・マドンナ・片思いは割り当てられないため
-                    // case CustomRoles.RedLovers: return CustomRoles.RedLovers;
-                    // case CustomRoles.YellowLovers: return CustomRoles.YellowLovers;
-                    // case CustomRoles.BlueLovers: return CustomRoles.BlueLovers;
-                    // case CustomRoles.GreenLovers: return CustomRoles.GreenLovers;
-                    // case CustomRoles.WhiteLovers: return CustomRoles.WhiteLovers;
-                    // case CustomRoles.PurpleLovers: return CustomRoles.PurpleLovers;
-                    // case CustomRoles.OneLove: return CustomRoles.OneLove;
-                    // case CustomRoles.MadonnaLovers: return CustomRoles.MadonnaLovers;
                     case CustomRoles.PureLovers: return CustomRoles.PureLovers;
                 }
             return CustomRoles.NotAssigned;
-        }
-        public static bool IsWhiteCrew(this CustomRoles roles)
-        {
-            return
-                roles is
-                CustomRoles.UltraStar or
-                CustomRoles.TaskStar;
         }
         public static bool IsGhostRole(this PlayerControl pc) => PlayerState.GetByPlayerId(pc.PlayerId)?.GhostRole.IsGhostRole() ?? false;
         public static bool IsGhostRole(this CustomRoles role)
@@ -261,13 +230,6 @@ namespace TownOfHost
         public static bool IsStartedRole(this CustomRoles role) => role is not
             CustomRoles.NotAssigned and not CustomRoles.TaskPlayerB and not CustomRoles.HASFox and not
              CustomRoles.HASTroll and not CustomRoles.MMArcher;
-        // [未使用] ゲッサーは役職になり、CheckGuesser から使われなくなったため
-        // static System.Collections.Generic.List<CustomRoles> GiveGuesserrole =
-        // [
-        //     CustomRoles.Cakeshop,
-        //     CustomRoles.SantaClaus,
-        //     CustomRoles.Fortuner
-        // ];
         public static bool CheckGuesser() => GuessManager.IsGuesserEnabled();
         public static CustomRoleTypes GetCustomRoleTypes(this CustomRoles role)
         {

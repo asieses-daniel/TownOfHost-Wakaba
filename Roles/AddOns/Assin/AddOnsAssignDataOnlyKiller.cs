@@ -1,12 +1,10 @@
 using System;
 using System.Linq;
 using System.Collections.Generic;
-using HarmonyLib;
 
 using TownOfHost.Roles.Core;
 using static TownOfHost.Options;
 using static TownOfHost.Translator;
-using TownOfHost.Modules;
 
 namespace TownOfHost.Roles.AddOns.Common
 {
@@ -144,24 +142,6 @@ namespace TownOfHost.Roles.AddOns.Common
                     }
                 }
             }
-            /*
-                        if (data.MadmateMaximum != null)
-                        {
-                            var MadmateMaximum = data.MadmateMaximum.GetInt();
-                            if (MadmateMaximum > 0)
-                            {
-                                var Madmates = validPlayers.Where(pc
-                                    => pc.Is()).ToList();
-                                for (var i = 0; i < MadmateMaximum; i++)
-                                {
-                                    if (Madmates.Count == 0) break;
-                                    var selectedMadmate = Madmates[rnd.Next(Madmates.Count)];
-                                    candidates.Add(selectedMadmate);
-                                    Madmates.Remove(selectedMadmate);
-                                }
-                            }
-                        }
-            */
             if (data.NeutralMaximum != null)
             {
                 var neutralMaximum = data.NeutralMaximum.GetInt();

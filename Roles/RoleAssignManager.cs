@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AmongUs.GameOptions;
-using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using static TownOfHost.Translator;
 
@@ -148,7 +147,6 @@ namespace TownOfHost.Roles
             }
 
             AssignRoleList.Sort();
-
 
             foreach (var role in AssignRoleList)
             {
@@ -371,14 +369,6 @@ namespace TownOfHost.Roles
                 role switch
                 {
                     CustomRoles.Lovers => 2,
-                    // [未使用] ラバーズ（色違い）・片思いは割り当てられないため
-                    // CustomRoles.RedLovers => 2,
-                    // CustomRoles.YellowLovers => 2,
-                    // CustomRoles.BlueLovers => 2,
-                    // CustomRoles.GreenLovers => 2,
-                    // CustomRoles.WhiteLovers => 2,
-                    // CustomRoles.PurpleLovers => 2,
-                    // CustomRoles.OneLove => 1,
                     _ => 1,
                 };
             return maximumCount / assignUnitCount;
@@ -392,13 +382,6 @@ namespace TownOfHost.Roles
             role switch
             {
                 CustomRoles.Lovers => new CustomRoles[2] { CustomRoles.Lovers, CustomRoles.Lovers },
-                // [未使用] ラバーズ（色違い）・片思いは割り当てられないため
-                // CustomRoles.RedLovers => new CustomRoles[2] { CustomRoles.RedLovers, CustomRoles.RedLovers },
-                // CustomRoles.YellowLovers => new CustomRoles[2] { CustomRoles.YellowLovers, CustomRoles.YellowLovers },
-                // CustomRoles.BlueLovers => new CustomRoles[2] { CustomRoles.BlueLovers, CustomRoles.BlueLovers },
-                // CustomRoles.GreenLovers => new CustomRoles[2] { CustomRoles.GreenLovers, CustomRoles.GreenLovers },
-                // CustomRoles.WhiteLovers => new CustomRoles[2] { CustomRoles.WhiteLovers, CustomRoles.WhiteLovers },
-                // CustomRoles.PurpleLovers => new CustomRoles[2] { CustomRoles.PurpleLovers, CustomRoles.PurpleLovers },
                 CustomRoles.Faction => [],
                 _ => new CustomRoles[1] { role },
             };

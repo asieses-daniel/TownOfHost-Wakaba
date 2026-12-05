@@ -8,9 +8,7 @@ using BepInEx;
 using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
 using TownOfHost.Attributes;
-using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
-using TownOfHost.Roles.Core.Interfaces;
 using UnityEngine;
 
 namespace TownOfHost;
@@ -25,7 +23,6 @@ class SubmergedPatch
 
     private static byte CurrentMapId => GameStates.IsFreePlay ? (byte)AmongUsClient.Instance.TutorialMapId : Main.NormalOptions.MapId;
     public static bool IsSubmergedId => CurrentMapId == MapId;
-    public static bool IsPluginLoaded => IL2CPPChainloader.Instance.Plugins.ContainsKey(SubmergedGuid);
     public static bool GetPluginInfo(out PluginInfo info) => IL2CPPChainloader.Instance.Plugins.TryGetValue(SubmergedGuid, out info);
 
     public static Type GetType(Assembly assembly, string typeName)
@@ -124,7 +121,6 @@ class SubmergedPatch
 
             //別の階層にテレポートできるように
             var snapToMethod = typeof(CustomNetworkTransform).GetMethod("SnapTo", flags, null, [typeof(Vector2)], null);
-            // var snapToMethod2 = typeof(CustomNetworkTransform).GetMethod("SnapTo", flags, null, [typeof(Vector2), typeof(ushort)], null);
             var snapToMethod2 = GetMethod(myAssembly, "ExtendedRpc", "RpcSnapToForced");
             var snapToMethod3 = GetMethod(myAssembly, "ExtendedRpc", "RpcSnapToDesync");
             var snapToPatch = new HarmonyMethod(GetMethod(myAssembly, nameof(SubmergedPatch), "SnapToPatch"));
@@ -321,7 +317,6 @@ class SubmergedPatch
             //最初のスポーンと判定
             var roleClass = player.GetRoleClass();
             roleClass?.OnSpawn(MeetingStates.FirstMeeting);
-
 
             if (Options.FixFirstKillCooldown.GetBool() && !MeetingStates.MeetingCalled && Options.CurrentGameMode != CustomGameMode.TaskBattle)
                 player.SetKillCooldown(Main.AllPlayerKillCooldown[player.PlayerId], delay: true);

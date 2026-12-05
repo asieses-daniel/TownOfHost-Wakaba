@@ -5,8 +5,6 @@ using System.Collections.Generic;
 using TownOfHost.Roles.Core;
 using static TownOfHost.Options;
 using static TownOfHost.Translator;
-using TownOfHost.Roles.AddOns.Neutral;
-
 
 namespace TownOfHost.Roles.AddOns.Common
 {

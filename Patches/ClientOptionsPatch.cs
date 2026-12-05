@@ -2,7 +2,6 @@ using HarmonyLib;
 using UnityEngine;
 
 using TownOfHost.Modules.ClientOptions;
-using Rewired.Utils;
 
 namespace TownOfHost
 {

@@ -193,7 +193,6 @@ namespace TownOfHost
             {
                 senders[pc.PlayerId] = new CustomRpcSender($"{pc.name}'s SetRole Sender", SendOption.None, false)
                         .StartMessage(pc.GetClientId());
-
             }
             RpcSetRoleReplacer.StartReplace(senders);
 
@@ -270,9 +269,6 @@ namespace TownOfHost
                 int adjustedNumImpostors = GameOptionsManager.Instance.CurrentGameOptions.GetAdjustedNumImpostors(playerInfos.Count);
                 //一応呼ぶ....呼ぶ..
                 RoleManager.Instance.DebugRoleAssignments(playerInfos, ref adjustedNumImpostors);
-                // [未使用] 削除済みの役職（アムネシアック）専用のため
-                // if (CustomRoles.Amnesiac.IsPresent()) adjustedNumImpostors--;
-                // わかば村: 固定で先にインポスター陣営の役職を付けた人の分を引く
                 adjustedNumImpostors -= FixedRoleAssign.PreAssignedImpostorCount();
 
                 GameManager.Instance.LogicRoleSelection.AssignRolesForTeam(playerInfos, currentGameOptions, RoleTeamTypes.Impostor, adjustedNumImpostors, new Il2CppSystem.Nullable<RoleTypes>(RoleTypes.Impostor));
@@ -282,7 +278,6 @@ namespace TownOfHost
         }
         public static void Postfix()
         {
-            //Logger.Warn("!!!2", "SR");
             if (!AmongUsClient.Instance.AmHost) return;
 
             RpcSetRoleReplacer.Release(); //保存していたSetRoleRpcを一気に書く
@@ -292,8 +287,6 @@ namespace TownOfHost
             RpcSetRoleReplacer.senders = null;
             RpcSetRoleReplacer.OverriddenSenderList = null;
             RpcSetRoleReplacer.StoragedData = null;
-
-            //Utils.ApplySuffix();
 
             var rand = IRandom.Instance;
 
@@ -409,8 +402,6 @@ namespace TownOfHost
                     if (CustomRoleManager.GetRoleInfo(role)?.IsDesyncImpostor is true) continue;
                     if (role.IsMadmate()) continue;
                     if (role.IsNeutral() && role is not CustomRoles.Egoist) continue;
-                    // [未使用] 削除済みの役職（アムネシアック）専用のため
-                    // if (role is CustomRoles.Amnesiac) continue;
                     var baseRoleTypes = role.GetRoleTypes() switch
                     {
                         RoleTypes.Impostor => Impostors,
@@ -510,12 +501,6 @@ namespace TownOfHost
                 var selfRole = player.PlayerId == hostId ? hostBaseRole : (role.IsCrewmate() ? RoleTypes.Crewmate : (role.IsMadmate() ? RoleTypes.Phantom : (role.IsNeutral() && role is not CustomRoles.Egoist && !BaseRole.IsCrewmate() ? RoleTypes.Crewmate : BaseRole)));
                 var othersRole = player.PlayerId == hostId ? RoleTypes.Crewmate : RoleTypes.Scientist;
 
-                // [未使用] 削除済みの役職（アムネシアック）専用のため
-                // if (role is CustomRoles.Amnesiac)
-                // {
-                //     selfRole = RoleTypes.Crewmate;
-                // }
-                //Desync役職視点
                 foreach (var target in PlayerCatch.AllPlayerControls)
                 {
                     if (player.PlayerId != target.PlayerId)
@@ -588,7 +573,6 @@ namespace TownOfHost
                 PlayerState.GetByPlayerId(player.PlayerId).SetMainRole(role);
                 Logger.Info("役職設定:" + player?.Data?.GetLogPlayerName() + " = " + role.ToString(), "AssignRoles");
 
-
                 if (role.GetRoleInfo().IsCantSeeTeammates && player != PlayerControl.LocalPlayer)
                 {
                     player.RpcSetRoleDesync(RoleTypes.Scientist, player.GetClientId());
@@ -611,10 +595,6 @@ namespace TownOfHost
                 if (CustomRoleManager.GetRoleInfo(role)?.IsDesyncImpostor == true) continue;
                 if (role.IsMadmate()) continue;
                 if (role.IsNeutral() && role is not CustomRoles.Egoist) continue;
-                // [未使用] 削除済みの役職（アムネシアック）専用のため
-                // if (role is CustomRoles.Amnesiac) continue;
-                // [未使用] 削除済みの役職（エゴイスト）専用のため
-                // if (role == CustomRoles.Egoist && Main.NormalOptions.GetInt(Int32OptionNames.NumImpostors) <= 1) continue;
                 if (role.GetRoleTypes() == roleTypes)
                     count += role.GetRealCount() - FixedRoleAssign.PreAssignedCount(role);
             }

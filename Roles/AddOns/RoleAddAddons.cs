@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using TownOfHost.Roles.Core;
-using TownOfHost.Roles.Crewmate;
-using TownOfHost.Roles.Madmate;
 
 namespace TownOfHost
 {
@@ -43,7 +41,6 @@ namespace TownOfHost
         //オープナー
         public OptionItem GiveOpener;
         //アンチテレポーター
-        //public OptionItem GiveAntiTeleporter;
         //スピーディング
         public OptionItem GiveSpeeding;
         public OptionItem Speed;
@@ -119,7 +116,6 @@ namespace TownOfHost
             GiveSeeing = BooleanOptionItem.Create(idStart++, "GiveSeeing", false, tab, false).SetParent(GiveAddons).SetParentRole(role);
             SeeingCanSeeComms = BooleanOptionItem.Create(idStart++, "CanUseActiveComms", true, tab, false).SetParent(GiveSeeing).SetParentRole(role);
             GiveOpener = BooleanOptionItem.Create(idStart++, "GiveOpener", false, tab, false).SetParent(GiveAddons).SetParentRole(role);
-            //GiveAntiTeleporter = BooleanOptionItem.Create(idStart++, "GiveAntiTeleporter", false, tab, false).SetParent(GiveAddons);
             if (!IsImpostor)
             {
                 GiveLighting = BooleanOptionItem.Create(idStart++, "GiveLighting", NeutralKiller, tab, false).SetParentRole(role).SetParent(GiveAddons);
@@ -181,132 +177,5 @@ namespace TownOfHost
 
             return haveaddon;
         }
-        /* [未使用] 呼び出し元がないため
-        static void Overridedata(ref RoleAddAddons olddata, RoleAddAddons newdata, CustomRoles[] subrole)
-        {
-            olddata.GiveAddons = olddata.GiveAddons.InfoGetBool() == false ? newdata.GiveAddons : olddata.GiveAddons;
-
-            if (!olddata.IsImpostor && !newdata.IsImpostor)
-            {
-                olddata.GiveMoon = olddata.GiveMoon.InfoGetBool() == false ? newdata.GiveMoon : olddata.GiveMoon;
-                olddata.GiveLighting = olddata.GiveLighting.InfoGetBool() == false ? newdata.GiveLighting : olddata.GiveLighting;
-            }
-            else if (olddata.IsImpostor && !newdata.IsImpostor)
-            {
-                olddata.IsImpostor = false;
-                olddata.GiveMoon = newdata.GiveMoon;
-                olddata.GiveLighting = newdata.GiveLighting;
-            }
-
-            //必要な時だけ変更する
-            if (subrole.Contains(CustomRoles.NotAssigned))
-            {
-                foreach (var sub in subrole)
-                    switch (sub)
-                    {
-                        case CustomRoles.Guesser:
-                            olddata.GiveGuesser = olddata.GiveGuesser.InfoGetBool() == false ? newdata.GiveGuesser : olddata.GiveGuesser;
-                            if (newdata.GiveGuesser.InfoGetBool())
-                            {
-                                olddata.CanGuessTime = olddata.CanGuessTime.GetInt() <= newdata.CanGuessTime.GetInt() ? newdata.CanGuessTime : olddata.CanGuessTime;
-                                olddata.OwnCanGuessTime = olddata.OwnCanGuessTime.GetInt() <= newdata.OwnCanGuessTime.GetInt() ? newdata.OwnCanGuessTime : olddata.OwnCanGuessTime;
-                                olddata.ICanGuessVanilla = olddata.ICanGuessVanilla.InfoGetBool() == false ? newdata.ICanGuessVanilla : olddata.ICanGuessVanilla;
-                                olddata.ICanGuessNakama = olddata.ICanGuessNakama.InfoGetBool() == false ? newdata.ICanGuessNakama : olddata.ICanGuessNakama;
-                                olddata.ICanGuessTaskDoneSnitch = olddata.ICanGuessTaskDoneSnitch.InfoGetBool() == false ? newdata.ICanGuessTaskDoneSnitch : olddata.ICanGuessTaskDoneSnitch;
-                                olddata.ICanWhiteCrew = olddata.ICanWhiteCrew.InfoGetBool() == false ? newdata.ICanWhiteCrew : olddata.ICanWhiteCrew;
-                                olddata.AddShotLimit = olddata.AddShotLimit.InfoGetBool() == false ? newdata.AddShotLimit : olddata.AddShotLimit;
-                            }
-                            break;
-                        case CustomRoles.Management:
-                            olddata.GiveManagement = olddata.GiveManagement.InfoGetBool() == false ? newdata.GiveManagement : olddata.GiveManagement;
-                            if (newdata.GiveManagement.InfoGetBool())
-                            {
-                                olddata.ManagementCanSeeComms = olddata.ManagementCanSeeComms.InfoGetBool() == false ? newdata.ManagementCanSeeComms : olddata.ManagementCanSeeComms;
-                                olddata.PercentGage = olddata.PercentGage.InfoGetBool() == false ? newdata.PercentGage : olddata.PercentGage;
-                                olddata.ManagementCanSeeMeeting = olddata.ManagementCanSeeMeeting.InfoGetBool() == false ? newdata.ManagementCanSeeMeeting : olddata.ManagementCanSeeMeeting;
-                                olddata.RoughPercentage = olddata.RoughPercentage.InfoGetBool() == false ? newdata.RoughPercentage : olddata.RoughPercentage;
-                            }
-                            break;
-                        case CustomRoles.Seeing:
-                            olddata.GiveSeeing = olddata.GiveSeeing.InfoGetBool() == false ? newdata.GiveSeeing : olddata.GiveSeeing;
-                            if (newdata.GiveSeeing.InfoGetBool()) olddata.SeeingCanSeeComms = olddata.SeeingCanSeeComms.InfoGetBool() == false ? newdata.SeeingCanSeeComms : olddata.SeeingCanSeeComms;
-                            break;
-                        case CustomRoles.Autopsy:
-                            olddata.GiveAutopsy = olddata.GiveAutopsy.InfoGetBool() == false ? newdata.GiveAutopsy : olddata.GiveAutopsy;
-                            if (newdata.GiveAutopsy.InfoGetBool()) olddata.AutopsyCanSeeComms = olddata.AutopsyCanSeeComms.InfoGetBool() == false ? newdata.AutopsyCanSeeComms : olddata.AutopsyCanSeeComms;
-                            break;
-                        case CustomRoles.PlusVote:
-                            olddata.GivePlusVote = olddata.GivePlusVote.InfoGetBool() == false ? newdata.GivePlusVote : olddata.GivePlusVote;
-                            if (newdata.GivePlusVote.InfoGetBool()) olddata.AdditionalVote = olddata.AdditionalVote.GetInt() <= newdata.AdditionalVote.GetInt() ? newdata.AdditionalVote : olddata.AdditionalVote;
-                            break;
-                        case CustomRoles.Revenger:
-                            olddata.GiveRevenger = olddata.GiveRevenger.InfoGetBool() == false ? newdata.GiveRevenger : olddata.GiveRevenger;
-                            if (newdata.GiveRevenger.InfoGetBool())
-                            {
-                                olddata.RevengeToImpostor = olddata.RevengeToImpostor.InfoGetBool() == false ? newdata.RevengeToImpostor : olddata.RevengeToImpostor;
-                                olddata.RevengeToCrewmate = olddata.RevengeToCrewmate.InfoGetBool() == false ? newdata.RevengeToCrewmate : olddata.RevengeToCrewmate;
-                                olddata.RevengeToNeutral = olddata.RevengeToNeutral.InfoGetBool() == false ? newdata.RevengeToNeutral : olddata.RevengeToNeutral;
-                                olddata.RevengeToMadmate = olddata.RevengeToMadmate.InfoGetBool() == false ? newdata.RevengeToMadmate : olddata.RevengeToMadmate;
-                            }
-                            break;
-                        case CustomRoles.Speeding:
-                            olddata.GiveSpeeding = olddata.GiveSpeeding.InfoGetBool() == false ? newdata.GiveSpeeding : olddata.GiveSpeeding;
-                            if (newdata.GiveSpeeding.InfoGetBool()) olddata.Speed = olddata.Speed.GetFloat() <= newdata.Speed.GetFloat() ? newdata.Speed : olddata.Speed;
-                            break;
-                        case CustomRoles.Guarding:
-                            olddata.GiveGuarding = olddata.GiveGuarding.InfoGetBool() == false ? newdata.GiveGuarding : olddata.GiveGuarding;
-                            if (newdata.GiveGuarding.InfoGetBool()) olddata.Guard = olddata.Guard.GetFloat() <= newdata.Guard.GetFloat() ? newdata.Guard : olddata.Guard;
-                            break;
-                        case CustomRoles.NonReport:
-                            olddata.GiveNonReport = olddata.GiveNonReport.InfoGetBool() == false ? newdata.GiveNonReport : olddata.GiveNonReport;
-                            if (!olddata.GiveNonReport.InfoGetBool())
-                            {
-                                olddata.OptionNonReportMode = newdata.OptionNonReportMode;
-                                break;
-                            }
-                            break;
-                        case CustomRoles.Sunglasses:
-                            olddata.GiveSunglasses = olddata.GiveSunglasses.InfoGetBool() == false ? newdata.GiveSunglasses : olddata.GiveSunglasses;
-                            if (olddata.SunglassesVisionmagnification.GetFloat() > newdata.SunglassesVisionmagnification.GetFloat())
-                            {
-                                olddata.SunglassesVisionmagnification = newdata.SunglassesVisionmagnification;
-                            }
-                            break;
-                        case CustomRoles.Watching: olddata.GiveWatching = olddata.GiveWatching.InfoGetBool() == false ? newdata.GiveWatching : olddata.GiveWatching; break;
-                        case CustomRoles.Tiebreaker: olddata.GiveTiebreaker = olddata.GiveTiebreaker.InfoGetBool() == false ? newdata.GiveTiebreaker : olddata.GiveTiebreaker; break;
-                        case CustomRoles.Opener: olddata.GiveOpener = olddata.GiveOpener.InfoGetBool() == false ? newdata.GiveOpener : olddata.GiveOpener; break;
-                        case CustomRoles.Elector: olddata.GiveElector = olddata.GiveElector.InfoGetBool() == false ? newdata.GiveElector : olddata.GiveElector; break;
-                        case CustomRoles.Transparent: olddata.GiveTransparent = olddata.GiveTransparent.InfoGetBool() == false ? newdata.GiveTransparent : olddata.GiveTransparent; break;
-                        case CustomRoles.Notvoter: olddata.GiveNotvoter = olddata.GiveNotvoter.InfoGetBool() == false ? newdata.GiveNotvoter : olddata.GiveNotvoter; break;
-                        case CustomRoles.Water: olddata.GiveWater = olddata.GiveWater.InfoGetBool() == false ? newdata.GiveWater : olddata.GiveWater; break;
-                        case CustomRoles.Clumsy: olddata.GiveClumsy = olddata.GiveClumsy.InfoGetBool() == false ? newdata.GiveClumsy : olddata.GiveClumsy; break;
-                        case CustomRoles.Slacker: olddata.GiveSlacker = olddata.GiveSlacker.InfoGetBool() == false ? newdata.GiveSlacker : olddata.GiveSlacker; break;
-                        case CustomRoles.InfoPoor: olddata.GiveInfoPoor = olddata.GiveInfoPoor.InfoGetBool() == false ? newdata.GiveInfoPoor : olddata.GiveInfoPoor; break;
-                    }
-            }
-            else
-            {
-                olddata.GiveGuesser = olddata.GiveGuesser.InfoGetBool() == false ? newdata.GiveGuesser : olddata.GiveGuesser;
-                olddata.GiveManagement = olddata.GiveManagement.InfoGetBool() == false ? newdata.GiveManagement : olddata.GiveManagement;
-                olddata.GiveWatching = olddata.GiveWatching.InfoGetBool() == false ? newdata.GiveWatching : olddata.GiveWatching;
-                olddata.GiveSeeing = olddata.GiveSeeing.InfoGetBool() == false ? newdata.GiveSeeing : olddata.GiveSeeing;
-                olddata.GiveAutopsy = olddata.GiveAutopsy.InfoGetBool() == false ? newdata.GiveAutopsy : olddata.GiveAutopsy;
-                olddata.GiveTiebreaker = olddata.GiveTiebreaker.InfoGetBool() == false ? newdata.GiveTiebreaker : olddata.GiveTiebreaker;
-                olddata.GivePlusVote = olddata.GivePlusVote.InfoGetBool() == false ? newdata.GivePlusVote : olddata.GivePlusVote;
-                olddata.GiveRevenger = olddata.GiveRevenger.InfoGetBool() == false ? newdata.GiveRevenger : olddata.GiveRevenger;
-                olddata.GiveOpener = olddata.GiveOpener.InfoGetBool() == false ? newdata.GiveOpener : olddata.GiveOpener;
-                olddata.GiveSpeeding = olddata.GiveSpeeding.InfoGetBool() == false ? newdata.GiveSpeeding : olddata.GiveSpeeding;
-                olddata.GiveGuarding = olddata.GiveGuarding.InfoGetBool() == false ? newdata.GiveGuarding : olddata.GiveGuarding;
-                olddata.GiveElector = olddata.GiveElector.InfoGetBool() == false ? newdata.GiveElector : olddata.GiveElector;
-                olddata.GiveNonReport = olddata.GiveNonReport.InfoGetBool() == false ? newdata.GiveNonReport : olddata.GiveNonReport;
-                olddata.GiveTransparent = olddata.GiveTransparent.InfoGetBool() == false ? newdata.GiveTransparent : olddata.GiveTransparent;
-                olddata.GiveNotvoter = olddata.GiveNotvoter.InfoGetBool() == false ? newdata.GiveNotvoter : olddata.GiveNotvoter;
-                olddata.GiveWater = olddata.GiveWater.InfoGetBool() == false ? newdata.GiveWater : olddata.GiveWater;
-                olddata.GiveClumsy = olddata.GiveClumsy.InfoGetBool() == false ? newdata.GiveClumsy : olddata.GiveClumsy;
-                olddata.GiveSlacker = olddata.GiveSlacker.InfoGetBool() == false ? newdata.GiveSlacker : olddata.GiveSlacker;
-                olddata.GiveInfoPoor = olddata.GiveInfoPoor.InfoGetBool() == false ? newdata.GiveInfoPoor : olddata.GiveInfoPoor;
-            }
-        }
-        */
     }
 }

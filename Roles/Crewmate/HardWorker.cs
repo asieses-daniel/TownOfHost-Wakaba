@@ -21,7 +21,7 @@ public sealed class HardWorker : RoleBase
             CustomRoleTypes.Crewmate,
             38900,
             null,
-            "Hh",
+            "Hw",
             "#39FEDB",
             (3, 10)
         );

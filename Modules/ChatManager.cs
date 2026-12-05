@@ -11,8 +11,6 @@ namespace TownOfHost.Modules.ChatManager
     //参考→https://github.com/0xDrMoe/TownofHost-Enhanced/releases/tag/v1.0.1
     public class ChatManager
     {
-        // [未使用] 書き込みのみで読まれないため
-        // public static bool cancel = false;
         private static List<string> chatHistory = new();
         private const int maxHistorySize = 20;
         [Attributes.GameModuleInitializer]
@@ -61,52 +59,14 @@ namespace TownOfHost.Modules.ChatManager
             else if (message.IsSystemMessage()) operate = 5;//tagが含まれてるならシステムメッセ
 
             //ワード検知はできるようにはなった。
-            /*if (message.Contains("ｱ") && operate == 3)
-            {
-                operate = 4;
-                var pos = player.transform.position;
-                player.RpcSnapToForced(new UnityEngine.Vector2(999f, 999f));
-
-                _ = new LateTask(() => player.RpcMurderPlayer(player), 0.2f, "");
-                _ = new LateTask(() =>
-                {
-                    Utils.SendMessage(Utils.GetPlayerColor(player.PlayerId, true) + "は余計なことを言ったから消えちゃった...");
-                    player.RpcSnapToForced(pos);
-
-                    var meetingHud = MeetingHud.Instance;
-
-                    PlayerVoteArea voteArea = MeetingHud.Instance.playerStates.First(x => x.TargetPlayerId == player.PlayerId);
-                    if (voteArea == null) return;
-                    if (voteArea.DidVote) voteArea.UnsetVote();
-                    foreach (var playerVoteArea in meetingHud.playerStates)
-                    {
-                        if (playerVoteArea.VotedFor != player.PlayerId) continue;
-                        playerVoteArea.UnsetVote();
-                        meetingHud.RpcClearVote(playerVoteArea.TargetPlayerId);
-                        meetingHud.ClearVote();
-                        MeetingHudPatch.CastVotePatch.Prefix(meetingHud, playerVoteArea.TargetPlayerId, player.PlayerId);
-                        var voteAreaPlayer = PlayerCatch.GetPlayerById(playerVoteArea.TargetPlayerId);
-                        if (!voteAreaPlayer.AmOwner) continue;
-                        MeetingHudPatch.CastVotePatch.Prefix(meetingHud, playerVoteArea.TargetPlayerId, player.PlayerId);
-                        meetingHud.RpcClearVote(voteAreaPlayer.GetClientId());
-                        meetingHud.ClearVote();
-                        playerVoteArea.UnsetVote();
-                    }
-                    _ = new LateTask(() => meetingHud.CheckForEndVoting(), 5f, "VoteChack");
-                }, 1f, "");
-            }*/
 
             switch (operate)
             {
                 case 1://その他コマンド
                     message = msg;
-                    // [未使用] 書き込みのみで読まれないため
-                    // cancel = true;
                     break;
                 case 2://ゲッサーコマンド
                     message = msg;
-                    // [未使用] 書き込みのみで読まれないため
-                    // cancel = false;
                     break;
                 case 3: //投票の記録、通常のチャット
                     if (Main.UseYomiage.Value && isalive) Yomiage.Send(player.Data.DefaultOutfit.ColorId, message).Wait();
@@ -117,19 +77,13 @@ namespace TownOfHost.Modules.ChatManager
                     {
                         chatHistory.RemoveAt(0);
                     }
-                    // [未使用] 書き込みのみで読まれないため
-                    // cancel = false;
                     break;
                 case 4: //特定の人物が喋ったら消す等
                     message = msg;
-                    // [未使用] 書き込みのみで読まれないため
-                    // cancel = false;
                     SendPreviousMessagesToAll();
                     break;
                 case 5://システムメッセージ
                     message = msg;
-                    // [未使用] 書き込みのみで読まれないため
-                    // cancel = false;
                     break;
                 case 6://ロビーの処理
                     if (Main.UseYomiage.Value && isalive) Yomiage.Send(player.Data.DefaultOutfit.ColorId, message).Wait();
@@ -180,7 +134,6 @@ namespace TownOfHost.Modules.ChatManager
                         {
                             if (!senderPlayer.IsAlive() && SendDiePlayer && !AntiBlackout.IsSet && !AntiBlackout.IsCached)
                             {
-                                //var deathReason = (PlayerState.DeathReason)senderPlayer.PlayerId;
                                 senderPlayer.Revive();
                                 if (isvote)
                                 {
@@ -207,7 +160,6 @@ namespace TownOfHost.Modules.ChatManager
                                 writer.EndMessage();
                                 writer.SendMessage();
                                 senderPlayer.Die(DeathReason.Kill, true);
-                                //Main.PlayerStates[senderPlayer.PlayerId].deathReason = deathReason;
                             }
                             else
                             {
@@ -552,7 +504,6 @@ namespace TownOfHost.Modules.ChatManager
                     .EndRpc();
                     Nwriter.EndMessage();
                     Nwriter.SendMessage();
-
                 }
                 if (chatController is not null)
                     chatController.timeSinceLastMessage = sendTo is byte.MaxValue ? 0 : Main.MessageWait.Value - 0.2f;

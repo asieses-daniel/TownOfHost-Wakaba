@@ -180,7 +180,6 @@ namespace TownOfHost
             if (!player.IsAlive() && player.PlayerId == PlayerControl.LocalPlayer.PlayerId) return true;
             else if (!player.IsAlive()) return false;
 
-
             if (optTimeLimitAdmin > 0 && GameAdminTimer > optTimeLimitAdmin) return i == null;
 
             if (optTurnTimeLimitAdmin > 0 && TurnAdminTimer > optTurnTimeLimitAdmin) return i == null;
@@ -190,9 +189,6 @@ namespace TownOfHost
                 data.GiveInfoPoor.GetBool()))
                 return i == null;
 
-            // [未使用] 削除済みの役職（マスメディア）専用のため
-            // if (player.Is(CustomRoles.MassMedia)) return i == null;
-
             return i ?? false;
         }
         public static bool VitealUsecheck(PlayerControl player, bool? i = null)
@@ -200,7 +196,6 @@ namespace TownOfHost
             if (player == null) return false;
             if (!player.IsAlive() && player.PlayerId == PlayerControl.LocalPlayer.PlayerId) return true;
             else if (!player.IsAlive()) return false;
-
 
             if (optTimeLimitVital > 0 && GameVitalTimer > optTimeLimitVital) return i == null;
 
@@ -211,9 +206,6 @@ namespace TownOfHost
                 data.GiveInfoPoor.GetBool()))
                 return i == null;
 
-            // [未使用] 削除済みの役職（マスメディア）専用のため
-            // if (player.Is(CustomRoles.MassMedia)) return i == null;
-
             return i ?? false;
         }
 
@@ -222,7 +214,6 @@ namespace TownOfHost
             if (player == null) return false;
             if (!player.IsAlive() && player.PlayerId == PlayerControl.LocalPlayer.PlayerId) return true;
             else if (!player.IsAlive()) return false;
-
 
             if (optTimeLimitCamAndLog > 0 && GameLogAndCamTimer > optTimeLimitCamAndLog) return i == null;
 
@@ -234,8 +225,6 @@ namespace TownOfHost
                 return i == null;
 
             //ここから
-            // [未使用] 削除済みの役職（マスメディア）専用のため
-            // if (player.Is(CustomRoles.MassMedia)) return i == null;
 
             return (bool)(i != null ? i : false);
         }
@@ -621,7 +610,6 @@ namespace TownOfHost
     {
         public static void Postfix(SurveillanceMinigame __instance)
         {
-
             if (PlayerControl.LocalPlayer.IsAlive() && __instance)
             {
                 if ((optTimeLimitCamAndLog > 0 && GameLogAndCamTimer > optTimeLimitCamAndLog)
@@ -636,7 +624,6 @@ namespace TownOfHost
     {
         public static void Postfix(SecurityLogGame __instance)
         {
-
             if (PlayerControl.LocalPlayer.IsAlive() && __instance)
             {
                 if ((optTimeLimitCamAndLog > 0 && GameLogAndCamTimer > optTimeLimitCamAndLog)

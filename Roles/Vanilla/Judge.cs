@@ -1,10 +1,7 @@
-using System.Collections.Generic;
 using AmongUs.GameOptions;
 using Hazel;
 using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
-using TownOfHost.Roles.Impostor;
-using TownOfHost.Roles.Neutral;
 
 namespace TownOfHost.Roles.Vanilla;
 
@@ -107,8 +104,7 @@ public sealed class Judge : RoleBase
     bool CanBeKilledBy(CustomRoles role)
     {
         if (role == CustomRoles.SKMadmate) return OptionCanKillMadMate.GetBool();
-        // [未使用] 削除済みの役職（ジャッカルドール）専用のため
-        // if (role == CustomRoles.Jackaldoll) return OptionCanKillNeutrals.GetBool();
+        if (role == CustomRoles.Jackaldoll) return OptionCanKillNeutrals.GetBool();
 
         return role.GetCustomRoleTypes() switch
         {

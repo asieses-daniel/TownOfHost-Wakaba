@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Collections;
 using System.Collections.Generic;
 using HarmonyLib;
@@ -33,8 +32,6 @@ namespace TownOfHost
                 var message = "";
                 if (!Main.IsPublicAvailableOnThisVersion) message = GetString("PublicNotAvailableOnThisVersion");
                 if (!VersionChecker.IsSupported) message = GetString("UnsupportedVersion");
-                if (ModUpdater.isBroken) message = GetString("ModBrokenMessage");
-                if (ModUpdater.hasUpdate) message = GetString("CanNotJoinPublicRoomNoLatest");
                 Logger.Info(message, "MakePublicPatch");
                 Logger.seeingame(message);
                 return false;
@@ -76,7 +73,6 @@ namespace TownOfHost
             //ノーマルモードを選択させる
             __instance.SelectMode(0, false);
             __instance.SetCurrentServer();
-            //__instance.UpdateServerText(ServerManager.Instance.CurrentRegion.Name);
         }
     }
 
@@ -149,7 +145,7 @@ namespace TownOfHost
         public static void Prefix(ref bool canOnline)
         {
 #if DEBUG
-            if (CultureInfo.CurrentCulture.Name != "ja-JP") canOnline = false;
+            if (System.Globalization.CultureInfo.CurrentCulture.Name != "ja-JP") canOnline = false;
 #endif
         }
     }
@@ -199,15 +195,6 @@ namespace TownOfHost
         [HarmonyPatch(typeof(InnerNetClient), nameof(InnerNetClient.HandleMessage)), HarmonyPrefix]
         public static bool HandleMessagePatch(InnerNetClient __instance, MessageReader reader, SendOption sendOption)
         {
-            /*
-            if (DebugModeManager.IsDebugMode)
-            {
-                Logger.Info($"HandleMessagePatch:Packet({reader.Length}) ,SendOption:{sendOption}", "InnerNetClient");
-            }
-            else if (reader.Length > 1000)
-            {
-                Logger.Info($"HandleMessagePatch:Large Packet({reader.Length})", "InnerNetClient");
-            }*/
             return true;
         }
         public static bool DontTouch = false;
@@ -233,11 +220,6 @@ namespace TownOfHost
             //分割するサイズ。大きすぎるとリトライ時不利、小さすぎると受信パケット取りこぼしが発生しうる。
             var limitSize = 1000;
 
-            /*if (DebugModeManager.IsDebugMode)
-            {
-                Logger.Info($"SendOrDisconnectPatch:Packet({msg.Length}) ,SendOption:{msg.SendOption}", "InnerNetClient");
-            }
-            else*/
             if (msg.Length > limitSize)
             {
                 Logger.Info($"SendOrDisconnectPatch:Large Packet({msg.Length}) ,SendOption:{msg.SendOption}", "InnerNetClient");
@@ -264,11 +246,6 @@ namespace TownOfHost
                         peak = totalMessages;
                     }
                 }
-                /*
-                else
-                {
-                    Logger.Info($"{totalMessages}", "InnerNetClient");
-                }*/
             }
             if (!Options.FixSpawnPacketSize.GetBool() && !Utils.IsRestriction()) return true;
             if (DontTouch || AntiBlackout.IsCached) return true;
@@ -284,12 +261,9 @@ namespace TownOfHost
                 //Tagレベルの処理
                 while (reader.Position < reader.Length)
                 {
-                    //Logger.Info($"SendOrDisconnectPatch:reader {reader.Position} / {reader.Length}", "InnerNetClient");
 
                     var partMsg = reader.ReadMessage();
                     var tag = partMsg.Tag;
-
-                    //Logger.Info($"SendOrDisconnectPatch:partMsg Tag={tag} Length={partMsg.Length}", "InnerNetClient");
 
                     //TagがGameData,GameDataToの場合のみ分割処理
                     //それ以外では多分分割しなくても問題ない
@@ -374,7 +348,6 @@ namespace TownOfHost
 
         private static void Send(InnerNetClient __instance, MessageWriter writer)
         {
-            //Logger.Info($"SendOrDisconnectPatch: SendMessage Length={writer.Length}", "InnerNetClient");
             var err = __instance.connection.Send(writer);
             if (err != SendErrors.None)
             {

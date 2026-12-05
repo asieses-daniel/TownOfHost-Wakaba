@@ -1,4 +1,3 @@
-using Epic.OnlineServices.Stats;
 using UnityEngine;
 
 namespace TownOfHost
@@ -26,23 +25,11 @@ namespace TownOfHost
             // AmDebugger = デバッグビルドである || デバッグキー認証が通った
             AmDebugger = AmDebugger || auth.CheckString(input);
         }
-        // [未使用] 呼び出し元がないため
-        // public static bool AuthBool(HashAuth auth, string input)
-        // {
-        //     return auth.CheckString(input);
-        // }
         public static void SetupCustomOption()
         {
             EnableDebugMode = BooleanOptionItem.Create(2, "EnableDebugMode", false, TabGroup.MainSettings, true)
                 .SetColor(Color.green)
                 .SetHidden(!AmDebugger);
-            /*.RegisterUpdateValueEvent((obj, args) =>
-            {
-                if (DestroyableSingleton<GameStartManager>.InstanceExists && Main.NormalOptions.NumImpostors == 0 && AmongUsClient.Instance.AmHost && !EnableDebugMode.GetBool())
-                {
-                    Main.NormalOptions.NumImpostors = 1;
-                }
-            });*/
             EnableTOHkDebugMode = BooleanOptionItem.Create(3, "EnableTOHkDebugMode", false, TabGroup.MainSettings, true)
                 .SetColor(Color.green)
                 .SetHidden(!AmDebugger);

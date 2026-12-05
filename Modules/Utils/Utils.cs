@@ -10,7 +10,6 @@ using AmongUs.Data;
 using AmongUs.GameOptions;
 
 using TownOfHost.Modules;
-using TownOfHost.Roles;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
 using TownOfHost.Roles.Crewmate;
@@ -18,7 +17,6 @@ using TownOfHost.Roles.AddOns.Common;
 using TownOfHost.Roles.AddOns.Impostor;
 using TownOfHost.Roles.AddOns.Neutral;
 using static TownOfHost.Translator;
-using static TownOfHost.UtilsRoleText;
 using TownOfHost.Patches;
 using TownOfHost.Attributes;
 using Hazel;
@@ -93,8 +91,6 @@ namespace TownOfHost
                     return false;
             }
         }
-        public static bool IsCriticalSabotage(this SystemTypes system) =>
-        system is SystemTypes.Laboratory or SystemTypes.HeliSabotage or SystemTypes.Reactor or SystemTypes.LifeSupp;
 
         public static SystemTypes GetCriticalSabotageSystemType() => (MapNames)Main.NormalOptions.MapId switch
         {
@@ -140,13 +136,11 @@ namespace TownOfHost
                 }
             }
 
-
             if (seer.Is(CustomRoles.LastImpostor) && LastImpostor.GiveSeeing.GetBool()) check |= !IsActive(SystemTypes.Comms) || LastImpostor.SeeingCanSeeComms.GetBool();
             if (seer.Is(CustomRoles.LastNeutral) && LastNeutral.GiveSeeing.GetBool()) check |= !IsActive(SystemTypes.Comms) || LastNeutral.SeeingCanSeeComms.GetBool();
 
             if (RoleAddAddons.GetRoleAddon(seer.GetCustomRole(), out var data, seer, subrole: CustomRoles.Seeing))
                 if (data.GiveSeeing.GetBool()) check |= !IsActive(SystemTypes.Comms) || data.SeeingCanSeeComms.GetBool();
-
 
             return check || seer.GetCustomRole() switch
             {
@@ -192,7 +186,6 @@ namespace TownOfHost
         }
         public static void AllPlayerKillFlash()
         {
-
             if (IsActive(SystemTypes.Reactor) || IsActive(SystemTypes.HeliSabotage))
             {
                 foreach (var pc in PlayerCatch.AllPlayerControls)
@@ -254,7 +247,6 @@ namespace TownOfHost
                     {
                         var KillerId = state.GetRealKiller();
                         if (alivecolor is false && KillerId == byte.MaxValue) return deathReason;
-                        //rgb(97, 128, 163)
                         Color color = KillerId != byte.MaxValue ? Main.PlayerColors[KillerId] : (state.DeathReason == CustomDeathReason.etc ? new Color32(97, 128, 163, 255) : new Color32(120, 120, 120, 255));
                         deathReason = ColorString(color, deathReason);
                     }
@@ -269,8 +261,6 @@ namespace TownOfHost
         {
             return GetString("DeathReason." + Enum.GetName(typeof(CustomDeathReason), status));
         }
-        // [未使用] ゲーム内コマンド専用で呼び出し元がないため
-        // public static void ShowTimer(byte PlayerId = byte.MaxValue) => SendMessage(GetTimer(), PlayerId);
         public static string GetTimer()
         {
             var sb = new StringBuilder();
@@ -279,56 +269,6 @@ namespace TownOfHost
             int seconds = (int)timerValue % 60;
             return $"{minutes:00}:{seconds:00}";
         }
-        // [未使用] ゲーム内コマンド専用で呼び出し元がないため
-        // public static void ShowHelp(byte to = 255)
-        // {
-        //     var tpinfo = "";
-        //     var text = "";
-        //     if (GameStates.IsLobby && Main.IsCs())
-        //     {
-        //         tpinfo += $"\n/cmd tp o - {GetString("Command.tpo")}";
-        //         tpinfo += $"\n/cmd tp i - {GetString("Command.tpi")}";
-        //         tpinfo += $"\n/cmd allplayertp(apt) - {GetString("Command.apt")}";
-        //     }
-        //     text = GetString("CommandList")
-        //     + "<size=60%><line-height=1.3pic>";
-        //     if (to == 0)
-        //     {
-        //         //ホスト限定
-        //         text += $"<size=80%></line-height>\n<#8cffff>【~~~~~~~{GetString("OnlyHost")}~~~~~~~】</color></size><line-height=1.3pic>"
-        //         + $"\n/cmd rename(r) - {GetString("Command.rename")}"
-        //         + $"\n/cmd dis - {GetString("Command.dis")}"
-        //         + $"\n/cmd sw - {GetString("Command.sw")}"
-        //         + $"\n/cmd forceend(fe) - {GetString("Command.forceend")}"
-        //         + $"\n/cmd mw - {GetString("Command.mw")}"
-        //         + $"\n/cmd kf - {GetString("Command.kf")}"
-        //         + $"\n/cmd addwhite(aw) - {GetString("Command.addwhite")}";
-        //         //導入者
-        //         text += $"<size=80%></line-height>\n<#028760>【~~~~~~~{GetString("OnlyClient")}~~~~~~~】</color></size><line-height=1.3pic>"
-        //         + $"\n/cmd dump - {GetString("Command.dump")}";
-        //     }
-        //     text
-        //     //全員
-        //     += $"<size=80%></line-height>\n<#918877>【~~~~~~~{GetString("Allplayer")}~~~~~~~】</color></size><line-height=1.3pic>"
-        //     + $"\n/cmd now(n) - {GetString("Command.now")}"
-        //     + $"\n/cmd now role(n r) - {GetString("Command.nowrole")}"
-        //     + $"\n/cmd now set(n s) - {GetString("Command.nowset")}"
-        //     + $"\n/cmd now w(n w) - {GetString("Command.nowwin")}"
-        //     + $"\n/cmd h now(h n) - {GetString("Command.h_now")}"
-        //     + $"\n/cmd h roles(h r ) {GetString("Command.h_roles")}"
-        //     + $"\n/cmd myrole(m) - {GetString("Command.m")}"
-        //     + $"\n/cmd meetinginfo(mi,/day) - {GetString("Command.mi")}";
-        //     if (CustomRolesHelper.CheckGuesser() || CustomRoles.Guesser.IsPresent()) text += $"\n/cmd bt - {GetString("Command.bt")}";
-        //     if (GameStates.IsLobby)
-        //     {
-        //         text += $"\n/cmd lastresult(l) - {GetString("Command.lastresult")}"
-        //             + $"\n/cmd killlog(kl) - {GetString("Command.killlog")}"
-        //             + $"\n/cmd timer - {GetString("Command.timer")}";
-        //     }
-        //     if (Main.UseYomiage.Value) text += $"\n/cmd voice - {GetString("Command.voice")}";
-
-        //     SendMessage(text + tpinfo, to);
-        // }
 
         static readonly Regex UnderlineRegex = new(@"<u>(.*?)</u>", RegexOptions.Singleline | RegexOptions.Compiled);
         public static void SendMessage(string text, byte sendTo = byte.MaxValue, string title = "", bool checkl = true, bool isTowSend = false, bool setsize = false)
@@ -520,156 +460,6 @@ namespace TownOfHost
                     PlayerControl.LocalPlayer.RpcSetNamePrivate(n, true, pc);
             }
         }
-        /* [未使用] ゲーム内コマンド専用で呼び出し元がないため
-        public static void SendGuardDate(byte playerId = byte.MaxValue)
-        {
-            StringBuilder sb = new();
-
-            sb.Append($"{GetString("GuardData")}\n<size=60%>{GetString("GuardDataInfo")}");
-            sb.Append($"<size=80%>{string.Format(GetString("GuardPower"), 0)}</size>\n{GetString("Normal")}\n");
-            sb.Append($"<size=80%>{string.Format(GetString("KillPower"), 1)}</size>\n");
-
-            var i = 0;
-            bool Ishedder = false;
-            CustomRoles[] killLv1 = [CustomRoles.UltraStar, CustomRoles.NekoKabocha , CustomRoles.Puppeteer , CustomRoles.Sniper, CustomRoles.TeleportKiller
-            ,CustomRoles.Bomber , CustomRoles.Vampire,CustomRoles.Remotekiller];
-            CustomRoles[] GuardLv1 = [CustomRoles.GuardMaster, CustomRoles.Guarding, CustomRoles.OneWolf, CustomRoles.VentOpener, CustomRoles.Absorb];
-            CustomRoles[] killLv2 = [CustomRoles.Ballooner, CustomRoles.FireWorks, CustomRoles.Warlock, CustomRoles.GrimReaper];
-            CustomRoles[] GuardLv2 = [CustomRoles.Fox, CustomRoles.MadGuardian];
-            // [未使用] 削除済みの役職（ジャンパー・キング）専用のため
-            // CustomRoles[] KillLv3 = [CustomRoles.Jumper];
-            // CustomRoles[] GuardLv9 = [CustomRoles.King];
-            CustomRoles[] KillLv10 = [CustomRoles.ConnectSaver, CustomRoles.Shyboy, CustomRoles.Limiter, CustomRoles.EarnestWolf, CustomRoles.CurseMaker];
-
-            sb.Append($"{GetString("DeathReason.Kill")}{(i is 3 ? "\n" : "　")}");
-            i = i + 1 % 4;
-            foreach (var role in killLv1)
-            {
-                string infotext = "";
-                if (UltraStar.OptionCheckKill.GetBool() && role is CustomRoles.UltraStar)
-                {
-                    killLv2.AddItem(role);
-                    continue;
-                }
-                // [未使用] 削除済みの役職（ネコカボチャ）専用のため
-                // if (role is CustomRoles.NekoKabocha) infotext = $"({GetString("DeathReason.Revenge")})";
-                // [未使用] 削除済みの役職（スナイパー）専用のため
-                // if (role is CustomRoles.Sniper) infotext = $"({GetString("DeathReason.Sniped")})";
-                if (role is CustomRoles.TeleportKiller) infotext = $"({GetString("DeathReason.TeleportKill")})";
-                if (role is CustomRoles.Bomber) infotext = $"({GetString("DeathReason.Bombed")})";
-                if (role.IsEnable())
-                {
-                    sb.Append($"{GetRoleColorAndtext(role)}{infotext}{(i is 3 ? "\n" : "　")}");
-                    i = i + 1 % 4;
-                }
-            }
-            i = 0;
-            Ishedder = true;
-            foreach (var role in GuardLv1)
-            {
-                string infotext = "";
-                if (role.IsEnable())
-                {
-                    if (Ishedder)
-                    {
-                        sb.Append($"\n<size=80%>{string.Format(GetString("GuardPower"), 1)}</size>\n");
-                        Ishedder = false;
-                    }
-                    sb.Append($"{GetRoleColorAndtext(role)}{infotext}{(i is 3 ? "\n" : "　")}");
-                    i = i + 1 % 4;
-                }
-            }
-            i = 0;
-            Ishedder = true;
-            foreach (var role in killLv2)
-            {
-                string infotext = "";
-                if (role is CustomRoles.Bomber or CustomRoles.FireWorks) infotext = $"({GetString("DeathReason.Bombed")})";
-                // [未使用] 削除済みの役職（グリムリーパー）専用のため
-                // if (role is CustomRoles.GrimReaper) infotext = $"({GetString("DeathReason.Grim")})";
-                // [未使用] 削除済みの役職（ウォーロック）専用のため
-                // if (role is CustomRoles.Warlock) infotext = $"({GetString("DeathReason.Spell")})";
-                if (role.IsEnable())
-                {
-                    if (Ishedder)
-                    {
-                        sb.Append($"\n<size=80%>{string.Format(GetString("KillPower"), 2)}</size>\n");
-                        Ishedder = false;
-                    }
-                    sb.Append($"{GetRoleColorAndtext(role)}{infotext}{(i is 3 ? "\n" : "　")}");
-                    i = i + 1 % 4;
-                }
-            }
-            i = 0;
-            Ishedder = true;
-            foreach (var role in GuardLv2)
-            {
-                string infotext = "";
-                if (role.IsEnable())
-                {
-                    if (Ishedder)
-                    {
-                        sb.Append($"\n<size=80%>{string.Format(GetString("GuardPower"), 2)}</size>\n");
-                        Ishedder = false;
-                    }
-                    sb.Append($"{GetRoleColorAndtext(role)}{infotext}{(i is 3 ? "\n" : "　")}");
-                    i = i + 1 % 4;
-                }
-            }
-            // [未使用] 削除済みの役職（ジャンパー・キング）専用のため
-            // i = 0;
-            // Ishedder = true;
-            // foreach (var role in KillLv3)
-            // {
-            //     string infotext = "";
-            //     if (role.IsEnable())
-            //     {
-            //         if (Ishedder)
-            //         {
-            //             sb.Append($"\n<size=80%>{string.Format(GetString("KillPower"), 3)}</size>\n");
-            //             Ishedder = false;
-            //         }
-            //         sb.Append($"{GetRoleColorAndtext(role)}{infotext}{(i is 3 ? "\n" : "　")}");
-            //         i = i + 1 % 4;
-            //     }
-            // }
-            // i = 0;
-            // Ishedder = true;
-            // foreach (var role in GuardLv9)
-            // {
-            //     string infotext = "";
-            //     if (role.IsEnable())
-            //     {
-            //         if (Ishedder)
-            //         {
-            //             sb.Append($"\n<size=80%>{string.Format(GetString("GuardPower"), 9)}</size>\n");
-            //             Ishedder = false;
-            //         }
-            //         sb.Append($"{GetRoleColorAndtext(role)}{infotext}{(i is 3 ? "\n" : "　")}");
-            //         i = i + 1 % 4;
-            //     }
-            // }
-            i = 0;
-            Ishedder = true;
-            foreach (var role in KillLv10)
-            {
-                string infotext = "";
-                if (role is CustomRoles.Shyboy && Shyboy.OptionShyDieBom.GetBool() is false) continue;
-                if (role is CustomRoles.Shyboy or CustomRoles.Limiter) infotext = $"({GetString("DeathReason.Bombed")})";
-                if (role.IsEnable())
-                {
-                    if (Ishedder)
-                    {
-                        sb.Append($"\n<size=80%>{string.Format(GetString("KillPower"), 10)}</size>\n");
-                        Ishedder = false;
-                    }
-                    sb.Append($"{GetRoleColorAndtext(role)}{infotext}{(i is 3 ? "\n" : "　")}");
-                    i = i + 1 % 4;
-                }
-            }
-            SendMessage(sb.ToString(), playerId, checkl: true);
-        }
-        */
         #region AfterMeetingTasks
         public static bool CantUseVent;
         public static List<byte> RoleSendList = new();
@@ -734,13 +524,6 @@ namespace TownOfHost
             }
         }
         #endregion
-        // [未使用] 呼び出し元がないため
-        // public static void ChangeInt(ref int ChangeTo, int input, int max)
-        // {
-        //     var tmp = ChangeTo * 10;
-        //     tmp += input;
-        //     ChangeTo = Math.Clamp(tmp, 0, max);
-        // }
         public static string PadRightV2(this object text, int num)
         {
             int bc = 0;
@@ -759,9 +542,6 @@ namespace TownOfHost
         public static string RemoveSizeTags(this string str) => Regex.Replace(str, "</?size[^>]*?>", "");
         public static string RemoveGiveAddon(this string str) => Regex.Replace(str, "を付与する", "");
         public static string RemoveSN(this string str) => Regex.Replace(str, "\n", "");
-        public static string Changebr(this string str, bool nokosu) => Regex.Replace(str, "\n", $"{(nokosu ? "<br>\n" : "<br>")}");
-        // [未使用] 呼び出し元がないため
-        // public static string RemoveaAlign(this string str) => Regex.Replace(str, "align", "");
         public static string RemoveDeltext(this string str, string del, string set = "") => Regex.Replace(str, del, set);
         public static string RemoveText(this string str, bool Update = false)
         {
@@ -808,18 +588,7 @@ namespace TownOfHost
             }
             return returns;
         }
-        static string[] Systemmark =
-        ["★", "◎", "【=", "▽", "Φ", "♥", "∈", "Ψ"];
-        public static bool IsSystemMessage(this string text)
-        {
-            if (text.RemoveHtmlTags() != text) return true;
-            /*
-            foreach (var mark in Systemmark)
-            {
-                if (text.Contains(mark)) return true;
-            }*/
-            return false;
-        }
+        public static bool IsSystemMessage(this string text) => text.RemoveHtmlTags() != text;
         #endregion
         public static void FlashColor(Color color, float duration = 1f)
         {
@@ -852,43 +621,6 @@ namespace TownOfHost
             float B = (color.b + Weight) / (Darkness + 1);
             return new Color(R, G, B, color.a);
         }
-
-        /* [未使用] 呼び出し元がないため
-        /// <summary>
-        /// 乱数の簡易的なヒストグラムを取得する関数
-        /// <params name="nums">生成した乱数を格納したint配列</params>
-        /// <params name="scale">ヒストグラムの倍率 大量の乱数を扱う場合、この値を下げることをお勧めします。</params>
-        /// </summary>
-        public static string WriteRandomHistgram(int[] nums, float scale = 1.0f)
-        {
-            int[] countData = new int[nums.Max() + 1];
-            foreach (var num in nums)
-            {
-                if (0 <= num) countData[num]++;
-            }
-            StringBuilder sb = new();
-            for (int i = 0; i < countData.Length; i++)
-            {
-                // 倍率適用
-                countData[i] = (int)(countData[i] * scale);
-
-                // 行タイトル
-                sb.AppendFormat("{0:D2}", i).Append(" : ");
-
-                // ヒストグラム部分
-                for (int j = 0; j < countData[i]; j++)
-                    sb.Append('|');
-
-                // 改行
-                sb.Append('\n');
-            }
-
-            // その他の情報
-            sb.Append("最大数 - 最小数: ").Append(countData.Max() - countData.Min());
-
-            return sb.ToString();
-        }
-        */
 
         public static bool TryCast<T>(this Il2CppObjectBase obj, out T casted)
         where T : Il2CppObjectBase
@@ -935,13 +667,9 @@ namespace TownOfHost
 
             return true;
         }
-        // [未使用] ゲーム内コマンド（/mi）でしか読まれないため
-        // public static Dictionary<int, ICollection<(byte sentto, string title, string text)>> meetingsendhis = new();
         [GameModuleInitializer]
         public static void Init()
         {
-            // [未使用] ゲーム内コマンド（/mi）でしか読まれないため
-            // meetingsendhis = new();
             MeetingHudPatch.SetJudgeOverrulePatch.OverruleNonce = ushort.MinValue;
             MeetingHudPatch.SetJudgeOverrulePatch.CallerId = byte.MaxValue;
             GameDataSerializePatch.DontTouch = false;
@@ -960,6 +688,7 @@ namespace TownOfHost
             CustomButtonHud.CantJikakuIsPresent = null;
             RoleSendList.Clear();
             UtilsNotifyRoles.ExtendedMeetingText = "";
+            Roles.Neutral.JackalDoll.NowSideKickCount = 0;
             Balancer.Id = 255;
             Main.DisableTaskPlayerList = new();
             Options.firstturnmeeting = Options.FirstTurnMeeting.GetBool() && Options.CurrentGameMode is CustomGameMode.Standard;

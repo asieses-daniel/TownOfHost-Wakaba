@@ -14,7 +14,6 @@ public interface IUsePhantomButton
         if (!IPPlayerKillCooldown.TryAdd(player.PlayerId, 0))
         {
             IPPlayerKillCooldown[player.PlayerId] = 0;
-            //Logger.Info($"{player.Data.PlayerName}ファントムワンクリに追加済みなのでリセット", "IusePhantomButton");
             return;
         }
         Logger.Info($"{player.Data.GetLogPlayerName()}:ファントムワンクリに追加", "IusePhantomButton");
@@ -37,6 +36,13 @@ public interface IUsePhantomButton
     }
     public void CheckOnClick(ref bool AdjustKillCooldown, ref bool? ResetCooldown)
     {
+        // わかば村: お笑い番長にツッコミを入れられて動揺している間は能力を使えない
+        if (this is RoleBase roleBase && TownOfHost.Roles.Crewmate.ComedyBoss.IsStunned(roleBase.Player))
+        {
+            AdjustKillCooldown = true;
+            ResetCooldown = false;
+            return;
+        }
         if (!UseOneclickButton)
         {
             AdjustKillCooldown = true;

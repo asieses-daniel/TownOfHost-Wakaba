@@ -3,11 +3,8 @@ using System.Linq;
 using System.Text;
 using System.Collections.Generic;
 using UnityEngine;
-using AmongUs.GameOptions;
 
-using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
-using TownOfHost.Roles.Impostor;
 using TownOfHost.Roles.AddOns.Common;
 using TownOfHost.Roles.AddOns.Impostor;
 using TownOfHost.Roles.AddOns.Neutral;
@@ -17,13 +14,10 @@ using static TownOfHost.Translator;
 using static TownOfHost.Utils;
 using static TownOfHost.PlayerCatch;
 using static TownOfHost.UtilsTask;
-using TownOfHost.Roles.Core.Descriptions;
-using TownOfHost.Roles.Neutral;
 namespace TownOfHost
 {
     public static class UtilsRoleText
     {
-
         /// <summary>
         /// seerが自分であるときのseenのRoleName + ProgressText
         /// </summary>
@@ -117,14 +111,6 @@ namespace TownOfHost
                             roleText = GetRoleString("Amanojaku") + roleText;
                             roleColor = GetRoleColor(CustomRoles.Amanojaku);
                             break;
-                        // [未使用] 削除済みの役職（片思い）専用のため
-                        // case CustomRoles.OneLove:
-                        //     if (showSubRoleMarks) roleText = ColorString(GetRoleColor(CustomRoles.OneLove), GetString("OneLove")) + $" {roleText}";
-                        //     break;
-                        // [未使用] 削除済みの役職（双子）専用のため
-                        // case CustomRoles.Twins:
-                        //     roleText = GetRoleColorAndtext(CustomRoles.Twins) + roleText;
-                        //     break;
                         case CustomRoles.Faction:
                             roleText = GetRoleColorAndtext(CustomRoles.Faction) + roleText;
                             break;
@@ -220,7 +206,6 @@ namespace TownOfHost
                         if (data.GiveManagement.GetBool()) Subrole.Add(CustomRoles.Management);
                         if (data.GiveSeeing.GetBool()) Subrole.Add(CustomRoles.Seeing);
                         if (data.GiveOpener.GetBool()) Subrole.Add(CustomRoles.Opener);
-                        //if (data.GiveAntiTeleporter.GetBool()) Subrole.Add(CustomRoles.AntiTeleporter);
                         if (!data.IsImpostor)
                         {
                             if (data.GiveLighting.GetBool()) Subrole.Add(CustomRoles.Lighting);
@@ -340,6 +325,10 @@ namespace TownOfHost
                 ProgressText.Append(roleClass.GetProgressText(comms, gamelog));
             }
             if (player.CanMakeMadmate()) ProgressText.Append(ColorString(Palette.ImpostorRed.ShadeColor(0.5f), $"[{Options.CanMakeMadmateCount.GetInt() - PlayerCatch.SKMadmateNowCount}]"));
+            if (player.GetCustomRole() is CustomRoles.Jackal && Roles.Neutral.JackalDoll.GetSideKickCount() > 0)
+            {
+                ProgressText.Append(ColorString(GetRoleColor(CustomRoles.Jackal), $"[{Roles.Neutral.JackalDoll.GetSideKickCount() - Roles.Neutral.JackalDoll.NowSideKickCount}]"));
+            }
 
             return ProgressText.ToString();
         }
@@ -511,7 +500,6 @@ namespace TownOfHost
                             if (data.GiveManagement.GetBool()) Subrole.Add(CustomRoles.Management);
                             if (data.GiveSeeing.GetBool()) Subrole.Add(CustomRoles.Seeing);
                             if (data.GiveOpener.GetBool()) Subrole.Add(CustomRoles.Opener);
-                            //if (data.GiveAntiTeleporter.GetBool()) Subrole.Add(CustomRoles.AntiTeleporter);
                             if (!data.IsImpostor)
                             {
                                 if (data.GiveLighting.GetBool()) Subrole.Add(CustomRoles.Lighting);
@@ -568,10 +556,6 @@ namespace TownOfHost
                 foreach (var subrole in state.SubRoles)
                     switch (subrole)
                     {
-                        // [未使用] 削除済みの役職（双子）専用のため
-                        // case CustomRoles.Twins:
-                        //     sb.Append(GetRoleColorAndtext(CustomRoles.Twins));
-                        //     break;
                         case CustomRoles.Faction:
                             sb.Append(GetRoleColorAndtext(CustomRoles.Faction));
                             break;
@@ -619,14 +603,8 @@ namespace TownOfHost
                         {
                             CountTypes.Impostor => GetRoleColorAndtext(CustomRoles.Impostor),
                             CountTypes.Jackal => GetRoleColorAndtext(CustomRoles.Jackal),
-                            // [未使用] 該当するカウントタイプの役職が存在しないため
-                            // CountTypes.GrimReaper => GetRoleColorAndtext(CustomRoles.GrimReaper),
                             CountTypes.Crew => GetRoleColorAndtext(CustomRoles.Crewmate),
-                            // [未使用] 該当するカウントタイプの役職が存在しないため
-                            // CountTypes.Remotekiller => GetRoleColorAndtext(CustomRoles.Remotekiller),
                             CountTypes.Fox => GetRoleColorAndtext(CustomRoles.Fox),
-                            // [未使用] 該当するカウントタイプの役職が存在しないため
-                            // CountTypes.MilkyWay => $"<color=#f0e7a8>{Translator.GetString(CountTypes.MilkyWay.ToString())}</color>",
                             _ => "...?",
                         };
                         return string.Format(GetString("fortuihourole"), playername, team, GetString("fortuihouisrole"));
@@ -635,49 +613,5 @@ namespace TownOfHost
 
             return string.Format(GetString("fortuihou"), playername);
         }
-        /* [未使用] Wiki用テキスト生成で、呼び出し元（ゲーム内コマンド）がないため
-        public static string GetWikitext(CustomRoles role)
-        {
-            if (role < CustomRoles.NotAssigned)
-            {
-                return "";
-            }
-            else
-            {
-                var builder = new StringBuilder(256);
-                //役職とイントロ
-                builder.Append("# ").Append(Translator.GetRoleString(role.ToString()));
-
-                if (role.IsGhostRole())
-                {
-                    builder.Append($"\n陣営　　：\n");
-                    builder.Append($"判定　　：守護天使<br>\n");
-                }
-                else
-                {
-                    builder.Append($"\n区別：<br>\n");
-                }
-                builder.Append($"\n\n\n");
-                builder.Append($"\n## 役職概要\n{GetString($"{role}InfoLong")}<br>\n");
-                builder.Append($"\n## 能力\n ()<br>\n◎→ワンクリ\n△→キル\n★→常時発動\n◇→ベント\n※→自投票\n▽→タスク\n▶→その他のアビリティ\n");
-
-                //設定
-                var sb = new StringBuilder();
-                if (Options.CustomRoleSpawnChances.TryGetValue(role, out var op))
-                    RoleDescription.wikiOption(op, ref sb);
-
-                if (sb.ToString().RemoveHtmlTags() is not null and not "")
-                {
-                    builder.Append($"\n## 設定\n").Append("|設定名|(設定値 / デフォルト値)|説明|\n").Append("|-----|----------------------|----|\n");
-                    builder.Append($"{sb.ToString().RemoveHtmlTags()}\n");
-                }
-
-                builder.Append($"\n## 補足説明/仕様\n");
-                builder.Append($"\n## 勝利条件\n");
-
-                return builder.ToString().RemoveColorTags();
-            }
-        }
-        */
     }
 }

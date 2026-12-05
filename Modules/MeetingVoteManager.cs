@@ -21,8 +21,6 @@ public class MeetingVoteManager
     private static MeetingVoteManager _instance;
     private static LogHandler logger = Logger.Handler(nameof(MeetingVoteManager));
 
-    //private static Dictionary<byte, Vector2> LastPlace = new();
-
     private MeetingVoteManager()
     {
         meetingHud = MeetingHud.Instance;
@@ -77,20 +75,6 @@ public class MeetingVoteManager
         }
         EndMeeting(false, true);
     }
-    // [未使用] 呼び出し元がないため
-    // public void ClearAndEndMeeting()
-    // {
-    //     logger.Info($"削除して会議を終了します");
-    //     ClearVotes();
-    //     EndMeeting(false, true);
-    // }
-    /// <summary>
-    /// 投票を行います．投票者が既に投票している場合は票を上書きします
-    /// </summary>
-    /// <param name="voter">投票者</param>
-    /// <param name="voteFor">投票先</param>
-    /// <param name="numVotes">票数</param>
-    /// <param name="isIntentional">投票者自身の投票操作による自発的な投票かどうか</param>
     public void SetVote(byte voter, byte voteFor, int numVotes = 1, bool isIntentional = true, bool isoverride = true, bool Isjudgevote = false, byte ovex = byte.MaxValue)
     {
         if (GameStates.ExiledAnimate) return;
@@ -476,13 +460,6 @@ public class MeetingVoteManager
     public readonly struct VoteResult
     {
         /// <summary>
-        /// Key: 投票された人<br/>
-        /// Value: 得票数
-        /// </summary>
-        public IReadOnlyDictionary<byte, int> VotedCounts => votedCounts;
-        private readonly Dictionary<byte, int> votedCounts;
-        private readonly Dictionary<byte, int> Tievotecount;
-        /// <summary>
         /// 追放されるプレイヤー
         /// </summary>
         public readonly NetworkedPlayerInfo Exiled;
@@ -500,7 +477,6 @@ public class MeetingVoteManager
         {
             OverrideExiled = byte.MaxValue;
             OverruleNonce = 0;
-            this.votedCounts = votedCounts;
 
             // 票数順に整列された投票
             var orderedVotes = votedCounts.OrderByDescending(vote => vote.Value);
@@ -512,7 +488,6 @@ public class MeetingVoteManager
             var NotmostVotedPlayers = votedCounts.Where(vote => vote.Value != maxVoteNum).Select(vote => vote.Key).ToArray();
 
             //タイブレ投票
-            this.Tievotecount = Tievotecount;
             foreach (var pc in NotmostVotedPlayers)
             {//最多投票以外のプレイヤーはタイブレ投票0にする
                 Tievotecount[pc] = 0;
@@ -651,7 +626,6 @@ public class MeetingVoteManager
         {
             hudManager.ShadowQuad.gameObject.SetActive(false);
             pc.NameText().GetComponent<MeshRenderer>().material.SetInt("_Mask", 0);
-            //if (AmongUsClient.Instance.AmHost) pc.RpcSetScanner(false);
             ImportantTextTask importantTextTask = new GameObject("_Player").AddComponent<ImportantTextTask>();
             importantTextTask.transform.SetParent(AmongUsClient.Instance.transform, false);
             meetingHud.SetForegroundForDead();

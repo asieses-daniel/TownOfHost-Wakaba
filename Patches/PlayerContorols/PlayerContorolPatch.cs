@@ -2,7 +2,6 @@ using AmongUs.GameOptions;
 using HarmonyLib;
 using UnityEngine;
 
-using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
 using TownOfHost.Roles.AddOns.Common;
@@ -78,7 +77,6 @@ namespace TownOfHost
             if (AmongUsClient.Instance.AmHost)
             {
                 // 死者の最終位置にペットが残るバグ対応
-                //__instance.RpcSetPet("");
 
                 if (__instance.Is(CustomRoles.Amnesia))//アムネシア削除
                 {

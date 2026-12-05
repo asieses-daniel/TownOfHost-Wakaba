@@ -1,4 +1,3 @@
-using System;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
@@ -53,7 +52,6 @@ namespace TownOfHost
         private static SpriteRenderer ModSprite = null;
         private static PassiveButton JoinGame = null;
         private static TextMeshPro RoomInfoText = null;
-        private static string versionInfo = string.Empty;
 
         [HarmonyPatch(nameof(FindGameMoreInfoPopup.SetupInfo))]
         public static void Postfix(FindGameMoreInfoPopup __instance, InnerNet.GameListing gameL)

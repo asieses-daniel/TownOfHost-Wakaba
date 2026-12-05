@@ -12,5 +12,4 @@ public interface ISelfVoter
     /// <returns></returns>
     public bool CanUseVoted() => false;
 
-    public bool IsCantUse() => false;
 }

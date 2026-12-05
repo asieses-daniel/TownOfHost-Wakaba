@@ -1,13 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using AmongUs.GameOptions;
 using Hazel;
 using TownOfHost.Attributes;
 using TownOfHost.Modules;
-using TownOfHost.Roles;
 using TownOfHost.Roles.Core;
-using TownOfHost.Roles.Core.Interfaces;
 
 namespace TownOfHost;
 
@@ -22,7 +18,6 @@ static class Event
     public static bool Tanabata = DateTime.Now.Month == 7 && DateTime.Now.Day is > 6 and < 15;
     public static bool IsEventDay => IsChristmas || White || IsInitialRelease || IsHalloween || GoldenWeek || April;
     public static bool Special = false;
-    public static bool NowRoleEvent => false;
     public static List<string> OptionLoad = new();
 
     /// <summary>
@@ -75,8 +70,6 @@ static class Event
     {
         {CustomRoles.Altair,() => Tanabata},
         {CustomRoles.Vega,() => Tanabata},
-        // [未使用] 削除済みの役職（ケーキ屋）専用のため
-        // {CustomRoles.Cakeshop , () => NowRoleEvent}
     };
 
     public static Dictionary<(CustomRoles role, bool isApiData), bool> cachedEventFlags = new(EventRoles.Count);

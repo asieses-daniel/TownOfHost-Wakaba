@@ -3,7 +3,6 @@ using AmongUs.GameOptions;
 using Hazel;
 using TownOfHost.Modules;
 using TownOfHost.Modules.ChatManager;
-using TownOfHost.Patches;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
 using UnityEngine;
@@ -396,19 +395,6 @@ public sealed class Fox : RoleBase, ISystemTypeUpdateHook, IRoomTasker
             UtilsGameLog.AddGameLog($"Fox", $"{UtilsName.GetPlayerColor(Player, true)}(<b>{UtilsRoleText.GetTrueRoleName(Player.PlayerId, false)}</b>) [{Utils.GetVitalText(Player.PlayerId, true)}]");
             UtilsGameLog.AddGameLogsub($"\n\t┗ {GetString("Skillplayer")}{UtilsName.GetPlayerColor(player, true)}(<b>{UtilsRoleText.GetTrueRoleName(player.PlayerId, false)}</b>)");
 
-            /*何この処理。
-            var meetingHud = MeetingHud.Instance;
-            var hudManager = DestroyableSingleton<HudManager>.Instance.KillOverlay;
-            {
-                GameDataSerializePatch.SerializeMessageCount++;
-                foreach (var pc in PlayerCatch.AllAlivePlayerControls)
-                {
-                    if (pc == Player) continue;
-                    pc.Data.IsDead = false;
-                }
-                RPC.RpcSyncAllNetworkedPlayer(Player.GetClientId());
-                GameDataSerializePatch.SerializeMessageCount--;
-            }*/
 
             Utils.SendMessage(UtilsName.GetPlayerColor(Player, true) + GetString("Meetingkill"), title: GetString("MSKillTitle"));
             foreach (var go in PlayerCatch.AllPlayerControls.Where(pc => pc != null && !pc.IsAlive()))

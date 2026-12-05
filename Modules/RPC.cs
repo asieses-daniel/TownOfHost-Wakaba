@@ -1,14 +1,12 @@
 using System;
 using System.Collections;
 using System.Linq;
-using AmongUs.Data;
 using AmongUs.GameOptions;
 using BepInEx.Unity.IL2CPP.Utils.Collections;
 using HarmonyLib;
 using Hazel;
 using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
-using TownOfHost.Roles.Crewmate;
 using TownOfHost.Roles.Impostor;
 using static TownOfHost.Translator;
 
@@ -169,7 +167,6 @@ namespace TownOfHost
                     }
                     int indexId = reader.ReadPackedInt32();
                     int maxId = reader.ReadPackedInt32();
-                    //foreach (OptionItem co in OptionItem.AllOptions)
                     //すべてのカスタムオプションについてインデックス値で受信
                     for (var i = indexId; i < maxId; i++)
                         OptionItem.AllOptions[i].SetValue(reader.ReadPackedInt32());
@@ -209,15 +206,6 @@ namespace TownOfHost
                     Lovers.RPCSetLovers(reader);
                     break;
                 case CustomRPC.SetMadonnaLovers:
-                    // [未使用] 削除済みの役職（マドンナ）専用のため
-                    // Lovers.MaMadonnaLoversPlayers.Clear();
-                    // int Macount = reader.ReadInt32();
-                    // for (int i = 0; i < Macount; i++)
-                    // {
-                    //     var targetid = reader.ReadByte();
-                    //     Lovers.MaMadonnaLoversPlayers.Add(PlayerCatch.GetPlayerById(targetid));
-                    //     Lovers.HaveLoverDontTaskPlayers.Add(targetid);
-                    // }
                     break;
                 case CustomRPC.SetRealKiller:
                     byte targetId = reader.ReadByte();
@@ -233,7 +221,6 @@ namespace TownOfHost
                 case CustomRPC.SyncYomiage:
                     Yomiage.YomiageS.Clear();
                     int yomi = reader.ReadInt32();
-                    //foreach (PlayerControl pc in PlayerCatch.AllPlayerControls)
                     for (int i = 0; i < yomi; i++)
                         Yomiage.YomiageS[reader.ReadInt32()] = reader.ReadString();
                     break;
@@ -256,8 +243,6 @@ namespace TownOfHost
                     MeetingVoteManager.ResetVoteManager(reader.ReadByte());
                     break;
                 case CustomRPC.ClientSendHideMessage:
-                    // [未使用] 送信側（ゲーム内コマンド）が無効化されていて送られないため
-                    // ChatCommands.OnReceiveChat(__instance, reader.ReadString(), out var cancld, true);
                     break;
                 case CustomRPC.SyncModSystem:
                     RPC.RpcModSetting(reader);
@@ -272,10 +257,6 @@ namespace TownOfHost
                             var recrole = (CustomRoles)reader.ReadPackedInt32();
                             switch (recrole)
                             {
-                                // [未使用] 削除済みの役職（ケーキ屋）専用のため
-                                // case CustomRoles.Cakeshop:
-                                //     Cakeshop.ReceivePublickRPC(reader);
-                                //     break;
                                 case CustomRoles.EvilBlender:
                                     EvilBlender.ReceivePublickRpc(reader);
                                     break;
@@ -449,7 +430,6 @@ namespace TownOfHost
 
                 if (log == 0) UtilsGameLog.LastLogRole[targetId] = "<b> " + Utils.ColorString(UtilsRoleText.GetRoleColor(role), GetString($"{role}")) + "</b>";
                 else if (log == 1) UtilsGameLog.LastLogRole[targetId] = $"<size=40%>{UtilsGameLog.LastLogRole[targetId].RemoveSizeTags()}</size><b>=> " + Utils.ColorString(UtilsRoleText.GetRoleColor(role), GetString($"{role}")) + "</b>";
-
             }
             else if (role >= CustomRoles.NotAssigned)   //500:NoSubRole 501~:SubRole
             {
@@ -484,16 +464,6 @@ namespace TownOfHost
             }
             AmongUsClient.Instance.FinishRpcImmediately(writer);
         }
-        // [未使用] 削除済みの役職（マドンナ）専用のため（呼び出し元なし）
-        // public static void SyncMadonnaLoversPlayers()
-        // {
-        //     if (!AmongUsClient.Instance.AmHost) return;
-        //     MessageWriter writer = AmongUsClient.Instance.StartRpcImmediately(PlayerControl.LocalPlayer.NetId, (byte)CustomRPC.SetMadonnaLovers, SendOption.Reliable, -1);
-        //     writer.Write(Lovers.MaMadonnaLoversPlayers.Count);
-        //     foreach (PlayerControl lp in Lovers.MaMadonnaLoversPlayers)
-        //         writer.Write(lp.PlayerId);
-        //     AmongUsClient.Instance.FinishRpcImmediately(writer);
-        // }
         public static void SendRpcLogger(uint targetNetId, byte callId, int targetClientId = -1)
         {
             if (!DebugModeManager.AmDebugger) return;
@@ -643,11 +613,6 @@ namespace TownOfHost
                     }
                 case ModSystem.SyncOneLove:
                     {
-                        // [未使用] 削除済みの役職（片思い）専用のため
-                        // var oneloveid = reader.ReadByte();
-                        // var targetid = reader.ReadByte();
-                        // var isdoublelove = reader.ReadBoolean();
-                        // Lovers.OneLovePlayer = (oneloveid, targetid, isdoublelove);
                         break;
                     }
                 case ModSystem.SyncVoteResult:

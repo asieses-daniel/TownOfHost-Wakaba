@@ -47,8 +47,6 @@ namespace TownOfHost
                 {
                     case CustomRoles.GM:
                     case CustomRoles.SKMadmate:
-                    // [未使用] 削除済みの役職（ジャッカルドール）専用のため
-                    // case CustomRoles.Jackaldoll:
                         hasTasks = false;
                         break;
                     default:
@@ -60,8 +58,6 @@ namespace TownOfHost
                     switch (subRole)
                     {
                         case CustomRoles.Amanojaku:
-                        // [未使用] 削除済みの役職（片思い）専用のため
-                        // case CustomRoles.OneLove:
                             hasTasks &= !ForRecompute; break;
                         case CustomRoles.Amnesia:
                             {
@@ -82,9 +78,6 @@ namespace TownOfHost
                             }
                             break;
                     }
-
-                // [未使用] 削除済みの幽霊役職（アシスティングエンジェル）専用のため
-                // if (States.GhostRole is CustomRoles.AsistingAngel) hasTasks = false;
 
                 //ラバーズはタスクを勝利用にカウントしない
                 //回線落ちになってもタスクは復活しない

@@ -84,8 +84,6 @@ namespace TownOfHost
         {
             var res = $"<INVALID:{str}>";
             var ch = res;
-            // [未使用] 削除済みの役職（ケーキ屋）の文字列の判定は不要のため、ケーキ屋の部分を外した
-            // if ((Event.OptionLoad.Contains(str) || str is "CakeshopInfoLong" or "CakeshopInfo" or "Cakeshop") && !Event.Special && !Event.CheckRole(CustomRoles.Cakeshop)) return res;
             if (Event.OptionLoad.Contains(str) && !Event.Special) return res;
             if (str is "VegaInfoLong" or "VegaInfo" or "Vega" && !Event.CheckRole(CustomRoles.Vega)) return res;
             if (str is "AltairInfoLong" or "AltairInfo" or "Altair" && !Event.CheckRole(CustomRoles.Altair)) return res;
@@ -110,39 +108,14 @@ namespace TownOfHost
                         "EnterVentToWin" => "ベントに入って逃げろ！",
                         "Message.Bakery1" => "パン屋がケーキを作ったよ！",
                         "SuddenDeathIntro" => "他を落としていい子になれ",
-                        // [未使用] 削除済みの役職の季節限定テキストのため
-                        // "KingInfo" => "ほっほっほ...",
                         "ShyboyInfo" => "雪に埋まりたい",
                         "UltraStarInfo" => "ｼｬｰﾝｼｬｰﾝｼｬｰﾝ",
                         "PonkotuTellerInfo" => "あの子がサンタさん!?",
-                        // [未使用] 削除済みの役職の季節限定テキストのため
-                        // "GrimReaperInfo" => "悪い子にはお仕置きを",
-                        // "MadonnaInfo" => "ず...ずっと君の事が...!",
-                        // "WhiteLoversInfo" => "クリスマスが記念日",
                         "JesterInfo" => "あ～した雪ふ～れ",
-                        // [未使用] 削除済みの役職の季節限定テキストのため
-                        // "MadJesterInfo" => "あ～した霰ふ～れ",
-                        // "EfficientInfo" => "速く終わらせてサンタさんを待たないと..!",
-                        // "NiceAddoerInfo" => "いっぱいプレゼント貰っちゃったぁ",
-                        // "JumperInfo" => "サンタは一瞬で過ぎ去るのさ",
                         "BomberInfo" => "僕からもプレゼントがあるよ",
-                        // [未使用] 削除済みの役職の季節限定テキストのため
-                        // "FireWorksInfo" => "聖夜に花火はいかが?",
-                        // "MadBetrayerInfo" => "ご主人も、2人組も、全て裏切れ",
-                        // "StolenerInfo" => "ぼくのケーキがぁ...",
-                        // "AndroidInfo" => "'アイ'が辞書にありません",
-                        // "TrapperInfo" => "君をずっと離さない...",
-                        // "OneLoveInfo" => "今日を記念日に",
                         "WorkaholicInfo" => "今日も仕事だよっ!!!",
-                        // [未使用] 削除済みの役職の季節限定テキストのため
-                        // "GhostNoiseSenderInfo" => "ﾋﾞﾋﾞｲｲｲｲｲｲｲｲｲｲｲｲｲｲｲｲｲｲｲｲｲ!!!!!!",
-                        // "TwinsInfo" => "くりすますぷれぜんとまだ～？",
-                        // "TerroristInfo" => "今日という日を台無しにしてやれ",
                         "MonochromerInfo" => "綺麗だね...うん...",
                         "BalloonerInfo" => "風船と一緒に破裂しちゃえ",
-                        // [未使用] 削除済みの役職の季節限定テキストのため
-                        // "ProBowlerInfo" => "あなたの心に向かって",
-                        // "SnowmanInfo" => "ゆ～きやこんこん",
                         _ => res
                     };
                 }
@@ -157,24 +130,12 @@ namespace TownOfHost
                         "TaskPlayerBInfo" => "タスクを誰よりも早く済ませた人にはお菓子が！？",
                         "Message.Bakery1" => "ハッピーハロウィン！ パン屋がお菓子を作ったよ！",
                         "SuddenDeathIntro" => "お菓子は全て我が頂くのだ",
-                        // [未使用] 削除済みの役職の季節限定テキストのため
-                        // "WolfBoyInfo" => "仮装だよ!!仲間だよっ!!",
                         "ShrineMaidenInfo" => "オバケの声が聞こえる...",
                         "ShyboyInfo" => "ﾓｸﾞﾓｸﾞﾓｸﾞﾓｸﾞﾓｸﾞ...",
                         "PonkotuTellerInfo" => "えっそれ仮装なの!?",
-                        // [未使用] 削除済みの役職の季節限定テキストのため
-                        // "JackalAlienInfo" or "AlienInfo" => "ﾜﾚﾜﾚﾊ..ｳﾁｭｳｼﾞﾝﾀﾞ..",
-                        // "GrimReaperInfo" => "悪い子には悪戯を",
-                        // "YellowLoversInfo" => "おそろいのカボチャのコーデ",
-                        // "EfficientInfo" => "おかしいっぱい食べるぞぉ",
                         "CamouflagerInfo" => "同じ仮装にしちゃうぞ!",
                         "MoleInfo" => "今...君の下にいるよ?",
-                        // [未使用] 削除済みの役職の季節限定テキストのため
-                        // "LimiterInfo" => "せめてお菓子だけは...!",
-                        // "TairouInfo" => "仮装よくできてるって?ありがとよっ",
                         "VampireInfo" => "噛んじゃうぞぉ～",
-                        // [未使用] 削除済みの役職の季節限定テキストのため
-                        // "ShapeMasterInfo" => "あの子に似てるでしょ!",
                         _ => res
                     };
                 }
@@ -187,29 +148,14 @@ namespace TownOfHost
                         "ChefInfo" => "ホワイトチョコを配ろう！",
                         "Message.Bakery1" => "パン屋がホワイトチョコを作ったよ！",
                         "ShyboyInfo" => "ﾁｮ...ﾁｮｺ...!?",
-                        // [未使用] 削除済みの役職の季節限定テキストのため
-                        // "EfficientInfo" => "チョコいっぱい食べないと!",
-                        // "JumperInfo" => "そこどきなさぁい!!!",
                         "BomberInfo" => "僕からもプレゼントだヨ...",
                         "ArsonistInfo" => "今日は良く燃えそうだ...",
-                        // [未使用] 削除済みの役職の季節限定テキストのため
-                        // "MadonnaInfo" => "はいこれっ...",
-                        // "MadoonnaMyCollect" => "{0}に本命チョコを渡した...\n{0}とマドンナラバーズになりました!",
-                        // "MadoonnaCollect" => "{0}から本命チョコを受け取った!\n{0}とマドンナラバーズになった!",
                         "FoxAliveMeg3" => "テーブルにあるチョコに油揚げが入っていた。妖狐がいるに違いない",
-                        // [未使用] 削除済みの役職の季節限定テキストのため
-                        // "SantaClausMeetingMeg1" => "{0}にサンタさんからチョコのプレゼント!!",
-                        // "PhantomThiefRole.Lovers" => "チョコを貰い、浮かれている",
-                        // "PhantomThiefStolenMessage_1" => "怪盗がチョコを盗んでいった...",
                         "Message.Bakery" => "パン屋によってチョコクロワッサンが配られました",
                         "LoversInfo" => "あま～いひと時",
                         "ManagementInfo" => "みんなチョコ貰いすぎ!!",
                         "StackInfo" => "チョコの大袋",
                         "VultureInfo" => "チョコだけじゃ物足りない",
-                        // [未使用] 削除済みの役職の季節限定テキストのため
-                        // "StrawdollInfo" => "チョコ貰っている奴が妬ましい",
-                        // "WhiteLoversInfo" => "初めての手作りチョコ",
-                        // "RedLoversInfo" => "お返しはチョコの詰め合わせ",
                         _ => res
                     };
                 }
@@ -222,23 +168,11 @@ namespace TownOfHost
                         "Message.Bakery1" => "パン屋がこいのぼりを大量に制作したよ...?",
                         "ShyboyInfo" => "人だかりが多いよぉ...",
                         "JesterInfo" => "あ～した天気になぁれ",
-                        // [未使用] 削除済みの役職の季節限定テキストのため
-                        // "MadJesterInfo" => "あ～した雨になぁれ",
-                        // "EfficientInfo" => "あそこも行って..こっちにも...",
-                        // "JumperInfo" => "春は過ぎ去った...",
-                        // "EraserInfo" => "宿題終わらないよぉ...",
-                        // "QuickKillerInfo" => "3分前のバスに...",
-                        // "WalkerInfo" => "歩き疲れたよ!",
-                        // "OneLoveInfo" => "今度...水族館行かない?",
                         "FoxAliveMeg3" => "桜餅の中に油揚げが入っていた。妖狐がいるに違いない",
                         "WorkaholicInfo" => "ゴールデンウイーク?仕事。",
-                        // [未使用] 削除済みの役職の季節限定テキストのため
-                        // "MassMediaInfo" => "今週はGW特集か...",
                         "Fortune_Meg" => "クローバーでつつまれた桜餅の中に{0}が!!",
                         "News_MeetingNews2" => "<size=90%>【船報】</size>\n<size=70%>{0}はゴールデンウイークはどう過ごすのか?調査してみました!",
                         "spring.Ba" => "桜餅",
-                        // [未使用] 削除済みの役職の季節限定テキストのため
-                        // "PhantomThiefStolenMessage_2" => "会議室にあった桜餅が食べられてる!!!怪盗の仕業か!!!",
                         _ => res
                     };
                 }

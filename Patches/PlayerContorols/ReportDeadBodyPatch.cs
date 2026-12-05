@@ -1,12 +1,9 @@
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using HarmonyLib;
 
 using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.AddOns.Common;
-using TownOfHost.Roles.Impostor;
-using TownOfHost.Roles.Neutral;
 using static TownOfHost.Roles.Core.RoleBase;
 
 namespace TownOfHost
@@ -19,10 +16,6 @@ namespace TownOfHost
         public static Dictionary<byte, string> ChengeMeetingInfo;
         public static Dictionary<byte, List<NetworkedPlayerInfo>> WaitReport = new();
         static bool Wait;
-        // [未使用] 書き込みのみで読まれないため
-        // public static uint reporternetid;
-        // public static byte targetid;
-        //public static Dictionary<byte, Vector2> Pos = new();
         public static bool Prefix(PlayerControl __instance, [HarmonyArgument(0)] NetworkedPlayerInfo target)
         {
             if (GameStates.IsMeeting || GameStates.IsLobby || Wait) return false;
@@ -81,21 +74,6 @@ namespace TownOfHost
 
             return false;
         }
-        // [未使用] 呼び出し元がないため
-        // public static async void ChangeLocalNameAndRevert(string name, int time)
-        // {
-        //     //async Taskじゃ警告出るから仕方ないよね。
-        //     var revertName = PlayerControl.LocalPlayer.name;
-        //     PlayerControl.LocalPlayer.RpcSetNameEx(name);
-        //     await Task.Delay(time);
-        //     PlayerControl.LocalPlayer.RpcSetNameEx(revertName);
-        // }
-        /// <summary>
-        /// 死者でもReportさせるやーつ
-        /// </summary>
-        /// <param name="reporter">通報者</param>
-        /// <param name="target">死体(null=button)</param>
-        /// <param name="Cancelcheck">属性等のチェック入れるか</param>
         public static void ExReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target = null, bool? Cancelcheck = true, string Meetinginfo = "", string colorcode = "#000000")
         {
             if (!AmongUsClient.Instance.AmHost) return;
@@ -278,9 +256,6 @@ namespace TownOfHost
         {
             if (!AmongUsClient.Instance.AmHost) return;
 
-            // [未使用] 書き込みのみで読まれないため
-            // reporternetid = reporter.NetId;
-            // targetid = target?.PlayerId ?? byte.MaxValue;
             Wait = true;
             GameStates.task = false;
             bool IsMeetingBlackout = Options.ExCallMeetingBlackout.GetBool() || CustomRoles.Monochromer.IsEnable() || GameStates.AlreadyDied;

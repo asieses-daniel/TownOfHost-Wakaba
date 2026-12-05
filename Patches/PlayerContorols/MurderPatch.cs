@@ -4,7 +4,6 @@ using UnityEngine;
 
 using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
-using TownOfHost.Roles.Impostor;
 
 namespace TownOfHost
 
@@ -123,7 +122,6 @@ namespace TownOfHost
             }
             if (isProtectedByHost)
             {
-                //logger.Info("守護されているため，キルはホストによってキャンセルされました");
             }
             if (isFailed)
             {
@@ -154,7 +152,6 @@ namespace TownOfHost
                         target.RpcShapeshift(target, false);
                     }
                 }
-                //if (!Camouflager.NowUse) Camouflage.RpcSetSkin(target, ForceRevert: true, RevertToDefault: true);
             }
         }
         public static void Postfix(PlayerControl __instance, [HarmonyArgument(0)] PlayerControl target, bool __state)
@@ -176,7 +173,6 @@ namespace TownOfHost
     {
         public static void Postfix(PlayerControl __instance, [HarmonyArgument(0)] PlayerControl target)
         {
-            //if (__instance == target) return;
             Logger.Info($"{__instance.GetNameWithRole().RemoveHtmlTags()} => {target.GetNameWithRole().RemoveHtmlTags()}", "ProtectPlayer");
         }
     }

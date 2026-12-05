@@ -45,7 +45,6 @@ namespace TownOfHost
             SummaryText = new();
             foreach (var id in PlayerState.AllPlayerStates.Keys)
                 SummaryText[id] = UtilsGameLog.SummaryTexts(id);
-            //if (!AmongUsClient.Instance.AmHost) return;
 
             var meg = GetString($"{(CustomRoles)CustomWinnerHolder.WinnerTeam}") + GetString("Team") + GetString("Win");
             var winnerColor = ((CustomRoles)CustomWinnerHolder.WinnerTeam).GetRoleInfo()?.RoleColor ?? UtilsRoleText.GetRoleColor((CustomRoles)CustomWinnerHolder.WinnerTeam);
@@ -248,7 +247,6 @@ namespace TownOfHost
             modtextAspectPos.DistanceFromEdge = new(5f, 3f);
             modtext.gameObject.SetActive(true);
 
-            //if (Main.UseWebHook.Value) UtilsWebHook.WH_ShowLastResult();
             if (Main.IsAndroid()) return;
             if (Main.AutoSaveScreenShot.Value || Main.UseWebHook.Value)
             {
@@ -268,7 +266,6 @@ namespace TownOfHost
             }
             ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-            //Utils.ApplySuffix();
         }
     }
 

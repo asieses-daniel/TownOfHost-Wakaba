@@ -11,8 +11,6 @@ using TownOfHost.Roles.Core.Interfaces;
 using TownOfHost.Roles.Ghost;
 using TownOfHost.Roles.AddOns.Common;
 using TownOfHost.Roles.Crewmate;
-using TownOfHost.Roles.Impostor;
-using TownOfHost.Modules;
 using TownOfHost.Roles.Vanilla;
 using TownOfHost.Roles.AddOns.Neutral;
 using TownOfHost.Roles.AddOns.Impostor;
@@ -72,6 +70,12 @@ public static class CustomRoleManager
         // 無効なキルをブロックする処理 必ず最初に実行する
         if (!CheckMurderPatch.CheckForInvalidMurdering(info, force == true))
         {
+            return false;
+        }
+        // わかば村: お笑い番長にツッコミを入れられて動揺している間はキルできない
+        if (force != true && TownOfHost.Roles.Crewmate.ComedyBoss.IsStunned(attemptKiller))
+        {
+            Logger.Info($"{attemptKiller.GetNameWithRole().RemoveHtmlTags()} は動揺しているのでキルできない", "CheckMurder");
             return false;
         }
 
@@ -313,9 +317,6 @@ public static class CustomRoleManager
         {
             data.LoversSuicide(attemptTarget.PlayerId);
         }
-        // [未使用] 削除済みの役職（マドンナ・片思い）専用のため
-        // Lovers.MadonnLoversSuicide(attemptTarget.PlayerId);
-        // Lovers.OneLoveSuicide(attemptTarget.PlayerId);
         OneWolf.OnMurderPlayer(info);
 
         //以降共通処理
@@ -350,10 +351,8 @@ public static class CustomRoleManager
             if (appearanceKiller != appearanceTarget) UtilsGameLog.AddGameLogsub($"\n\t⇐ {UtilsName.GetPlayerColor(appearanceKiller, true)}({UtilsRoleText.GetTrueRoleName(appearanceKiller.PlayerId, false)})");
         }
 
-
         if (info.IsFakeSuicide || info.IsSuicide) return;
 
-        //if (info.AppearanceKiller.PlayerId == info.AttemptKiller.PlayerId)
         if (killerrole is IUsePhantomButton usePhantomButton)
         {
             usePhantomButton.Init(appearanceKiller);
@@ -493,7 +492,6 @@ public static class CustomRoleManager
                 case CustomRoles.Serial: Serial.Add(pc.PlayerId); break;
                 case CustomRoles.PlusVote: PlusVote.Add(pc.PlayerId); break;
                 case CustomRoles.Opener: Opener.Add(pc.PlayerId); break;
-                //case CustomRoles.AntiTeleporter: AntiTeleporter.Add(pc.PlayerId); break;
                 case CustomRoles.Revenger: Revenger.Add(pc.PlayerId); break;
                 case CustomRoles.Seeing: Seeing.Add(pc.PlayerId); break;
                 case CustomRoles.Guarding: Guarding.Add(pc.PlayerId); break;
@@ -520,7 +518,6 @@ public static class CustomRoleManager
 
                 case CustomRoles.GuardianAngel: GuardianAngel.Add(pc.PlayerId); break;
                 case CustomRoles.SpiritGuide: SpiritGuide.Add(pc.PlayerId); break;
-
             }
         }
     }
@@ -680,10 +677,6 @@ public class MurderInfo
     /// 遠距離キル代わりの疑似自殺
     /// </summary>
     public bool IsFakeSuicide => AppearanceKiller.PlayerId == AppearanceTarget.PlayerId;
-    /// <summary>
-    /// キルができる状態か
-    /// </summary>
-    public bool IsCanKilling => !CheckHasGuard() && !IsSuicide && !IsFakeSuicide && DoKill && CanKill && !IsAccident;
     public CustomDeathReason DeathReason;
     public MurderInfo(PlayerControl attemptKiller, PlayerControl attemptTarget, PlayerControl appearanceKiller, PlayerControl appearancetarget, bool? DontRoleAbility = false, int Killpower = 1, int guardpower = 0, CustomDeathReason deathReason = CustomDeathReason.Kill)
     {
@@ -742,7 +735,6 @@ public class SubRoleRPCSender : IDisposable
 public enum CustomRoles
 {//Default
     Crewmate = 0,
-    //Impostor(Vanilla)
     Impostor,
     Shapeshifter,
     Phantom,
@@ -826,7 +818,6 @@ public enum CustomRoles
     MadHacker,
     MadWare,
     //DEBUG only Madmate
-    //Crewmate(Vanilla)
     Engineer,
     Scientist,
     Tracker,
@@ -950,6 +941,10 @@ public enum CustomRoles
     NiceGuesser,
     EvilGuesser,
     Electrician,
+    Sleeper,
+    PartyHost,
+    ComedyBoss,
+    ButtonFanatic,
     // Sub-roll after 500
     NotAssigned = 500,
     LastImpostor,

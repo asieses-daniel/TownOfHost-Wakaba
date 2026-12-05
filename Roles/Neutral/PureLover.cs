@@ -23,7 +23,7 @@ public sealed class PureLover : RoleBase, ISelfVoter
             CustomRoleTypes.Neutral,
             38600,
             SetupOptionItem,
-            "Ak",
+            "Pl",
             "#3F484E",
             (5, 1),
             introSound: () => GetIntroSound(RoleTypes.Scientist),

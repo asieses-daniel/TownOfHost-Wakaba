@@ -47,7 +47,6 @@ namespace TownOfHost
 
         public static void CheckOptions()
         {
-            //CreateIfNotExists();
             CheckVersion();
             using StreamReader sr = new(OPTIONS_FILE_PATH, Encoding.GetEncoding("UTF-8"));
             string text;

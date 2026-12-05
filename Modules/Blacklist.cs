@@ -59,7 +59,6 @@ public static class Blacklist
     }
     public const string BlacklistServerURL = "https://blacklist.supernewroles.com/api/get_list?hash=true";
     static bool downloaded = false;
-    static int downloadtime;
     /// <summary>
     /// 起動時などで予め取得しておく
     /// </summary>
@@ -73,7 +72,6 @@ public static class Blacklist
         downloaded = true;
         var request = UnityWebRequest.Get(BlacklistServerURL);
         yield return request.SendWebRequest();
-        //new BlackPlayer("", "SuperNewRoles", 0010, "公開からの誘導はおやめください", "公開部屋から誘導してMODをプレイしていたため");
         if (request.isNetworkError || request.isHttpError)
         {
             downloaded = false;
@@ -94,18 +92,6 @@ public static class Blacklist
             BlackPlayer player = new(
                 user["PUID"]?.ToString(), user["AddedMod"]?.ToString(), user["Reason"]?["Code"]?.ToString(),
                 user["Reason"]?["Title"]?.ToString(), user["Reason"]?["Description"]?.ToString(), true, endbantime == "never" ? null : (DateTime.TryParse(endbantime, out DateTime resulttime) ? (resulttime - new TimeSpan(9, 0, 0)) : null));
-        }
-        var now = DateTime.Now;
-        downloadtime = now.Hour * 100 + now.Minute;
-    }
-    public static void CheckTimeout()
-    {
-        var time = (DateTime.Now.Hour * 100 + DateTime.Now.Minute) - downloadtime;
-        if (30 <= time || time < -1)
-        {
-            Logger.Info("Load", "Blist");
-            var now = DateTime.Now;
-            downloadtime = now.Hour * 100 + now.Minute;
         }
     }
     public static IEnumerator Check(ClientData clientData = null, int ClientId = -1)
@@ -143,12 +129,6 @@ public static class Blacklist
                     AmongUsClient.Instance.LastCustomDisconnect = "<size=0%>MOD</size><size=0%>NoFriend</size>" + "<size=225%>No friend code</size>\n\nPlease show it to your family.\n\n【For Parents】\nYou cannot play this mod because you do not have a friend code set up.。\nPlease enable the friend function.\nEnable the friend function:<link=\"https://parents.innersloth.com/ja/login\">https://parents.innersloth.com/ja/login</link>";
             }
             //フレコ持ってないクライアントをキックするやつ。もとから実装してるなら下のコメントのところまで消して
-            /*else if (CustomOptionHolder.DisconnectDontHaveFriendCodeOption.GetBool() && !ModHelpers.IsCustomServer())
-            {
-                AmongUsClient.Instance.KickPlayer(clientData.Id, ban: true);
-            }
-            // 実装してるなら消す所ここまで
-        */
         }
         foreach (var player in BlackPlayer.Players)
         {
@@ -253,13 +233,3 @@ public static class BlacklistRead//動かなかったら嫌なのでYのも参�
         __instance.StartCoroutine(Blacklist.FetchBlacklist().WrapToIl2Cpp());
     }
 }
-/*
-[HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnGameEnd))]
-public static class BlacklistEndGameLoad
-{
-    public static void Postfix(AmongUsClient __instance)
-    {
-        Blacklist.CheckTimeout();
-        __instance.StartCoroutine(Blacklist.FetchBlacklist().WrapToIl2Cpp());
-    }
-}*/

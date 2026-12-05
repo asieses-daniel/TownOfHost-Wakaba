@@ -84,10 +84,6 @@ namespace TownOfHost
             {
                 UtilsOutputLog.OpenDirectory(System.Environment.CurrentDirectory);
             }
-            /*if (GetKeysDown(KeyCode.T, KeyCode.B) && !Main.TaskBattleOptionv)
-            {
-                Main.TaskBattleOptionv = true; //隠しゲームモード 気づけた方おめ！ 全然使っていいよ！いつか普通にできるようにするから、いまのうちに友達に自慢しｙ((((
-            }*/
 
             //--以下ホスト専用コマンド--//
             if (!AmongUsClient.Instance.AmHost) return;
@@ -266,32 +262,6 @@ namespace TownOfHost
                 ShipStatus.Instance.RpcUpdateSystem(SystemTypes.Doors, 82);
             }
             //マスゲーム用コード
-            /*if (Input.GetKeyDown(KeyCode.C))
-            {
-                foreach(var pc in PlayerControl.AllPlayerControls) {
-                    if(!pc.AmOwner) pc.MyPhysics.RpcEnterVent(2);
-                }
-            }
-            if (Input.GetKeyDown(KeyCode.V))
-            {
-                Vector2 pos = PlayerControl.LocalPlayer.NetTransform.transform.position;
-                foreach(var pc in PlayerControl.AllPlayerControls) {
-                    if(!pc.AmOwner) {
-                        pc.NetTransform.RpcSnapToForced(pos);
-                        pos.x += 0.5f;
-                    }
-                }
-            }
-            if (Input.GetKeyDown(KeyCode.B))
-            {
-                foreach(var pc in PlayerControl.AllPlayerControls) {
-                    if(!pc.AmOwner) pc.MyPhysics.RpcExitVent(2);
-                }
-            }
-            if (Input.GetKeyDown(KeyCode.N))
-            {
-                VentilationSystem.Update(VentilationSystem.Operation.StartCleaning, 0);
-            }*/
             //マスゲーム用コード終わり
         }
         static bool GetKeysDown(params KeyCode[] keys)

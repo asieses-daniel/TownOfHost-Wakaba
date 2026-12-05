@@ -8,15 +8,12 @@ using AmongUs.Data;
 using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
-using TownOfHost.Roles.Crewmate;
-using TownOfHost.Roles.Impostor;
 using TownOfHost.Roles.Neutral;
 using TownOfHost.Roles.AddOns.Common;
 using TownOfHost.Modules.ChatManager;
 
 namespace TownOfHost
 {
-
     [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.FixedUpdate))]
     class FixedUpdatePatch
     {
@@ -24,7 +21,6 @@ namespace TownOfHost
         static Dictionary<byte, string> oldname = new();
         private static StringBuilder Mark = new(20);
         private static StringBuilder Suffix = new(120);
-        //public static float test = 13.1f;
         public static void Postfix(PlayerControl __instance)
         {
             var player = __instance;
@@ -119,7 +115,6 @@ namespace TownOfHost
                     if (GameStates.InGame)
                     {
                         //サボ発生時に0sになるからイイヨネ..?
-                        //if (Main.IsActiveSabotage)
                         {
                             Main.SabotageActivetimer += Time.fixedDeltaTime;
                         }
@@ -132,9 +127,6 @@ namespace TownOfHost
                             {
                                 Ldata.LoversSuicide();
                             }
-                            // [未使用] 削除済みの役職（マドンナ・片思い）専用のため
-                            // Lovers.MadonnLoversSuicide();
-                            // Lovers.OneLoveSuicide();
                         }
                         if (DisableDevice.DoDisable)
                         {
@@ -172,7 +164,6 @@ namespace TownOfHost
 
                     VentManager.CheckVentLimit();
                 }
-                //Utils.ApplySuffix(__instance);
             }
             //LocalPlayer専用
             if (__instance.AmOwner)
@@ -246,7 +237,6 @@ namespace TownOfHost
                     }
                     else __instance.cosmetics.nameText.text = __instance?.Data?.PlayerName;
 
-
                     var client = __instance.GetClient();
                     if (BanManager.CheckWhiteList(client?.FriendCode, client?.ProductUserId))
                         __instance.cosmetics.nameText.text = "<#feffe2>◎</color>" + __instance.cosmetics.nameText.text;
@@ -276,7 +266,6 @@ namespace TownOfHost
                     Mark.Clear();
                     Suffix.Clear();
 
-
                     //名前を一時的に上書きするかのチェック
                     var TemporaryName = roleclass?.GetTemporaryName(ref name, ref nomarker, false, seer, target) ?? false;
 
@@ -297,22 +286,11 @@ namespace TownOfHost
                     else
                     {
                         var targetlover = target.GetLoverRole();
-                        // [未使用] 削除済みの役職（片思い）専用のため
-                        // var seerisonelover = seerSubrole.Contains(CustomRoles.OneLove);
-                        //ハートマークを付ける(会議中MOD視点)
                         if ((targetlover == seer.GetLoverRole() && targetlover is not CustomRoles.OneLove and not CustomRoles.NotAssigned)
                         || (seer.Data.IsDead && target.IsLovers() && targetlover != CustomRoles.OneLove))
                         {
                             Mark.Append(Utils.ColorString(UtilsRoleText.GetRoleColor(targetlover), "♥"));
                         }
-                        // [未使用] 削除済みの役職（片思い）専用のため
-                        // else
-                        //     if ((Lovers.OneLovePlayer.BelovedId == target.PlayerId && target.PlayerId != seer.PlayerId && seerisonelover)
-                        //     || (target.Is(CustomRoles.OneLove) && target.PlayerId != seer.PlayerId && seerisonelover)
-                        //     || (seer.Data.IsDead && target.Is(CustomRoles.OneLove) && !seerisonelover))
-                        //     {
-                        //         Mark.Append(Utils.ColorString(UtilsRoleText.GetRoleColor(CustomRoles.OneLove), "♡"));
-                        //     }
 
                         if ((target.Is(CustomRoles.Connecting) && seerSubrole.Contains(CustomRoles.Connecting))
                         || (target.Is(CustomRoles.Connecting) && seer.Data.IsDead))

@@ -13,35 +13,12 @@ public static class ColorHelper
         var markingColor = Color.HSVToRGB(h, s, bright ? MarkerVal : v).SetAlpha(MarkerAlpha);
         return markingColor;
     }
-    // [未使用] 呼び出し元がないため
-    // /// <summary>白背景での可読性を保てる色に変換する</summary>
-    // public static Color ToReadableColor(this Color color)
-    // {
-    //     Color.RGBToHSV(color, out var h, out var s, out var v);
-    //     // 適切な彩度でない場合は彩度を変更
-    //     /*if (s < ReadableSat)
-    //     {
-    //         s = ReadableSat;
-    //     }
-    //     // 適切な明度でない場合は明度を変更
-    //     if (v > ReadableVal)
-    //     {
-    //         v = ReadableVal;
-    //     }*/
-    //     return Color.HSVToRGB(h, s, v);
-    // }
 
     /// <summary>マーカー色のS値 = 彩度</summary>
-    private const float MarkerSat = 1f;
     /// <summary>マーカー色のV値 = 明度</summary>
     private const float MarkerVal = 1f;
     /// <summary>マーカー色のアルファ = 不透明度</summary>
     private const float MarkerAlpha = 0.125f;
-    // [未使用] ToReadableColor 専用の定数のため
-    // /// <summary>白背景テキスト色の最大S = 彩度</summary>
-    // private const float ReadableSat = 0.6f;
-    // /// <summary>白背景テキスト色の最大V = 明度</summary>
-    // private const float ReadableVal = 0.5f;
 }
 public class ModColors
 {
@@ -53,12 +30,6 @@ public class ModColors
     public static Color32 AddonsColor = CodeColor("#028760");
     public static Color32 GhostRoleColor = CodeColor("#8989d9");
     public static Color32 NeutralGray = CodeColor("#cccccc");
-    public static Color32 JackalColor = CodeColor("#00b4eb");
-    public static Color32 SkeldColor = CodeColor("#666666");
-    public static Color32 MiraHpColor = CodeColor("#ff6633");
-    public static Color32 PolusColor = CodeColor("#980098");
-    public static Color32 AirShipColor = CodeColor("#ff3300");
-    public static Color32 FangleColor = CodeColor("#ff9900");
     public static Color32 bluegreen = CodeColor("#13a85d");
 
     /* ★ Player color ★ */
