@@ -550,6 +550,8 @@ namespace TownOfHost
             "RoleAssigningAlgorithm.HashRandom",
             "RoleAssigningAlgorithm.Xorshift",
             "RoleAssigningAlgorithm.MersenneTwister",
+            // わかば村: 役職ごとに配役する人を指定する
+            "RoleAssigningAlgorithm.Fixed",
         };
         public static SuffixModes GetSuffixMode()
         {
@@ -1178,6 +1180,8 @@ namespace TownOfHost
                 .RegisterUpdateValueEvent(
                     (object obj, OptionItem.UpdateValueEventArgs args) => IRandom.SetInstanceById(args.CurrentValue)
                 );
+            // わかば村: 「固定」のとき、役職ごとに配役する人を選ぶ
+            FixedRoleAssign.SetupOptions(RoleAssigningAlgorithm);
             UseZoom = BooleanOptionItem.Create(1_000_008, "UseZoom", true, TabGroup.MainSettings, true)
                 .SetColorcode("#9199a1");
 

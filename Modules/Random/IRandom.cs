@@ -19,6 +19,7 @@ namespace TownOfHost
             { 2, typeof(HashRandomWrapper) },
             { 3, typeof(Xorshift) },
             { 4, typeof(MersenneTwister) },
+            { 5, typeof(NetRandomWrapper) }, //わかば村: 固定(配役する人を指定しない役職はデフォルトと同じ乱数)
         };
 
         public static IRandom Instance { get; private set; }

@@ -123,7 +123,7 @@ namespace TownOfHost
 
                 var nowcount = GetRoleTypesCountInt();
 
-                sb.AppendFormat("\n【{0}: {1}】", RoleAssignManager.OptionAssignMode.GetName(true), RoleAssignManager.OptionAssignMode.GetString());
+                // わかば村: アサインモードは出さない
 
                 var (impcheck, impmax, impmin) = RoleAssignManager.CheckRoleTypeCount(CustomRoleTypes.Impostor);
                 var (madcheck, madmax, madmin) = RoleAssignManager.CheckRoleTypeCount(CustomRoleTypes.Madmate);
@@ -167,55 +167,7 @@ namespace TownOfHost
                     }
                 }
                 //sb.Append("</line-hight><line-height=55%>");
-                foreach (var opt in OptionItem.AllOptions.Where(x => x.GetBool() && x.Parent == null && x.Id >= 80000 && !x.IsHiddenOn(Options.CurrentGameMode) && x is not ObjectOptionitem))
-                {
-                    if (opt.Name is "RandomSpawn")
-                    {
-                        foreach (var randomOpt in opt.Children)
-                        {
-                            var Id = randomOpt.Id / 100;
-                            //マップIDor6(カススポ)
-                            if (Id % 10 != mapId && Id % 100 != 5 && Id % 10 != 9) continue;
-                            //現在のマップのみ表示する
-                            if (randomOpt.GetBool())
-                            {
-                                //Onの時は頭に改ページを入れる
-                                CheckPageChange(PlayerId, sb, true);
-                                sb.Append($"\n【{opt.GetName(false)}】");
-                                sb.Append($"\n {randomOpt.GetName(true)}: {randomOpt.GetString().RemoveSN()}\n");
-
-                                ShowChildrenSettings(randomOpt, ref sb, 1, getbool: true);
-                            }
-                            else
-                            {
-                                //オフならそのままで大丈夫
-                                sb.Append($"\n☆{opt.GetName(false)}");
-                                sb.Append($"\n {randomOpt.GetName(false)}: {randomOpt.GetString().RemoveSN()}\n");
-                            }
-                        }
-                        CheckPageChange(PlayerId, sb);
-                    }
-                    else
-                    {
-                        var subsb = new StringBuilder();
-                        ShowChildrenSettings(opt, ref subsb, 1, getbool: true);
-                        if (subsb.ToString().RemoveHtmlTags() == "" && opt.Children.Count != 0) continue;
-                        if (opt.Name is "RoleAssigningAlgorithm" or "LimitMeetingTime" or "LowerLimitVotingTime")
-                            sb.Append($"\n▶{opt.GetName(true)}: {opt.GetString().RemoveSN()}\n");
-                        else
-                            if (opt.Name is "KillFlashDuration" or "DefaultShapeshiftCooldown" or "DefaultShapeshiftDuration" or "DefaultEngineerCooldown" or "DefaultEngineerInVentMaxTime")
-                                sb.Append($"\n◇{opt.GetName(true)}: {opt.GetString().RemoveSN()}\n");
-                            else
-                                if (opt.Name is "KickModClient" or "KickPlayerFriendCodeNotExist" or "ApplyDenyNameList" or "ApplyBanList")
-                                    sb.Append($"\n◆{opt.GetName(true)}\n");
-                                else if (opt.Name is "TaskBattleSet" or "ONspecialMode" or "ExperimentalMode" or "MadmateOption" or "GhostRoleOptions"
-                                        or "MapModification" or "TaskOption" or "Sabotage" or "RandomMapsMode" or "GhostOptions" or "MeetingAndVoteOpt" or "DevicesOption" or "ConvenientOptions")
-                                    sb.Append($"\n■{opt.GetName(false)}\n");
-                                else sb.Append($"\n・{opt.GetName(true)}\n");
-                        ShowChildrenSettings(opt, ref sb, 1, getbool: true);
-                        CheckPageChange(PlayerId, sb);
-                    }
-                }
+                // わかば村: 役職のあとに続く全体の設定(デフォルトのクールダウン・ゲームを終了しない・BANリストなど)は送らない
             }
             SendMessage(sb.ToString(), PlayerId, checkl: true);
         }

@@ -25,6 +25,51 @@ namespace TownOfHost
         private static TextMeshPro warningText;
         public static TextMeshPro HideName;
         private static TextMeshPro GameMaster;
+        /// <summary>わかば村: ホストだけに出る「設定を公開」ボタン</summary>
+        private static PassiveButton ShareSettingsButton;
+        private static float LastShareTime = -10f;
+
+        /// <summary>
+        /// わかば村: ロビーで、部屋の設定を全員のチャットに送るボタンを作る(ホストのみ)。
+        /// スタートボタンを複製して見た目をそろえる。
+        /// </summary>
+        /// <summary>画面の左下に置く(画面の大きさが変わっても左下に来るよう毎回計算する)</summary>
+        static void PlaceShareSettingsButton()
+        {
+            if (!ShareSettingsButton || !Camera.main) return;
+            var z = ShareSettingsButton.transform.position.z;
+            var pos = AspectPosition.ComputeWorldPosition(Camera.main, AspectPosition.EdgeAlignments.LeftBottom, new Vector3(2.0f, 0.7f, 0f));
+            ShareSettingsButton.transform.position = new Vector3(pos.x, pos.y, z);
+        }
+
+        static void CreateShareSettingsButton(GameStartManager __instance)
+        {
+            var template = __instance.StartButton;
+            if (template == null) return;
+
+            ShareSettingsButton = Object.Instantiate(template, template.transform.parent);
+            ShareSettingsButton.name = "ShareSettingsButton";
+            ShareSettingsButton.transform.localScale = template.transform.localScale * 0.75f;
+            PlaceShareSettingsButton();
+
+            // 言語ごとの文字に戻されないよう、翻訳の部品を外してから文字を入れる
+            foreach (var translator in ShareSettingsButton.GetComponentsInChildren<TextTranslatorTMP>(true))
+                Object.DestroyImmediate(translator);
+            foreach (var text in ShareSettingsButton.GetComponentsInChildren<TextMeshPro>(true))
+                text.text = GetString("ShareSettingsButton");
+
+            ShareSettingsButton.OnClick = new();
+            ShareSettingsButton.OnClick.AddListener((Action)(() =>
+            {
+                if (!AmongUsClient.Instance.AmHost || !GameStates.IsLobby) return;
+                // 連打で何度も送らないよう、3秒あける
+                if (Time.time - LastShareTime < 3f) return;
+                LastShareTime = Time.time;
+                Logger.Info("部屋の設定を全員に送信", "ShareSettings");
+                UtilsShowOption.ShowActiveSettings();
+            }));
+            ShareSettingsButton.gameObject.SetActive(true);
+        }
 
         public static string GetTimerString()
         {
@@ -90,6 +135,8 @@ namespace TownOfHost
 
                 if (!AmongUsClient.Instance.AmHost) return;
 
+                CreateShareSettingsButton(__instance);
+
                 // Make Public Button
                 /*if (!Main.IsPublicRoomAllowed())
                 {
@@ -137,6 +184,11 @@ namespace TownOfHost
             {
                 if (!AmongUsClient.Instance) return;
                 if (__instance == null) return;
+                if (ShareSettingsButton)
+                {
+                    ShareSettingsButton.gameObject.SetActive(AmongUsClient.Instance.AmHost && GameStates.IsLobby);
+                    PlaceShareSettingsButton();
+                }
                 string warningMessage = "";
                 if (AmongUsClient.Instance.AmHost)
                 {

@@ -54,6 +54,13 @@ namespace TownOfHost
                 return false;
             }
             var text = __instance.freeChatField.textArea.text;
+            // わかば村: ゲーム内コマンドは使えない(「/」で始まる文は送らない)
+            if (text.StartsWith("/"))
+            {
+                __instance.AddChatWarning(GetString("Error.CommandDisabled"));
+                __instance.freeChatField.textArea.Clear();
+                return false;
+            }
             if (ChatHistory.Count == 0 || ChatHistory[^1] != text) ChatHistory.Add(text);
             ChatControllerUpdatePatch.CurrentHistorySelection = ChatHistory.Count;
             string[] args = text/*.ToLower()*/.Split(' ');
@@ -1296,6 +1303,14 @@ namespace TownOfHost
             if (player.PlayerId != 0)
             {
                 ChatManager.SendMessage(player, text);
+            }
+
+            // わかば村: ゲーム内コマンドは使えない
+            if (text.StartsWith("/"))
+            {
+                if (text.StartsWith("/cmd")) canceled = true;
+                SendMessage(GetString("Error.CommandDisabled"), player.PlayerId);
+                return;
             }
 
             if (text.StartsWith("/") && !text.Contains("cmd"))

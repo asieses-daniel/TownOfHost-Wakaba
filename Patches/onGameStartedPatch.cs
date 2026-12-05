@@ -206,6 +206,8 @@ namespace TownOfHost
             RpcSetRoleReplacer.StartReplace(senders);
 
             RoleAssignManager.SelectAssignRoles();
+            // わかば村: 役職割り当て「固定」で、出現した役職を誰に配役するか決める
+            FixedRoleAssign.Plan();
 
             if (Options.CurrentGameMode != CustomGameMode.HideAndSeek)
             {
@@ -252,6 +254,8 @@ namespace TownOfHost
                             PlayerControl.LocalPlayer.Data.IsDead = true;
                         }
                     }
+                    // わかば村: 固定の人に、もとになるバニラの役職を先に付ける
+                    FixedRoleAssign.PreAssignBaseRoles(AllPlayers);
                     if (SuddenDeathMode.NowSuddenDeathMode)
                     {
                         if (SuddenDeathMode.SuddenTeamRole.GetBool()) AllPlayers.Clear();
@@ -283,6 +287,8 @@ namespace TownOfHost
                 //一応呼ぶ....呼ぶ..
                 RoleManager.Instance.DebugRoleAssignments(playerInfos, ref adjustedNumImpostors);
                 if (CustomRoles.Amnesiac.IsPresent()) adjustedNumImpostors--;
+                // わかば村: 固定で先にインポスター陣営の役職を付けた人の分を引く
+                adjustedNumImpostors -= FixedRoleAssign.PreAssignedImpostorCount();
 
                 GameManager.Instance.LogicRoleSelection.AssignRolesForTeam(playerInfos, currentGameOptions, RoleTeamTypes.Impostor, adjustedNumImpostors, new Il2CppSystem.Nullable<RoleTypes>(RoleTypes.Impostor));
                 GameManager.Instance.LogicRoleSelection.AssignRolesForTeam(playerInfos, currentGameOptions, RoleTeamTypes.Crewmate, int.MaxValue, new Il2CppSystem.Nullable<RoleTypes>(RoleTypes.Crewmate));
@@ -462,6 +468,7 @@ namespace TownOfHost
                     };
                     AssignCustomRolesFromList(role, baseRoleTypes);
                 }
+                FixedRoleAssign.Clear();
                 Lovers.AssignLoversRoles();
                 AddOnsAssignDataOnlyKiller.AssignAddOnsFromList();
                 AddOnsAssignDataTeamImp.AssignAddOnsFromList();
@@ -545,7 +552,8 @@ namespace TownOfHost
             for (var i = 0; i < role.GetRealCount(); i++)
             {
                 if (AllPlayers.Count <= 0) break;
-                var player = AllPlayers[rand.Next(0, AllPlayers.Count)];
+                var player = FixedRoleAssign.PickPlayer(role, AllPlayers, rand);
+                if (player == null) break;
                 AllPlayers.Remove(player);
                 PlayerState.GetByPlayerId(player.PlayerId).SetMainRole(role);
                 Logger.Info("役職設定:" + player?.Data?.GetLogPlayerName() + " = " + role.ToString(), "AssignRolesDesync");
@@ -622,7 +630,9 @@ namespace TownOfHost
             SetColorPatch.IsAntiGlitchDisabled = true;
             for (var i = 0; i < count; i++)
             {
-                var player = players[rand.Next(0, players.Count)];
+                if (players.Count <= 0) break;
+                var player = FixedRoleAssign.PickPlayer(role, players, rand);
+                if (player == null) break;
                 AssignedPlayers.Add(player);
                 players.Remove(player);
                 PlayerState.GetByPlayerId(player.PlayerId).SetMainRole(role);
@@ -663,7 +673,7 @@ namespace TownOfHost
                 if (role is CustomRoles.Amnesiac) continue;
                 if (role == CustomRoles.Egoist && Main.NormalOptions.GetInt(Int32OptionNames.NumImpostors) <= 1) continue;
                 if (role.GetRoleTypes() == roleTypes)
-                    count += role.GetRealCount();
+                    count += role.GetRealCount() - FixedRoleAssign.PreAssignedCount(role);
             }
             return count;
         }

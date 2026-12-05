@@ -1130,6 +1130,9 @@
 "RoleAssigningAlgorithm.HashRandom","HashRandom","HashRandom","哈希随机算法","Hash值隨機算法","HashRandom","",""
 "RoleAssigningAlgorithm.Xorshift","Xorshift","Xorshift","Xorshift随机算法","Xorshift隨機算法","Xorshift","",""
 "RoleAssigningAlgorithm.MersenneTwister","Mersenne Twister","Mersenne Twister","Mersenne Twister随机算法","Mersenne Twister隨機算法","MersenneTwister","",""
+"RoleAssigningAlgorithm.Fixed","Fixed","固定"
+"FixedAssign.Random","Random","ランダム"
+"FixedAssign.Absent","Not here (ID{0})","いない(ID{0})"
 
 "### デバイス無効"
 "DevicesOption","Devices Option","デバイスの設定"
@@ -2885,3 +2888,5 @@
 "MadBreaker.log","{0} forced the meeting to end","{0}が会議を強制終了した"
 "MadBreakerRevealedTitle","Meeting forced to end","会議の強制終了"
 "MadBreakerRevealed","{0} is MadBreaker and forced the meeting to end!","{0}はマッドブレーカー！会議を強制終了した！"
+"ShareSettingsButton","Share settings","設定を公開"
+"Error.CommandDisabled","Commands cannot be used in this room.","この部屋ではコマンドは使えません"
