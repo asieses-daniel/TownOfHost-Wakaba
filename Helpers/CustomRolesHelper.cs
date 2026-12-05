@@ -268,19 +268,7 @@ namespace TownOfHost
             CustomRoles.SantaClaus,
             CustomRoles.Fortuner
         ];
-        public static bool CheckGuesser()
-        {
-            foreach (var role in AllStandardRoles.Where(r => r.IsEnable()))
-            {
-                if (GiveGuesserrole.Contains(role)) return true;
-                if (RoleAddAddons.GetRoleAddon(role, out var op, subrole: CustomRoles.Guesser))
-                    if (op.GiveGuesser.GetBool()) return true;
-            }
-            if (CustomRoles.LastImpostor.IsPresent() && LastImpostor.giveguesser) return true;
-            if (CustomRoles.LastNeutral.IsPresent() && LastNeutral.GiveGuesser.GetBool()) return true;
-
-            return false;
-        }
+        public static bool CheckGuesser() => GuessManager.IsGuesserEnabled();
         public static CustomRoleTypes GetCustomRoleTypes(this CustomRoles role)
         {
             CustomRoleTypes type = CustomRoleTypes.Crewmate;

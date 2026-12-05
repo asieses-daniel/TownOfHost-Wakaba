@@ -472,10 +472,6 @@ namespace TownOfHost
                 var seercone = seer.Is(CustomRoles.Connecting);
                 var IsMisidentify = seer.GetMisidentify(out _);
                 RoleAddAddons.GetRoleAddon(role, out var data, seer, subrole: [CustomRoles.Guesser]);
-                var hasgessuer = seerSubrole.Contains(CustomRoles.Guesser)
-                            || data.GiveGuesser.GetBool()
-                            || (seerSubrole.Contains(CustomRoles.LastImpostor) && LastImpostor.giveguesser)
-                            || (seerSubrole.Contains(CustomRoles.LastNeutral) && LastNeutral.GiveGuesser.GetBool());
 
                 {
                     var aliveplayer = PlayerCatch.AllAlivePlayerControls.OrderBy(x => x.PlayerId);
@@ -723,14 +719,6 @@ namespace TownOfHost
 
                             //ターゲットのプレイヤー名の色を書き換えます。
                             TargetPlayerName = TargetPlayerName.ApplyNameColorData(seer, target, true);
-
-                            if (hasgessuer)
-                            {
-                                if (seerisAlive && targetisalive)
-                                {
-                                    TargetPlayerName = target.PlayerId.ToString() + " " + TargetPlayerName;
-                                }
-                            }
 
                             string TargetDeathReason = "";
                             if (seer.KnowDeathReason(target))

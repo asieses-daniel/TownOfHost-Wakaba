@@ -13,6 +13,7 @@ namespace TownOfHost.Roles.Madmate;
 /// わかば村オリジナル: マッドブレーカー
 /// 道連れが発生しないマッドスニッチ。
 /// かわりに、自投票してからスキップすると会議を強制的に終了できる(1回だけ)。
+/// 能力を使ったマッドブレーカーは、その会議のあとに死亡する。
 /// </summary>
 public sealed class MadBreaker : RoleBase, IKillFlashSeeable, IDeathReasonSeeable, ISelfVoter
 {
@@ -256,7 +257,9 @@ public sealed class MadBreaker : RoleBase, IKillFlashSeeable, IDeathReasonSeeabl
         // 全員に、誰がマッドブレーカーかをチャットで知らせる
         Utils.SendMessage(GetNoticeText(), title: Utils.ColorString(RoleInfo.RoleColor, GetString("MadBreakerRevealedTitle")));
         RevealAfterMeeting = true;
-        // 投票をすべて消し、スキップ1票で会議を終える(誰も追放されない)
+        // 能力を使ったマッドブレーカーは会議後に死亡する(自殺扱い)
+        MeetingHudPatch.TryAddAfterMeetingDeathPlayers(CustomDeathReason.Suicide, Player.PlayerId);
+        // 投票をすべて消し、スキップ1票で会議を終える(追放はされない)
         MeetingVoteManager.Instance.ClearAndExile(Player.PlayerId, SkipId);
     }
     #endregion

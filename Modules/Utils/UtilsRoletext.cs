@@ -153,7 +153,6 @@ namespace TownOfHost
                     if (subRole <= CustomRoles.NotAssigned) continue;
                     switch (subRole)
                     {
-                        case CustomRoles.Guesser: sb.Append(Guesser.SubRoleMark); break;
                         case CustomRoles.Serial: sb.Append(Serial.SubRoleMark); break;
                         case CustomRoles.Connecting: if (main != CustomRoles.WolfBoy) sb.Append(Connecting.SubRoleMark); break;
                         case CustomRoles.Watching: sb.Append(Watching.SubRoleMark); break;
@@ -211,7 +210,6 @@ namespace TownOfHost
                 {
                     if (data != null)
                     {
-                        if (data.GiveGuesser.GetBool()) Subrole.Add(CustomRoles.Guesser);
                         if (data.GiveWatching.GetBool()) Subrole.Add(CustomRoles.Watching);
                         if (data.GivePlusVote.GetBool()) Subrole.Add(CustomRoles.PlusVote);
                         if (data.GiveTiebreaker.GetBool()) Subrole.Add(CustomRoles.Tiebreaker);
@@ -241,7 +239,6 @@ namespace TownOfHost
                     if (state.SubRoles.Any(x => x is CustomRoles.LastImpostor))
                     {
                         if (LastImpostor.GiveAutopsy.GetBool()) Subrole.Add(CustomRoles.Autopsy);
-                        if (LastImpostor.giveguesser) Subrole.Add(CustomRoles.Guesser);
                         if (LastImpostor.GiveManagement.GetBool()) Subrole.Add(CustomRoles.Management);
                         if (LastImpostor.GiveSeeing.GetBool()) Subrole.Add(CustomRoles.Seeing);
                         if (LastImpostor.GiveTiebreaker.GetBool()) Subrole.Add(CustomRoles.Tiebreaker);
@@ -250,7 +247,6 @@ namespace TownOfHost
                     if (state.SubRoles.Any(x => x is CustomRoles.LastNeutral))
                     {
                         if (LastNeutral.GiveAutopsy.GetBool()) Subrole.Add(CustomRoles.Autopsy);
-                        if (LastNeutral.GiveGuesser.GetBool()) Subrole.Add(CustomRoles.Guesser);
                         if (LastNeutral.GiveManagement.GetBool()) Subrole.Add(CustomRoles.Management);
                         if (LastNeutral.GiveSeeing.GetBool()) Subrole.Add(CustomRoles.Seeing);
                         if (LastNeutral.GiveTiebreaker.GetBool()) Subrole.Add(CustomRoles.Tiebreaker);
@@ -540,7 +536,6 @@ namespace TownOfHost
                     {
                         if (data != null)
                         {
-                            if (data.GiveGuesser.GetBool()) Subrole.Add(CustomRoles.Guesser);
                             if (data.GiveWatching.GetBool()) Subrole.Add(CustomRoles.Watching);
                             if (data.GivePlusVote.GetBool()) Subrole.Add(CustomRoles.PlusVote);
                             if (data.GiveTiebreaker.GetBool()) Subrole.Add(CustomRoles.Tiebreaker);
@@ -570,7 +565,6 @@ namespace TownOfHost
                         if (state.SubRoles.Any(x => x is CustomRoles.LastImpostor))
                         {
                             if (LastImpostor.GiveAutopsy.GetBool()) Subrole.Add(CustomRoles.Autopsy);
-                            if (LastImpostor.giveguesser) Subrole.Add(CustomRoles.Guesser);
                             if (LastImpostor.GiveManagement.GetBool()) Subrole.Add(CustomRoles.Management);
                             if (LastImpostor.GiveSeeing.GetBool()) Subrole.Add(CustomRoles.Seeing);
                             if (LastImpostor.GiveTiebreaker.GetBool()) Subrole.Add(CustomRoles.Tiebreaker);
@@ -579,7 +573,6 @@ namespace TownOfHost
                         if (state.SubRoles.Any(x => x is CustomRoles.LastNeutral))
                         {
                             if (LastNeutral.GiveAutopsy.GetBool()) Subrole.Add(CustomRoles.Autopsy);
-                            if (LastNeutral.GiveGuesser.GetBool()) Subrole.Add(CustomRoles.Guesser);
                             if (LastNeutral.GiveManagement.GetBool()) Subrole.Add(CustomRoles.Management);
                             if (LastNeutral.GiveSeeing.GetBool()) Subrole.Add(CustomRoles.Seeing);
                             if (LastNeutral.GiveTiebreaker.GetBool()) Subrole.Add(CustomRoles.Tiebreaker);

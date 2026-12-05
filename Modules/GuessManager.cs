@@ -1,6 +1,8 @@
 using System;
 using System.Linq;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
 using TMPro;
 using UnityEngine;
 
@@ -8,10 +10,8 @@ using TownOfHost.Attributes;
 using TownOfHost.Modules;
 using TownOfHost.Modules.ChatManager;
 using TownOfHost.Roles.Core;
+using TownOfHost.Roles.Core.Interfaces;
 using TownOfHost.Roles.AddOns.Common;
-using TownOfHost.Roles.AddOns.Impostor;
-using TownOfHost.Roles.AddOns.Neutral;
-using TownOfHost.Roles.Madmate;
 using TownOfHost.Roles.Crewmate;
 
 using static TownOfHost.Translator;
@@ -23,220 +23,315 @@ namespace TownOfHost;
 public static class GuessManager
 {
 
-    // [未使用] チャットでのゲッサーはゲーム内コマンド無効化により使えないため
-    // public static Dictionary<byte, int> GuesserGuessed = new();
+    // わかば村: 会議で自投票して能力使用モードにし、推測したい人に投票すると役職の一覧がチャットに届く。
+    // 番号をチャットで送ると推測する。スキップに投票するとモードを解除する。
+    public static Dictionary<byte, int> GuesserGuessed = new();
     public static Dictionary<byte, int> OneMeetingGuessed = new();
-    // [未使用] チャットでのゲッサーはゲーム内コマンド無効化により使えないため
+    /// <summary>能力使用モードにしている人</summary>
+    static readonly HashSet<byte> GuessMode = new();
+    /// <summary>番号の入力を待っている人と、推測する相手・送った一覧</summary>
+    static readonly Dictionary<byte, (byte targetId, List<CustomRoles> roles)> WaitNumber = new();
 
-    // [GameModuleInitializer]
-    // public static void Guessreset()
-    // {
-    //     GuesserGuessed.Clear();
-    //     OneMeetingGuessed.Clear();//ゲスでターン終了したらリセットされないので
-    // }
+    [GameModuleInitializer]
+    public static void Guessreset()
+    {
+        GuesserGuessed.Clear();
+        Reset();
+    }
+    /// <summary>会議ごとのリセット</summary>
     public static void Reset()
     {
         OneMeetingGuessed.Clear();
+        GuessMode.Clear();
+        WaitNumber.Clear();
     }
 
-    /* [未使用] チャットでのゲッサーはゲーム内コマンド無効化により使えないため
-    private static bool ComfirmIncludeMsg(string msg, string key)
+    public static bool IsGuesser(PlayerControl pc)
+        => pc?.GetRoleClass() is IGuesser && Amnesia.CheckAbility(pc);
+
+    /// <summary>この試合にゲッサー系の役職が設定されているか</summary>
+    public static bool IsGuesserEnabled()
+        => CustomRoles.NiceGuesser.IsEnable() || CustomRoles.EvilGuesser.IsEnable();
+
+    /// <summary>会議中、自分の名前の下に出す説明</summary>
+    public static string GetLowerText(RoleBase role, PlayerControl seer, PlayerControl seen, bool isForMeeting, bool isForHud)
     {
-        var keys = key.Split('|');
-        for (int i = 0; i < keys.Length; i++)
+        seen ??= seer;
+        if (!isForMeeting || seer.PlayerId != seen.PlayerId || role.Player?.PlayerId != seer.PlayerId) return "";
+        if (!seer.IsAlive() || !SelfVoteManager.Canuseability() || RemainingCount(role.Player) <= 0) return "";
+        var mes = $"<color={role.Player.GetRoleColorCode()}>{GetString("SelfVoteRoleInfoMeg")}</color>";
+        return isForHud ? mes : $"<size=40%>{mes}</size>";
+    }
+
+    /// <summary>名前の横に出す、残りの推測回数</summary>
+    public static string GetProgressText(RoleBase role, Color color)
+        => Utils.ColorString(RemainingCount(role.Player) > 0 ? color : Color.gray, $"({RemainingCount(role.Player)})");
+
+    static int RemainingCount(PlayerControl pc)
+    {
+        if (pc?.GetRoleClass() is not IGuesser guesser) return 0;
+        GuesserGuessed.TryGetValue(pc.PlayerId, out var used);
+        return Math.Max(0, guesser.GuessLimit - used);
+    }
+
+    static string Title(string key) => Utils.ColorString(UtilsRoleText.GetRoleColor(CustomRoles.Guesser), GetString(key));
+
+    /// <summary>投票の締め切りが近く、推測できないか(メッセージも送る)</summary>
+    static bool IsTooLate(PlayerControl pc)
+    {
+        if (GameStates.ExiledAnimate ||
+            ((MeetingHud.Instance?.discussionTimer ?? 500) - Main.NormalOptions.DiscussionTime >= Main.NormalOptions.VotingTime - 3))
         {
-            if (msg.Contains(keys[i])) return true;
+            Utils.SendMessage(GetString("GuessErrorTuiho"), pc.PlayerId, $"<#ab80c2>{GetString("GuessErrorTuihoTitle")}</color>");
+            return true;
         }
         return false;
     }
-    public static bool GuesserMsg(PlayerControl pc, string msg)
+
+    /// <summary>推測できる回数を使い切っているか(メッセージも送る)</summary>
+    static bool IsLimitReached(PlayerControl pc)
     {
-        var originMsg = msg;
-
-        if (!AmongUsClient.Instance.AmHost) return false;
-        if (!GameStates.IsInGame || pc == null) return false;
-
-        int operate = 0;
-        string[] args = msg.Split(' ');
-        if (args[0] != "/cmd" || args.Length <= 1)
+        if (pc.GetRoleClass() is not IGuesser guesser) return true;
+        GuesserGuessed.TryAdd(pc.PlayerId, 0);
+        OneMeetingGuessed.TryAdd(pc.PlayerId, 0);
+        if (GuesserGuessed[pc.PlayerId] >= guesser.GuessLimit)
         {
+            Utils.SendMessage(GetString("GuessercountError"), pc.PlayerId, Utils.ColorString(Palette.AcceptedGreen, GetString("GuessercountErrorT")));
+            return true;
+        }
+        if (OneMeetingGuessed[pc.PlayerId] >= guesser.MeetingGuessLimit)
+        {
+            Utils.SendMessage(GetString("GuesserMTGcountError"), pc.PlayerId, Utils.ColorString(Palette.AcceptedGreen, GetString("GuesserMTGcountErrorT")));
+            return true;
+        }
+        return false;
+    }
+
+    static void EndMode(PlayerControl pc, bool notify)
+    {
+        GuessMode.Remove(pc.PlayerId);
+        WaitNumber.Remove(pc.PlayerId);
+        if (notify) Utils.SendMessage(GetString("GuessModeOff"), pc.PlayerId, Title("GuessModeTitle"));
+    }
+
+    /// <summary>
+    /// 会議中の投票をゲッサーの操作として扱う。[ホストのみ]
+    /// </summary>
+    /// <returns>ゲッサーの操作に使ったならtrue(この投票は数えない)</returns>
+    public static bool CheckVote(PlayerControl voter, byte votedForId)
+    {
+        if (!AmongUsClient.Instance.AmHost || voter == null) return false;
+        if (!voter.IsAlive() || !IsGuesser(voter) || !SelfVoteManager.Canuseability()) return false;
+
+        var id = voter.PlayerId;
+        if (votedForId == id)
+        {
+            // 自投票でモードを切り替える
+            if (GuessMode.Contains(id))
+            {
+                EndMode(voter, true);
+                return true;
+            }
+            if (IsLimitReached(voter)) return true;
+            GuessMode.Add(id);
+            Utils.SendMessage(GetString("GuessModeOn"), id, Title("GuessModeTitle"));
+            return true;
+        }
+        if (!GuessMode.Contains(id)) return false;
+
+        if (votedForId == MeetingVoteManager.Skip)
+        {
+            EndMode(voter, true);
+            return true;
+        }
+        if (votedForId == MeetingVoteManager.NoVote) return false;
+
+        var target = PlayerCatch.GetPlayerById(votedForId);
+        if (target == null || !target.IsAlive())
+        {
+            Utils.SendMessage(GetString("GuessError2"), id, Title("GuessErrortitle"));
+            return true;
+        }
+        if (IsTooLate(voter)) return true;
+
+        var roles = GetGuessRoleList();
+        WaitNumber[id] = (target.PlayerId, roles);
+        SendRoleList(voter, target, roles, false);
+        return true;
+    }
+
+    /// <summary>
+    /// 番号の入力待ちの人のチャットを受け取る。[ホストのみ]
+    /// </summary>
+    /// <returns>番号の入力として扱ったならtrue</returns>
+    public static bool OnChat(PlayerControl pc, string text)
+    {
+        if (!AmongUsClient.Instance.AmHost || pc == null || !GameStates.IsMeeting) return false;
+        if (!WaitNumber.TryGetValue(pc.PlayerId, out var wait)) return false;
+        if (!pc.IsAlive())
+        {
+            EndMode(pc, false);
             return false;
         }
-        args = args.Skip(1).ToArray();
-        if (args[0].StartsWith("/") is false) args[0] = $"/{args[0]}";
-        if (args[0].StartsWith("/bt")) operate = 2;
 
-        if (operate == 2)
+        // ほかの人に番号が見えにくいよう、チャットを流す(ホスト自身の入力は送信していないので不要)
+        if (!pc.AmOwner && !Options.ExHideChatCommand.GetBool()) ChatManager.SendPreviousMessagesToAll();
+
+        var target = PlayerCatch.GetPlayerById(wait.targetId);
+        if (target == null || !target.IsAlive())
         {
-            if (!pc.IsAlive()) return true;//本当は悪あがきはやめなって処理入れたかった(´・ω・｀)←入れてもいいけどめんどくs(((!(?)
-            var RoleTypes = pc.GetCustomRole().GetCustomRoleTypes();
-            if (!Options.ExHideChatCommand.GetBool())
-            {
-                if (pc.IsAlive()) ChatManager.SendPreviousMessagesToAll();
-            }
-            //Notゲッサーはここで処理を止める。
-            if (!pc.Is(CustomRoles.Guesser)
-                && !(pc.Is(CustomRoles.LastImpostor) && LastImpostor.giveguesser)
-                && !(pc.Is(CustomRoles.LastNeutral) && LastNeutral.GiveGuesser.GetBool())
-                && !(RoleAddAddons.GetRoleAddon(pc.GetCustomRole(), out var op, pc, subrole: CustomRoles.Guesser) && op.GiveGuesser.GetBool())
-                )
-            {
-                Utils.SendMessage(GetString("NotGuesserError"), pc.PlayerId, Utils.ColorString(Palette.AcceptedGreen, GetString("NotGuesserErrortitle")));
-                return true;
-            }
-            if (!MsgToPlayerAndRole(msg, out byte targetId, out CustomRoles role, out string error))
-            {
-                Utils.SendMessage(error, pc.PlayerId, "<#e6b422>" + GetString("GuessErrortitle") + "</color>");
-                return true;
-            }
-            if (!SelfVoteManager.Canuseability())
-            {
-                return true;
-            }
-            if (GameStates.ExiledAnimate ||
-            ((MeetingHud.Instance?.discussionTimer ?? 500) - Main.NormalOptions.DiscussionTime >= Main.NormalOptions.VotingTime - 3))
-            {
-                Utils.SendMessage(GetString("GuessErrorTuiho"), pc.PlayerId, $"<#ab80c2>{GetString("GuessErrorTuihoTitle")}</color>");
-                return true;
-            }
-            if (Balancer.Id != 255 && !(Balancer.target1 == targetId || Balancer.target2 == targetId) && Balancer.OptionCanMeetingAbility.GetBool()) return true;
-
-            var target = PlayerCatch.GetPlayerById(targetId);
-            if (target != null)
-            {
-                bool guesserSuicide = false;
-                if (!GuesserGuessed.ContainsKey(pc.PlayerId)) GuesserGuessed.Add(pc.PlayerId, 0);
-                if (!OneMeetingGuessed.ContainsKey(pc.PlayerId)) OneMeetingGuessed.Add(pc.PlayerId, 0);
-
-                var targetroleclass = target.GetRoleClass();
-                if (targetroleclass?.CheckGuess(pc) == null && targetroleclass != null) return true;
-
-                //陣営事に区別する
-                switch (RoleTypes)
-                {
-                    case CustomRoleTypes.Impostor:
-                        if (GuessCountImp(pc) || role is CustomRoles.Egoist) return true;
-                        break;
-                    case CustomRoleTypes.Neutral:
-                        if (GuessCountNeu(pc)) return true;
-                        break;
-                    //ｸﾙｰとﾏｯﾄﾞは処理一緒だからまとめる。
-                    case CustomRoleTypes.Crewmate:
-                    case CustomRoleTypes.Madmate:
-                        if (GuessCountCrewandMad(pc)) return true;
-                        break;
-                }
-
-                switch (RoleTypes)
-                {
-                    case CustomRoleTypes.Impostor:
-                        if (GetImpostorGuessResult(pc, target, role)) return true;
-                        break;
-                    case CustomRoleTypes.Crewmate:
-                        if (GetCrewmateGuessResult(pc, target, role)) return true;
-                        break;
-                    case CustomRoleTypes.Madmate:
-                        if (GetMadmateGuessResult(pc, target, role)) return true;
-                        break;
-                    case CustomRoleTypes.Neutral:
-                        if (GetNeutralGuessResult(pc, target, role)) return true;
-                        break;
-                }
-
-                if (role == CustomRoles.GM || target.Is(CustomRoles.GM) || role.IsAddOn() || role.IsGhostRole())
-                    return true;
-
-                // [未使用] 削除済みの役職（エゴイスト）専用のため
-                // if (pc.Is(CustomRoles.Egoist) && target.Is(CustomRoleTypes.Impostor) && Guesser.ICanGuessNakama.GetBool())
-                //     return true;
-
-                //↓ここから成功/失敗の処理。
-                if (pc.PlayerId == target.PlayerId)
-                {
-                    Utils.SendMessage(GetString("Guesssuicide"), pc.PlayerId, Utils.ColorString(Color.cyan, GetString("Guesssuicidetitle")));
-                    guesserSuicide = true;
-                }
-                else if (role.IsLovers(false) && target.IsLovers(false))
-                {//ラバーズって打っててどれかのラバーズなら破滅★
-                    guesserSuicide = false;
-                }
-                // [未使用] 削除済みの役職（片思い）専用のため
-                // else if (role is CustomRoles.OneLove && target.Is(CustomRoles.OneLove))
-                // {
-                //     guesserSuicide = false;
-                // }
-                else
-                    if (targetroleclass?.CheckGuess(pc) == false)
-                    {
-                        guesserSuicide = true;
-                    }
-
-                //自殺が決まってないなら処理
-                if (CheckTargetRoles(target, role) && !guesserSuicide)
-                {
-                    guesserSuicide = true;
-                }
-                Logger.Info($"{pc.GetNameWithRole().RemoveHtmlTags()} が {target.GetNameWithRole().RemoveHtmlTags()} をゲス", "Guesser");
-
-                var dp = guesserSuicide ? pc : target;
-                var tempDeathReason = CustomDeathReason.Guess;
-                tempDeathReason = guesserSuicide ? CustomDeathReason.Misfire : CustomDeathReason.Guess;
-                var dareda = target;
-                target = dp;
-
-                Logger.Info($"ゲッサー：{target.GetNameWithRole().RemoveHtmlTags()} ", "Guesser");
-
-                string Name = dp.GetRealName();
-
-                GuesserGuessed[pc.PlayerId]++;
-                OneMeetingGuessed[pc.PlayerId]++;
-
-                _ = new LateTask(() =>
-                {
-                    var playerState = PlayerState.GetByPlayerId(dp.PlayerId);
-                    playerState.DeathReason = tempDeathReason;
-                    dp.SetRealKiller(pc);
-                    MeetingVoteManager.ResetVoteManager(dp.PlayerId);
-
-                    //死者检查
-                    if (!dp.IsModClient() && !dp.AmOwner) pc.RpcMeetingKill(dp);
-                    CustomRoleManager.OnMurderPlayer(pc, target);
-
-                    _ = new LateTask(() =>
-                    {
-                        foreach (var pl in PlayerCatch.AllPlayerControls)
-                        {
-                            Utils.SendMessage(UtilsName.GetPlayerColor(dp, true) + GetString("Meetingkill"), pl.PlayerId, GetString("MSKillTitle"));
-                        }
-                        ChatManager.OnDisconnectOrDeadPlayer(dp.PlayerId);
-                    }, 0.1f, "Guess Msg");
-                }, Main.LagTime, "Guesser Kill");
-
-                if (pc == dp)
-                {
-                    UtilsGameLog.AddGameLog("Guess", string.Format(GetString("guessfall"), UtilsName.GetPlayerColor(pc, true) + $"(<b>{UtilsRoleText.GetTrueRoleName(pc.PlayerId, false)}</b>)", UtilsName.GetPlayerColor(dareda, true), GetString($"{role}").Color(UtilsRoleText.GetRoleColor(role))));
-                }
-                else
-                {
-                    UtilsGameLog.AddGameLog("Guess", string.Format(GetString("guesssuccess"), UtilsName.GetPlayerColor(pc, true) + $"(<b>{UtilsRoleText.GetTrueRoleName(pc.PlayerId, false)}</b>)", UtilsName.GetPlayerColor(dp, true) + $"(<b>{UtilsRoleText.GetTrueRoleName(dp.PlayerId, false)}</b>)"));
-                }
-
-                _ = new LateTask(() =>
-                {
-                    string send = "";
-                    if (pc == dp)
-                    {
-                        send = string.Format(GetString("Rgobaku"), UtilsName.GetPlayerColor(pc, true), UtilsName.GetPlayerColor(dareda, true), GetString($"{role}").Color(UtilsRoleText.GetRoleColor(role)));
-                    }
-                    else
-                    {
-                        send = string.Format(GetString("RMeetingKill"), UtilsName.GetPlayerColor(pc, true), UtilsName.GetPlayerColor(dp, true));
-                    }
-                    foreach (var spl in PlayerCatch.AllPlayerControls.Where(pc => !pc.IsAlive())) Utils.SendMessage(send, spl.PlayerId, GetString("RMSKillTitle"));
-                }, 2.0f, "Reikai Guess Msg");
-            }
+            WaitNumber.Remove(pc.PlayerId);
+            Utils.SendMessage(GetString("GuessError2"), pc.PlayerId, Title("GuessErrortitle"));
+            return true;
         }
-        return false;
+
+        // 全角の数字も半角にそろえて受け付ける
+        var input = text.Trim().Normalize(NormalizationForm.FormKC);
+        if (!int.TryParse(input, NumberStyles.None, CultureInfo.InvariantCulture, out var num) || num < 1 || num > wait.roles.Count)
+        {
+            SendRoleList(pc, target, wait.roles, true);
+            return true;
+        }
+
+        WaitNumber.Remove(pc.PlayerId);
+        if (IsTooLate(pc)) return true;
+        if (IsLimitReached(pc))
+        {
+            EndMode(pc, false);
+            return true;
+        }
+        Guess(pc, target, wait.roles[num - 1]);
+        // 1回推測したらモードは終わり。続けて推測するときはもう一度自投票する
+        EndMode(pc, false);
+        return true;
+    }
+
+    /// <summary>一覧に出す役職(この試合で設定されている役職と、クルーメイト・インポスター)</summary>
+    static List<CustomRoles> GetGuessRoleList()
+    {
+        var list = CustomRolesHelper.AllStandardRoles
+            .Where(role => role.IsEnable() && !role.IsSubRole() && role is not CustomRoles.GM and not CustomRoles.NotAssigned)
+            .ToList();
+        if (CustomRoles.Lovers.IsEnable()) list.Add(CustomRoles.Lovers);
+        if (!list.Contains(CustomRoles.Crewmate)) list.Add(CustomRoles.Crewmate);
+        if (!list.Contains(CustomRoles.Impostor)) list.Add(CustomRoles.Impostor);
+
+        int TeamOrder(CustomRoles role)
+        {
+            if (role.IsLovers()) return 4;
+            return role.GetCustomRoleTypes() switch
+            {
+                CustomRoleTypes.Crewmate => 0,
+                CustomRoleTypes.Madmate => 1,
+                CustomRoleTypes.Impostor => 2,
+                _ => 3,
+            };
+        }
+        return list.OrderBy(TeamOrder).ThenBy(role => (int)role).ToList();
+    }
+
+    static void SendRoleList(PlayerControl pc, PlayerControl target, List<CustomRoles> roles, bool isRetry)
+    {
+        var sb = new StringBuilder();
+        if (isRetry) sb.Append(GetString("GuessNumberError")).Append("\n\n");
+        sb.Append(string.Format(GetString("GuessListInfo"), UtilsName.GetPlayerColor(target, true))).Append('\n');
+        for (var i = 0; i < roles.Count; i++)
+        {
+            sb.Append('\n').Append(i + 1).Append("：").Append(UtilsRoleText.GetRoleColorAndtext(roles[i]));
+        }
+        Utils.SendMessage(sb.ToString(), pc.PlayerId, Title("GuessListTitle"));
+    }
+
+    /// <summary>推測を実行する(成功なら相手、失敗なら自分が死亡)</summary>
+    static void Guess(PlayerControl pc, PlayerControl target, CustomRoles role)
+    {
+        var targetId = target.PlayerId;
+        if (Balancer.Id != 255 && !(Balancer.target1 == targetId || Balancer.target2 == targetId) && Balancer.OptionCanMeetingAbility.GetBool()) return;
+
+        bool guesserSuicide = false;
+
+        var targetroleclass = target.GetRoleClass();
+        if (targetroleclass?.CheckGuess(pc) == null && targetroleclass != null) return;
+
+        if (role == CustomRoles.GM || target.Is(CustomRoles.GM) || role.IsAddOn() || role.IsGhostRole())
+            return;
+
+        //↓ここから成功/失敗の処理。
+        if (pc.PlayerId == target.PlayerId)
+        {
+            Utils.SendMessage(GetString("Guesssuicide"), pc.PlayerId, Utils.ColorString(Color.cyan, GetString("Guesssuicidetitle")));
+            guesserSuicide = true;
+        }
+        else if (role.IsLovers(false) && target.IsLovers(false))
+        {//ラバーズを選んでいて、相手がどれかのラバーズなら成功
+            guesserSuicide = false;
+        }
+        else if (targetroleclass?.CheckGuess(pc) == false)
+        {
+            guesserSuicide = true;
+        }
+
+        //自殺が決まってないなら処理
+        if (CheckTargetRoles(target, role) && !guesserSuicide)
+        {
+            guesserSuicide = true;
+        }
+        Logger.Info($"{pc.GetNameWithRole().RemoveHtmlTags()} が {target.GetNameWithRole().RemoveHtmlTags()} を {role} でゲス", "Guesser");
+
+        var dp = guesserSuicide ? pc : target;
+        var tempDeathReason = guesserSuicide ? CustomDeathReason.Misfire : CustomDeathReason.Guess;
+        var dareda = target;
+        target = dp;
+
+        Logger.Info($"ゲッサー：{target.GetNameWithRole().RemoveHtmlTags()} ", "Guesser");
+
+        GuesserGuessed[pc.PlayerId]++;
+        OneMeetingGuessed[pc.PlayerId]++;
+        UtilsNotifyRoles.NotifyMeetingRoles();
+
+        _ = new LateTask(() =>
+        {
+            var playerState = PlayerState.GetByPlayerId(dp.PlayerId);
+            playerState.DeathReason = tempDeathReason;
+            dp.SetRealKiller(pc);
+            MeetingVoteManager.ResetVoteManager(dp.PlayerId);
+
+            //死者检查
+            if (!dp.IsModClient() && !dp.AmOwner) pc.RpcMeetingKill(dp);
+            CustomRoleManager.OnMurderPlayer(pc, target);
+
+            _ = new LateTask(() =>
+            {
+                foreach (var pl in PlayerCatch.AllPlayerControls)
+                {
+                    Utils.SendMessage(UtilsName.GetPlayerColor(dp, true) + GetString("Meetingkill"), pl.PlayerId, GetString("MSKillTitle"));
+                }
+                ChatManager.OnDisconnectOrDeadPlayer(dp.PlayerId);
+            }, 0.1f, "Guess Msg");
+        }, Main.LagTime, "Guesser Kill");
+
+        if (pc == dp)
+        {
+            UtilsGameLog.AddGameLog("Guess", string.Format(GetString("guessfall"), UtilsName.GetPlayerColor(pc, true) + $"(<b>{UtilsRoleText.GetTrueRoleName(pc.PlayerId, false)}</b>)", UtilsName.GetPlayerColor(dareda, true), GetString($"{role}").Color(UtilsRoleText.GetRoleColor(role))));
+        }
+        else
+        {
+            UtilsGameLog.AddGameLog("Guess", string.Format(GetString("guesssuccess"), UtilsName.GetPlayerColor(pc, true) + $"(<b>{UtilsRoleText.GetTrueRoleName(pc.PlayerId, false)}</b>)", UtilsName.GetPlayerColor(dp, true) + $"(<b>{UtilsRoleText.GetTrueRoleName(dp.PlayerId, false)}</b>)"));
+        }
+
+        _ = new LateTask(() =>
+        {
+            string send;
+            if (pc == dp)
+            {
+                send = string.Format(GetString("Rgobaku"), UtilsName.GetPlayerColor(pc, true), UtilsName.GetPlayerColor(dareda, true), GetString($"{role}").Color(UtilsRoleText.GetRoleColor(role)));
+            }
+            else
+            {
+                send = string.Format(GetString("RMeetingKill"), UtilsName.GetPlayerColor(pc, true), UtilsName.GetPlayerColor(dp, true));
+            }
+            foreach (var spl in PlayerCatch.AllPlayerControls.Where(pc => !pc.IsAlive())) Utils.SendMessage(send, spl.PlayerId, GetString("RMSKillTitle"));
+        }, 2.0f, "Reikai Guess Msg");
     }
 
     private static bool CheckTargetRoles(PlayerControl target, CustomRoles role)
@@ -279,7 +374,6 @@ public static class GuessManager
 
         return result;
     }
-    */
 
     public static TextMeshPro NameText(this PlayerControl p) => p.cosmetics.nameText;
     public static TextMeshPro NameText(this PoolablePlayer p) => p.cosmetics.nameText;
@@ -516,297 +610,15 @@ public static class GuessManager
 
         return GetString(Enum.GetName(typeof(CustomRoles), role)).TrimStart('*').ToLower().Trim().Replace(" ", string.Empty).RemoveHtmlTags();
     }
-    /* [未使用] チャットでのゲッサーはゲーム内コマンド無効化により使えないため
-    public static bool GuessCountImp(PlayerControl pc)
-    {
-        CustomRoles? RoleNullable = pc?.GetCustomRole();
-        CustomRoles role = RoleNullable.Value;
-        var roleaddon = RoleAddAddons.GetRoleAddon(role, out var data, pc, subrole: CustomRoles.Guesser);
+}
 
-        //全体
-        var ShotLimit = 0;
-        if (pc.Is(CustomRoles.Guesser)) ShotLimit = Guesser.CanGuessTime.GetInt();
-        if (roleaddon && data.GiveGuesser.GetBool())
-        {
-            if (data.AddShotLimit.GetBool()) ShotLimit += data.CanGuessTime.GetInt();
-            else ShotLimit = data.CanGuessTime.GetInt();
-        }
-        if (pc.Is(CustomRoles.LastImpostor) && LastImpostor.AddShotLimit.GetBool() && pc.Is(CustomRoles.Guesser)) ShotLimit += LastImpostor.CanGuessTime.GetInt();
-        if (pc.Is(CustomRoles.LastImpostor) && (!LastImpostor.AddShotLimit.GetBool() || !pc.Is(CustomRoles.Guesser))) ShotLimit = LastImpostor.CanGuessTime.GetInt();
-
-        //1会議
-        var OneMeetingShotLimit = 0;
-        if (pc.Is(CustomRoles.Guesser)) OneMeetingShotLimit = Guesser.CanGuessTime.GetInt();
-        if (roleaddon && data.GiveGuesser.GetBool()) if (data.GiveGuesser.GetBool()) OneMeetingShotLimit = data.OwnCanGuessTime.GetInt();
-        if (pc.Is(CustomRoles.LastImpostor) && LastImpostor.giveguesser) OneMeetingShotLimit = LastImpostor.CanGuessTime.GetInt();
-
-        if (GuesserGuessed[pc.PlayerId] >= ShotLimit)
-        {
-            Utils.SendMessage(GetString("GuessercountError"), pc.PlayerId, Utils.ColorString(Palette.AcceptedGreen, GetString("GuessercountErrorT")));
-            return true;
-        }
-        else
-            if (OneMeetingGuessed[pc.PlayerId] >= OneMeetingShotLimit)
-            {
-                Utils.SendMessage(GetString("GuesserMTGcountError"), pc.PlayerId, Utils.ColorString(Palette.AcceptedGreen, GetString("GuesserMTGcountErrorT")));
-                return true;
-            }
-            else return false;
-    }
-    public static bool GuessCountNeu(PlayerControl pc)
-    {
-        CustomRoles? RoleNullable = pc?.GetCustomRole();
-        CustomRoles role = RoleNullable.Value;
-        var roleaddon = RoleAddAddons.GetRoleAddon(role, out var data, pc, subrole: CustomRoles.Guesser);
-
-        //全体
-        var ShotLimit = 0;
-        if (pc.Is(CustomRoles.Guesser)) ShotLimit = Guesser.CanGuessTime.GetInt();
-        if (roleaddon && data.GiveGuesser.GetBool())
-        {
-            if (data.AddShotLimit.GetBool()) ShotLimit += data.CanGuessTime.GetInt();
-            else ShotLimit = data.CanGuessTime.GetInt();
-
-        }
-        if (pc.Is(CustomRoles.LastNeutral) && LastNeutral.AddShotLimit.GetBool() && pc.Is(CustomRoles.Guesser)) ShotLimit += LastNeutral.CanGuessTime.GetInt();
-        if (pc.Is(CustomRoles.LastNeutral) && (!LastNeutral.AddShotLimit.GetBool() || !pc.Is(CustomRoles.Guesser))) ShotLimit = LastNeutral.CanGuessTime.GetInt();
-
-        //1会議
-        var OneMeetingShotLimit = 0;
-        if (pc.Is(CustomRoles.Guesser)) OneMeetingShotLimit = Guesser.CanGuessTime.GetInt();
-        if (roleaddon && data.GiveGuesser.GetBool()) OneMeetingShotLimit = data.OwnCanGuessTime.GetInt();
-        if (pc.Is(CustomRoles.LastNeutral) && LastNeutral.GiveGuesser.GetBool()) OneMeetingShotLimit = LastNeutral.CanGuessTime.GetInt();
-
-        if (GuesserGuessed[pc.PlayerId] >= ShotLimit)
-        {
-            Utils.SendMessage(GetString("GuessercountError"), pc.PlayerId, Utils.ColorString(Palette.AcceptedGreen, GetString("GuessercountErrorT")));
-            return true;
-        }
-        else
-            if (OneMeetingGuessed[pc.PlayerId] >= OneMeetingShotLimit)
-            {
-                Utils.SendMessage(GetString("GuesserMTGcountError"), pc.PlayerId, Utils.ColorString(Palette.AcceptedGreen, GetString("GuesserMTGcountErrorT")));
-                return true;
-            }
-            else return false;
-    }
-    public static bool GuessCountCrewandMad(PlayerControl pc)
-    {
-        CustomRoles? RoleNullable = pc?.GetCustomRole();
-        CustomRoles role = RoleNullable.Value;
-
-        var roleaddon = RoleAddAddons.GetRoleAddon(role, out var data, pc, subrole: CustomRoles.Guesser);
-
-        //全体
-        var ShotLimit = 0;
-        if (pc.Is(CustomRoles.Guesser)) ShotLimit = Guesser.CanGuessTime.GetInt();
-        if (roleaddon && data.GiveGuesser.GetBool())
-        {
-            if (data.AddShotLimit.GetBool()) ShotLimit += data.CanGuessTime.GetInt();
-            else ShotLimit = data.CanGuessTime.GetInt();
-
-        }
-        //1会議
-        var OneMeetingShotLimit = 0;
-        if (pc.Is(CustomRoles.Guesser)) OneMeetingShotLimit = Guesser.CanGuessTime.GetInt();
-        if (roleaddon && data.GiveGuesser.GetBool()) OneMeetingShotLimit = data.OwnCanGuessTime.GetInt();
-
-        if (GuesserGuessed[pc.PlayerId] >= ShotLimit)
-        {
-            Utils.SendMessage(GetString("GuessercountError"), pc.PlayerId, Utils.ColorString(Palette.AcceptedGreen, GetString("GuessercountErrorT")));
-            return true;
-        }
-        else
-            if (OneMeetingGuessed[pc.PlayerId] >= OneMeetingShotLimit)
-            {
-                Utils.SendMessage(GetString("GuesserMTGcountError"), pc.PlayerId, Utils.ColorString(Palette.AcceptedGreen, GetString("GuesserMTGcountErrorT")));
-                return true;
-            }
-            else return false;
-    }
-
-    public static bool GetImpostorGuessResult(PlayerControl pc, PlayerControl target, CustomRoles guessrole)
-    {
-        var roleaddon = RoleAddAddons.GetRoleAddon(pc.GetCustomRole(), out var data, pc, subrole: CustomRoles.Guesser);
-
-        if (guessrole is CustomRoles.Snitch && target.AllTasksCompleted())
-        {
-            var CanGuessSnich = Guesser.ICanGuessTaskDoneSnitch.GetBool();
-            if (roleaddon && data.GiveGuesser.GetBool()) CanGuessSnich = data.ICanGuessTaskDoneSnitch.GetBool();
-            if (pc.Is(CustomRoles.LastImpostor) && LastImpostor.giveguesser) CanGuessSnich = LastImpostor.ICanGuessTaskDoneSnitch.GetBool();
-            if (!CanGuessSnich)
-            {
-                Utils.SendMessage(string.Format(GetString("GuessSnitch"), GetString("Impostor")), pc.PlayerId, Utils.ColorString(Palette.ImpostorRed, GetString("GuessSnitchTitle")));
-                return true;
-            }
-        }
-        //仲間を撃ちぬけるか
-        if (guessrole.IsImpostor() && target.Is(CustomRoleTypes.Impostor))
-        {
-            var Nakama = Guesser.ICanGuessNakama.GetBool();
-            if (roleaddon && data.GiveGuesser.GetBool()) Nakama = data.ICanGuessNakama.GetBool();
-            if (pc.Is(CustomRoles.LastImpostor) && LastImpostor.giveguesser) Nakama = LastImpostor.ICanGuessNakama.GetBool();
-            if (!Nakama)
-            {
-                Utils.SendMessage(GetString("GuessTeamMate"), pc.PlayerId, Utils.ColorString(UtilsRoleText.GetRoleColor(CustomRoles.Impostor), GetString("GuessTeamMateTitle")));
-                return true;
-            }
-        }
-        //各白を打ち抜けるか
-        if (guessrole.IsWhiteCrew())
-        {
-            var CanGuessWhiteCrew = Guesser.ICanWhiteCrew.GetBool();
-            if (roleaddon && data.GiveGuesser.GetBool()) CanGuessWhiteCrew = data.ICanWhiteCrew.GetBool();
-            if (pc.Is(CustomRoles.LastImpostor) && LastImpostor.giveguesser) CanGuessWhiteCrew = LastImpostor.ICanWhiteCrew.GetBool();
-            if (!CanGuessWhiteCrew)
-            {
-                Utils.SendMessage(string.Format(GetString("GuessWhiteRole"), GetString("Impostor")), pc.PlayerId, Utils.ColorString(UtilsRoleText.GetRoleColor(CustomRoles.UltraStar), GetString("GuessWhiteRoleTitle")));
-                return true;
-            }
-        }
-        //バニラを撃ちぬけるか
-        if (guessrole.IsVanilla())
-        {
-            var CanGuessVanillaRole = Guesser.ICanGuessVanilla.GetBool();
-            if (roleaddon && data.GiveGuesser.GetBool()) CanGuessVanillaRole = data.ICanGuessVanilla.GetBool();
-            if (pc.Is(CustomRoles.LastImpostor) && LastImpostor.giveguesser) CanGuessVanillaRole = LastImpostor.ICanGuessVanilla.GetBool();
-            if (!CanGuessVanillaRole)
-            {
-                Utils.SendMessage(GetString("GuessVanillaRoleTitle"), pc.PlayerId, Utils.ColorString(UtilsRoleText.GetRoleColor(guessrole), GetString("GuessVanillaRole")));
-                return true;
-            }
-        }
-        return false;
-    }
-    public static bool GetNeutralGuessResult(PlayerControl pc, PlayerControl target, CustomRoles guessrole)
-    {
-        var roleaddon = RoleAddAddons.GetRoleAddon(pc.GetCustomRole(), out var data, pc, subrole: CustomRoles.Guesser);
-
-        //スニッチを撃ちぬけるか
-        if (guessrole is CustomRoles.Snitch && target.AllTasksCompleted())
-        {
-            var CanGuessSnich = Guesser.NCanGuessTaskDoneSnitch.GetBool();
-            if (roleaddon && data.GiveGuesser.GetBool()) CanGuessSnich = data.ICanGuessTaskDoneSnitch.GetBool();
-            if (pc.Is(CustomRoles.LastNeutral) && LastNeutral.GiveGuesser.GetBool()) CanGuessSnich = LastNeutral.ICanGuessTaskDoneSnitch.GetBool();
-            if (!CanGuessSnich)
-            {
-                Utils.SendMessage(string.Format(GetString("GuessSnitch"), GetString("Neutral")), pc.PlayerId, Utils.ColorString(Palette.DisabledGrey, GetString("GuessSnitchTitle")));
-                return true;
-            }
-        }
-        //各白を打ち抜けるか
-        if (guessrole.IsWhiteCrew())
-        {
-            var CanGuessWhiteCrew = Guesser.NCanWhiteCrew.GetBool();
-            if (roleaddon && data.GiveGuesser.GetBool()) CanGuessWhiteCrew = data.ICanWhiteCrew.GetBool();
-            if (pc.Is(CustomRoles.LastNeutral) && LastNeutral.GiveGuesser.GetBool()) CanGuessWhiteCrew = LastNeutral.ICanWhiteCrew.GetBool();
-            if (!CanGuessWhiteCrew)
-            {
-                Utils.SendMessage(string.Format(GetString("GuessWhiteRole"), GetString("Neutral")), pc.PlayerId, Utils.ColorString(UtilsRoleText.GetRoleColor(CustomRoles.UltraStar), GetString("GuessWhiteRoleTitle")));
-                return true;
-            }
-        }
-        //バニラを撃ちぬけるか
-        if (guessrole.IsVanilla())
-        {
-            var CanGuessVanillaRole = Guesser.NCanGuessVanilla.GetBool();
-            if (roleaddon && data.GiveGuesser.GetBool()) CanGuessVanillaRole = data.ICanGuessVanilla.GetBool();
-            if (pc.Is(CustomRoles.LastNeutral) && LastNeutral.GiveGuesser.GetBool()) CanGuessVanillaRole = LastNeutral.ICanGuessVanilla.GetBool();
-            if (!CanGuessVanillaRole)
-            {
-                Utils.SendMessage(GetString("GuessVanillaRoleTitle"), pc.PlayerId, Utils.ColorString(UtilsRoleText.GetRoleColor(guessrole), GetString("GuessVanillaRole")));
-                return true;
-            }
-        }
-        return false;
-    }
-    public static bool GetMadmateGuessResult(PlayerControl pc, PlayerControl target, CustomRoles guessrole)
-    {
-        var roleaddon = RoleAddAddons.GetRoleAddon(pc.GetCustomRole(), out var data, pc, subrole: CustomRoles.Guesser);
-
-        if (guessrole is CustomRoles.Snitch && target.AllTasksCompleted())
-        {
-            var CanGuessSnich = Guesser.MCanGuessTaskDoneSnitch.GetBool();
-            if (roleaddon && data.GiveGuesser.GetBool()) CanGuessSnich = data.ICanGuessTaskDoneSnitch.GetBool();
-            if (!CanGuessSnich)
-            {
-                Utils.SendMessage(string.Format(GetString("GuessSnitch"), GetString("Madmate")), pc.PlayerId, Utils.ColorString(ModColors.MadMateOrenge, GetString("GuessSnitchTitle")));
-                return true;
-            }
-        }
-        //仲間を撃ちぬけるか
-        if (guessrole.IsImpostorTeam())
-        {
-            var Nakama = Guesser.MCanGuessNakama.GetBool();
-            if (roleaddon && data.GiveGuesser.GetBool()) Nakama = data.ICanGuessNakama.GetBool();
-            if (!Nakama)
-            {
-                Utils.SendMessage(GetString("GuessTeamMate"), pc.PlayerId, Utils.ColorString(ModColors.MadMateOrenge, GetString("GuessTeamMateTitle")));
-                return true;
-            }
-        }
-        //各白を打ち抜けるか
-        if (guessrole.IsWhiteCrew())
-        {
-            var CanGuessWhiteCrew = Guesser.MCanWhiteCrew.GetBool();
-            if (roleaddon && data.GiveGuesser.GetBool()) CanGuessWhiteCrew = data.ICanWhiteCrew.GetBool();
-            if (!CanGuessWhiteCrew)
-            {
-                Utils.SendMessage(string.Format(GetString("GuessWhiteRole"), GetString("Madmate")), pc.PlayerId, Utils.ColorString(UtilsRoleText.GetRoleColor(CustomRoles.UltraStar), GetString("GuessWhiteRoleTitle")));
-                return true;
-            }
-        }
-        //バニラを撃ちぬけるか
-        if (guessrole.IsVanilla())
-        {
-            var CanGuessVanillaRole = Guesser.MCanGuessVanilla.GetBool();
-            if (roleaddon && data.GiveGuesser.GetBool()) CanGuessVanillaRole = data.ICanGuessVanilla.GetBool();
-            if (!CanGuessVanillaRole)
-            {
-                Utils.SendMessage(GetString("GuessVanillaRoleTitle"), pc.PlayerId, Utils.ColorString(UtilsRoleText.GetRoleColor(guessrole), GetString("GuessVanillaRole")));
-                return true;
-            }
-        }
-        return false;
-    }
-    public static bool GetCrewmateGuessResult(PlayerControl pc, PlayerControl target, CustomRoles guessrole)
-    {
-        var roleaddon = RoleAddAddons.GetRoleAddon(pc.GetCustomRole(), out var data, pc, subrole: CustomRoles.Guesser);
-
-        //仲間を撃ちぬけるか
-        if (guessrole.IsCrewmate())
-        {
-            var Nakama = Guesser.CCanGuessNakama.GetBool();
-            if (roleaddon && data.GiveGuesser.GetBool()) Nakama = data.ICanGuessNakama.GetBool();
-            if (!Nakama)
-            {
-                Utils.SendMessage(GetString("GuessTeamMate"), pc.PlayerId, Utils.ColorString(UtilsRoleText.GetRoleColor(CustomRoles.Crewmate), GetString("GuessTeamMateTitle")));
-                return true;
-            }
-        }
-        //各白を打ち抜けるか
-        if (guessrole.IsWhiteCrew())
-        {
-            var CanGuessWhiteCrew = Guesser.CCanWhiteCrew.GetBool();
-            if (roleaddon && data.GiveGuesser.GetBool()) CanGuessWhiteCrew = data.ICanWhiteCrew.GetBool();
-            if (!CanGuessWhiteCrew)
-            {
-                Utils.SendMessage(string.Format(GetString("GuessWhiteRole"), GetString("Crewmate")), pc.PlayerId, Utils.ColorString(UtilsRoleText.GetRoleColor(CustomRoles.UltraStar), GetString("GuessWhiteRoleTitle")));
-                return true;
-            }
-        }
-        //バニラを撃ちぬけるか
-        if (guessrole.IsVanilla())
-        {
-            var CanGuessVanillaRole = Guesser.CCanGuessVanilla.GetBool();
-            if (roleaddon && data.GiveGuesser.GetBool()) CanGuessVanillaRole = data.ICanGuessVanilla.GetBool();
-            if (!CanGuessVanillaRole)
-            {
-                Utils.SendMessage(GetString("GuessVanillaRoleTitle"), pc.PlayerId, Utils.ColorString(UtilsRoleText.GetRoleColor(guessrole), GetString("GuessVanillaRole")));
-                return true;
-            }
-        }
-        return false;
-    }
-    */
+/// <summary>
+/// わかば村: ゲッサー系の役職(ゲッサー・イビルゲッサー)
+/// </summary>
+public interface IGuesser
+{
+    /// <summary>1試合に推測できる回数</summary>
+    int GuessLimit { get; }
+    /// <summary>1会議に推測できる回数</summary>
+    int MeetingGuessLimit { get; }
 }

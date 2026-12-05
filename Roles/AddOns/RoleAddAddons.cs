@@ -86,16 +86,16 @@ namespace TownOfHost
             GiveAddons = BooleanOptionItem.Create(idStart++, "addaddons", DefaaultOn || NeutralKiller, tab, false).SetParent(Options.CustomRoleSpawnChances[role]).SetParentRole(role)
                     .SetValueFormat(OptionFormat.None).SetParentRole(role);
             GiveAddons.ReplacementDictionary = replacementDic;
-            GiveGuesser = BooleanOptionItem.Create(idStart++, "GiveGuesser", false, tab, false).SetParent(GiveAddons).SetParentRole(role);
-            CanGuessTime = IntegerOptionItem.Create(idStart++, "CanGuessTime", new(1, 15, 1), 3, tab, false).SetParent(GiveGuesser).SetParentRole(role)
+            GiveGuesser = BooleanOptionItem.Create(idStart++, "GiveGuesser", false, tab, false).SetParent(GiveAddons).SetParentRole(role).SetHidden(true);
+            CanGuessTime = IntegerOptionItem.Create(idStart++, "CanGuessTime", new(1, 15, 1), 3, tab, false).SetParent(GiveGuesser).SetParentRole(role).SetHidden(true)
                 .SetValueFormat(OptionFormat.Players);
-            AddShotLimit = BooleanOptionItem.Create(idStart++, "AddShotLimit", false, tab, false).SetParent(GiveGuesser).SetParentRole(role);
-            OwnCanGuessTime = IntegerOptionItem.Create(idStart++, "OwnCanGuessTime", new(1, 15, 1), 1, tab, false).SetParent(GiveGuesser).SetParentRole(role)
+            AddShotLimit = BooleanOptionItem.Create(idStart++, "AddShotLimit", false, tab, false).SetParent(GiveGuesser).SetParentRole(role).SetHidden(true);
+            OwnCanGuessTime = IntegerOptionItem.Create(idStart++, "OwnCanGuessTime", new(1, 15, 1), 1, tab, false).SetParent(GiveGuesser).SetParentRole(role).SetHidden(true)
                     .SetValueFormat(OptionFormat.Players);
-            ICanGuessVanilla = BooleanOptionItem.Create(idStart++, "CanGuessVanilla", true, tab, false).SetParent(GiveGuesser).SetParentRole(role);
-            ICanGuessNakama = BooleanOptionItem.Create(idStart++, "CanGuessNakama", true, tab, false).SetParent(GiveGuesser).SetParentRole(role);
-            ICanGuessTaskDoneSnitch = BooleanOptionItem.Create(idStart++, "CanGuessTaskDoneSnitch", false, tab, false).SetParent(GiveGuesser).SetParentRole(role);
-            ICanWhiteCrew = BooleanOptionItem.Create(idStart++, "CanWhiteCrew", false, tab, false).SetParent(GiveGuesser).SetParentRole(role);
+            ICanGuessVanilla = BooleanOptionItem.Create(idStart++, "CanGuessVanilla", true, tab, false).SetParent(GiveGuesser).SetParentRole(role).SetHidden(true);
+            ICanGuessNakama = BooleanOptionItem.Create(idStart++, "CanGuessNakama", true, tab, false).SetParent(GiveGuesser).SetParentRole(role).SetHidden(true);
+            ICanGuessTaskDoneSnitch = BooleanOptionItem.Create(idStart++, "CanGuessTaskDoneSnitch", false, tab, false).SetParent(GiveGuesser).SetParentRole(role).SetHidden(true);
+            ICanWhiteCrew = BooleanOptionItem.Create(idStart++, "CanWhiteCrew", false, tab, false).SetParent(GiveGuesser).SetParentRole(role).SetHidden(true);
             GiveWatching = BooleanOptionItem.Create(idStart++, "GiveWatching", false, tab, false).SetParent(GiveAddons).SetParentRole(role);
             GivePlusVote = BooleanOptionItem.Create(idStart++, "GivePlusVote", false, tab, false).SetParent(GiveAddons).SetParentRole(role);
             AdditionalVote = IntegerOptionItem.Create(idStart++, "MayorAdditionalVote", new(1, 99, 1), 1, tab, false).SetParentRole(role).SetValueFormat(OptionFormat.Votes).SetParent(GivePlusVote);

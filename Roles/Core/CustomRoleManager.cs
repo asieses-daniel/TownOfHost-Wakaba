@@ -497,7 +497,6 @@ public static class CustomRoleManager
                 case CustomRoles.Watching: Watching.Add(pc.PlayerId); break;
                 case CustomRoles.Speeding: Speeding.Add(pc.PlayerId); break;
                 case CustomRoles.Moon: Moon.Add(pc.PlayerId); break;
-                case CustomRoles.Guesser: Guesser.Add(pc.PlayerId); break;
                 case CustomRoles.Lighting: Lighting.Add(pc.PlayerId); break;
                 case CustomRoles.Tiebreaker: Tiebreaker.Add(pc.PlayerId); break;
                 case CustomRoles.Management: Management.Add(pc.PlayerId); break;
@@ -958,6 +957,8 @@ public enum CustomRoles
     HardWorker,
     OddityHunter,
     MadBreaker,
+    NiceGuesser,
+    EvilGuesser,
     // Sub-roll after 500
     NotAssigned = 500,
     LastImpostor,

@@ -398,7 +398,7 @@ public sealed class Fox : RoleBase, ISystemTypeUpdateHook, IRoomTasker
             MyState.DeathReason = CustomDeathReason.Spell;
             MyState.SetDead();
 
-            if ((PlayerCatch.AllPlayerControls.Any(pc => pc.Is(CustomRoles.Guesser)) || CustomRolesHelper.CheckGuesser()) && !Options.ExHideChatCommand.GetBool())
+            if ((CustomRolesHelper.CheckGuesser()) && !Options.ExHideChatCommand.GetBool())
                 ChatManager.SendPreviousMessagesToAll();
 
             UtilsGameLog.AddGameLog($"Fox", $"{UtilsName.GetPlayerColor(Player, true)}(<b>{UtilsRoleText.GetTrueRoleName(Player.PlayerId, false)}</b>) [{Utils.GetVitalText(Player.PlayerId, true)}]");

@@ -62,6 +62,12 @@ namespace TownOfHost
                 __instance.freeChatField.textArea.Clear();
                 return false;
             }
+            // わかば村: ホストがゲッサーの番号を入力したときは送信しない
+            if (AmongUsClient.Instance.AmHost && GuessManager.OnChat(PlayerControl.LocalPlayer, text))
+            {
+                __instance.freeChatField.textArea.Clear();
+                return false;
+            }
             if (ChatHistory.Count == 0 || ChatHistory[^1] != text) ChatHistory.Add(text);
             ChatControllerUpdatePatch.CurrentHistorySelection = ChatHistory.Count;
             string[] args = text/*.ToLower()*/.Split(' ');
@@ -1142,6 +1148,12 @@ namespace TownOfHost
             // string[] args = text.Split(' ');
             // string subArgs = "";
             if (text.IsSystemMessage() || player.Data.PlayerName.IsSystemMessage()) return;//システムメッセージなら処理しない
+            // わかば村: ゲッサーの番号の入力
+            if (GuessManager.OnChat(player, text))
+            {
+                canceled = true;
+                return;
+            }
             if (player.PlayerId != 0)
             {
                 ChatManager.SendMessage(player, text);

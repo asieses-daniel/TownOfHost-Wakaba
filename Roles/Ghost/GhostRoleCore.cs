@@ -34,7 +34,6 @@ class GhostRoleCore
         Seeing.Init();
         Revenger.Init();
         Amanojaku.Init();
-        Guesser.Init();
         Autopsy.Init();
         Workhorse.Init();
         NonReport.Init();
@@ -67,7 +66,6 @@ class GhostRoleCore
         ObjectOptionitem.Create(1_000_116, "Buff-Addon", true, null, TabGroup.Addons)
             .SetOptionName(() => "Buff Add-on").SetColor(UtilsRoleText.GetRoleColor(CustomRoles.Moon)).SetTag(CustomOptionTags.Role);
         //バフ(ゲッサー→特定陣営→会議効果→タスクターン)
-        Guesser.SetupCustomOption();
         Serial.SetupCustomOption();
         MagicHand.SetupCustomOption();
         Powerful.SetupCustomOption();

@@ -519,16 +519,15 @@ public abstract class RoleBase : IDisposable
     /// <param name="player"></param>
     public virtual void OnLeftPlayer(PlayerControl player) { }
 
-    // [未使用] チャットでのゲッサーが使えず、オーバーライドもないため
-    // /// <summary>
-    // /// 自身がゲッサーされそうになった時に呼ばれる関数
-    // /// falseを返すと返り討ち。
-    // /// nullなら流す 
-    // /// [ホストのみ]
-    // /// </summary>
-    // /// <param name="killer"></param>
-    // /// <returns></returns>
-    // public virtual bool? CheckGuess(PlayerControl killer) => true;
+    /// <summary>
+    /// 自身がゲッサーされそうになった時に呼ばれる関数
+    /// falseを返すと返り討ち。
+    /// nullなら流す 
+    /// [ホストのみ]
+    /// </summary>
+    /// <param name="killer"></param>
+    /// <returns></returns>
+    public virtual bool? CheckGuess(PlayerControl killer) => true;
 
     /// <summary>
     /// Host用。

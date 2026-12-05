@@ -56,6 +56,14 @@ public static class MeetingHudPatch
             }
             var votefor = PlayerCatch.GetPlayerById(suspectPlayerId);
 
+            // わかば村: ゲッサーの自投票モード(自投票で切り替え、相手に投票すると一覧を送る)
+            if (GuessManager.CheckVote(voter, suspectPlayerId))
+            {
+                __instance.RpcClearVote(voter.PlayerId);
+                Logger.Info($"{voter.GetNameWithRole().RemoveHtmlTags()} ゲッサーの操作 => {suspectPlayerId}", nameof(CastVotePatch));
+                return false;
+            }
+
             foreach (var pc in PlayerCatch.AllPlayerControls)
             {
                 var roleClass = pc.GetRoleClass();
@@ -166,6 +174,7 @@ public static class MeetingHudPatch
             ReportDeadBodyPatch.DontReport.Clear();
             MeetingStates.MeetingCalled = true;
             GameStates.ExiledAnimate = false;
+            GuessManager.Reset();
 
             if (Options.ExHideChatCommand.GetBool() && Utils.IsRestriction() is false)
             {
@@ -459,47 +468,6 @@ public static class MeetingHudPatch
                             if ((seer.Is(CustomRoles.Connecting) && !seer.Is(CustomRoles.WolfBoy)) || seer.Data.IsDead)
                                 sb.Append(Utils.ColorString(UtilsRoleText.GetRoleColor(CustomRoles.Connecting), "Ψ"));
                             continue;
-                    }
-                }
-
-                bool HasGuesser = false;
-                //本人のsubrole処理
-                foreach (var subRole in seer.GetCustomSubRoles())
-                {
-                    switch (subRole)
-                    {
-                        case CustomRoles.Guesser:
-                            if (HasGuesser) continue;
-                            HasGuesser = true;
-                            if (!seer.Data.IsDead && !target.Data.IsDead && target != seer)
-                                fsb.Append(Utils.ColorString(Color.yellow, target.PlayerId.ToString()) + " ");
-                            continue;
-                        case CustomRoles.LastImpostor:
-                            if (!LastImpostor.giveguesser || HasGuesser) continue;
-                            HasGuesser = true;
-                            if (!seer.Data.IsDead && !target.Data.IsDead && target != seer)
-                                fsb.Append(Utils.ColorString(Color.yellow, target.PlayerId.ToString()) + " ");
-                            continue;
-                        case CustomRoles.LastNeutral:
-                            if (!LastNeutral.GiveGuesser.GetBool() || HasGuesser) continue;
-                            HasGuesser = true;
-                            if (!seer.Data.IsDead && !target.Data.IsDead && target != seer)
-                                fsb.Append(Utils.ColorString(Color.yellow, target.PlayerId.ToString()) + " ");
-                            continue;
-                        // [未使用] 削除済みの役職（片思い）専用のため
-                        // case CustomRoles.OneLove:
-                        //     if (target == seer) continue;
-                        //     if (Lovers.OneLovePlayer.BelovedId == target.PlayerId || target.Is(CustomRoles.OneLove))
-                        //         sb.Append(Utils.ColorString(UtilsRoleText.GetRoleColor(CustomRoles.OneLove), "♡"));
-                        //     continue;
-                    }
-                }
-                if (RoleAddAddons.GetRoleAddon(seer.GetCustomRole(), out var data, seer, subrole: CustomRoles.Guesser) && data.GiveGuesser.GetBool())
-                {
-                    if (HasGuesser is false)
-                    {
-                        if (!seer.Data.IsDead && !target.Data.IsDead && target != seer)
-                            fsb.Append(Utils.ColorString(Color.yellow, target.PlayerId.ToString()) + " ");
                     }
                 }
 
