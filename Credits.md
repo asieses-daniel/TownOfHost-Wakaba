@@ -1,19 +1,65 @@
 # クレジット
-他のModから参考にした物や移植した役職など
-全てここに記載する予定です。
+Town Of Host-Wakaba（TOHW）で使っている、他の Mod から移植・参考にした役職や機能をここに記載します。<br>
+TOHW は [Town Of Host-K](https://github.com/KYMario/TownOfHost-K) のフォークで、役職や機能の多くは Town Of Host-K から引き継いだものです。
+
+## [Town Of Host](https://github.com/tukasa0001/TownOfHost)
+**本家**
+
+### 移植
+ディクテーター<br>
+サボタージュマスター<br>
+インサイダー<br>
+マッドスニッチ<br>
+ワークホース<br>
+ラストインポスター<br>
+
+## [Town Of Host-K](https://github.com/KYMario/TownOfHost-K)
+**フォーク元**
+
+元ネタの表示がない役職・機能は Town Of Host-K のものです。
+
+## [The Other Roles](https://github.com/TheOtherRolesAU/TheOtherRoles)
+
+### 移植
+ベイト<br>
+ライター<br>
+シーア<br>
+スニッチ<br>
+ゲッサー<br>
+イビルゲッサー<br>
+カモフラージャー<br>
+イビルハッカー<br>
+マフィア<br>
+ヴァンパイア<br>
+ウィッチ<br>
+ジャッカル<br>
+ヴァルチャー<br>
+タイブレーカー<br>
+サングラス<br>
+
+## TOR GM Edition
+
+### 移植
+シリアルキラー<br>
+ペスト医師<br>
+ウォッチング<br>
+
+## TOR GM Haoming Edition
+
+### 移植
+イビルトラッカー<br>
+シュレディンガーの猫<br>
 
 ## [SuperNewRoles](https://github.com/SuperNewRoles/SuperNewRoles)
 ### 2024/3/10以降に移植した役職は[役職移植ガイドライン](https://github.com/SuperNewRoles/SuperNewRoles/wiki/【他Mod開発者様向け】役職移植ガイドライン)に基づいて開発を行っています
 
 ### 移植
-トイレファン<br>
 天秤<br>
-ミーティングシェリフ<br>
-マッドジェスター<br>
 イビルギャンブラー<br>
+ペンギン<br>
 ※ブラックリスト機能
 
-## [Town Of Host_Y](https://github.com/Yumenopai/TownOfHost_Y) 
+## [Town Of Host_Y](https://github.com/Yumenopai/TownOfHost_Y)
 
 ### 移植
 ワーカホリック<br>
@@ -26,29 +72,54 @@
 ライティング<br>
 クラムシー<br>
 ガーディング<br>
+インフォプアー<br>
 ### 参考
-help rolesコマンドの日本語化<br>
 会議で自分の役職を表示する<br>
 
-## [Town Of Host-H](https://github.com/Hyz-sui/TownOfHost-H)
+## Town Of Us
 
-10.24アプデの対応
+### 移植
+メイヤー<br>
+アーソニスト<br>
+
+## Nebula on the Ship
+
+### 移植
+ドクター<br>
 
 ## [RevolutionaryHostRoles](https://github.com/sansaaaaai/Revolutionary-host-roles)
 
+### 移植
+インセンダー<br>
+アンチテレポーター<br>
 ### 参考
-一部役職の移植、ボタンの見た目を変更
+ボタンの見た目を変更
 
-## [Town Of Host](https://github.com/tukasa0001/TownOfHost) 
-**本家**
+## その他
 
-## k開発者へ
-役職や機能を参考、移植した場合ここに記載するようにしました。<br>
-なにか参考、移植した物はここに記載するようお願いします<br>
-また、ここに記載するものはユーザーがゲーム内で確認できるものだけで構いません。<br>
-(日本語が変なとこなど直していただけると助かります)<br>
-<br>
-忙しい中タスク追加ごめんなさい！！<br>
-前から細かく書いたほうがいいかなと思ってて追加しました<br>
+### 移植
+シェリフ（Sheriff Mod）<br>
+ジェスター（Jester Mod）<br>
+マッドメイト（au.libhalt.net）<br>
+ラバーズ（Love Couple Mod）<br>
 
+## [Town Of Host-H](https://github.com/Hyz-sui/TownOfHost-H)
 
+### 参考
+10.24アプデの対応
+
+## わかば村オリジナル
+TOHW で追加した役職です。
+
+純愛者<br>
+バーサーカー<br>
+うろ覚え探偵<br>
+がんばり屋さん<br>
+違和感ハンター<br>
+マッドブレーカー<br>
+電気設備士<br>
+
+## TOHW の開発者へ
+他の Mod の役職や機能を移植・参考にした場合は、ここに記載してください。<br>
+ここに記載するのは、ユーザーがゲーム内で確認できるものだけで構いません。<br>
+役職を削除したときは、ここからも消してください。

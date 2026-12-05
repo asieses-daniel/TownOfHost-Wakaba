@@ -16,7 +16,8 @@ namespace TownOfHost.Modules;
 [HarmonyPatch]
 class VersionInfoManager
 {
-    public static readonly string URL = "https://raw.githubusercontent.com/" + Main.GitHubRepository + "/main/versions.json";
+    // [未使用] versions.json は使わないため(リポジトリからも削除済み)
+    // public static readonly string URL = "https://raw.githubusercontent.com/" + Main.GitHubRepository + "/main/versions.json";
     //public static readonly string URL = "https://raw.githubusercontent.com/KYMario/TOHk-Test/main/versions.json";
     public static Dictionary<string, VersionInfo> Versions { get; protected set; }
     public static VersionInfo version { get; protected set; }
@@ -35,8 +36,9 @@ class VersionInfoManager
     {
         if (__instance == null) return;
 
-        var result = CheckVersionsJson();
-        if (result) isChecked = true;
+        // [未使用] versions.json は使わないため、取得しない(version/allversion は null のまま)
+        // var result = CheckVersionsJson();
+        // if (result) isChecked = true;
 
         if (version == null || allversion == null) return;
 
@@ -189,6 +191,7 @@ class VersionInfoManager
     //     Utils.SendMessage(bugInfo.Description, sendTo, bugInfo.Title);
     // }
 
+    /* [未使用] versions.json は使わないため(リポジトリからも削除済み)
     public static bool CheckVersionsJson(bool force = false)//Task使うと起動クラッシュあるのかな? //結果が出るまでメニューを必ず待たせたい//もはやこれでいいのでは..!?!?!?
     {
         if (Versions != null && !force) return true;
@@ -259,6 +262,7 @@ class VersionInfoManager
         //全部一致してー..*がなくて数が一緒ならー まぁタブンダイジョウブデショ
         return checkParts.Length == versionParts.Length;
     }
+    */
 
     /// <summary>カスタムなフラグを取得 </summary> <param name="id">0から63まで</param>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]

@@ -959,6 +959,7 @@ public enum CustomRoles
     MadBreaker,
     NiceGuesser,
     EvilGuesser,
+    Electrician,
     // Sub-roll after 500
     NotAssigned = 500,
     LastImpostor,

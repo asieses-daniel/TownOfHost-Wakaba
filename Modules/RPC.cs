@@ -278,9 +278,10 @@ namespace TownOfHost
                             var recrole = (CustomRoles)reader.ReadPackedInt32();
                             switch (recrole)
                             {
-                                case CustomRoles.Cakeshop:
-                                    Cakeshop.ReceivePublickRPC(reader);
-                                    break;
+                                // [未使用] 削除済みの役職（ケーキ屋）専用のため
+                                // case CustomRoles.Cakeshop:
+                                //     Cakeshop.ReceivePublickRPC(reader);
+                                //     break;
                                 case CustomRoles.EvilBlender:
                                     EvilBlender.ReceivePublickRpc(reader);
                                     break;

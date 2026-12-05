@@ -272,13 +272,14 @@ class CheckGetNomalAchievement
                 }
             }
 
-            if (PlayerCatch.AllPlayerControls.Any(pc => pc.GetCustomRole() is CustomRoles.Cakeshop))
-            {
-                PlayerCatch.AllPlayerControls.Do(pc =>
-                {
-                    Achievements.RpcCompleteAchievement(pc.PlayerId, 0, achievements[1100_001]);
-                });
-            }
+            // [未使用] 削除済みの役職（ケーキ屋）専用のため
+            // if (PlayerCatch.AllPlayerControls.Any(pc => pc.GetCustomRole() is CustomRoles.Cakeshop))
+            // {
+            //     PlayerCatch.AllPlayerControls.Do(pc =>
+            //     {
+            //         Achievements.RpcCompleteAchievement(pc.PlayerId, 0, achievements[1100_001]);
+            //     });
+            // }
             if (Main.CustomName.Value && Event.IsEventDay)
             {
                 PlayerCatch.AllPlayerControls.Do(pc =>

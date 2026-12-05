@@ -75,7 +75,8 @@ static class Event
     {
         {CustomRoles.Altair,() => Tanabata},
         {CustomRoles.Vega,() => Tanabata},
-        {CustomRoles.Cakeshop , () => NowRoleEvent}
+        // [未使用] 削除済みの役職（ケーキ屋）専用のため
+        // {CustomRoles.Cakeshop , () => NowRoleEvent}
     };
 
     public static Dictionary<(CustomRoles role, bool isApiData), bool> cachedEventFlags = new(EventRoles.Count);

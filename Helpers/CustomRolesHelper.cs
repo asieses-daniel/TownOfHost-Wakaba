@@ -262,12 +262,13 @@ namespace TownOfHost
         public static bool IsStartedRole(this CustomRoles role) => role is not
             CustomRoles.NotAssigned and not CustomRoles.TaskPlayerB and not CustomRoles.HASFox and not
              CustomRoles.HASTroll and not CustomRoles.MMArcher;
-        static System.Collections.Generic.List<CustomRoles> GiveGuesserrole =
-        [
-            CustomRoles.Cakeshop,
-            CustomRoles.SantaClaus,
-            CustomRoles.Fortuner
-        ];
+        // [未使用] ゲッサーは役職になり、CheckGuesser から使われなくなったため
+        // static System.Collections.Generic.List<CustomRoles> GiveGuesserrole =
+        // [
+        //     CustomRoles.Cakeshop,
+        //     CustomRoles.SantaClaus,
+        //     CustomRoles.Fortuner
+        // ];
         public static bool CheckGuesser() => GuessManager.IsGuesserEnabled();
         public static CustomRoleTypes GetCustomRoleTypes(this CustomRoles role)
         {

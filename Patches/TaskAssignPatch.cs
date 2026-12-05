@@ -5,6 +5,7 @@ using Il2CppInterop.Runtime.InteropTypes.Arrays;
 
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.AddOns.Crewmate;
+using TownOfHost.Roles.Crewmate;
 
 namespace TownOfHost
 {
@@ -98,6 +99,16 @@ namespace TownOfHost
                 NumCommonTasks = TaskBattle.NumCommonTasks.GetInt();
                 NumLongTasks = TaskBattle.NumLongTasks.GetInt();
                 NumShortTasks = TaskBattle.NumShortTasks.GetInt();
+            }
+
+            // わかば村: 電気設備士はタスクをすべて配線タスクにする(数は変えない)
+            if (role is CustomRoles.Electrician && Options.CurrentGameMode != CustomGameMode.TaskBattle
+                && Electrician.TryGetWiringTasks(NumCommonTasks + NumLongTasks + NumShortTasks, out var wiringTasks))
+            {
+                taskTypeIds = wiringTasks;
+                if (GameModeManager.IsStandardClass() && !Main.IsroleAssigned)
+                    taskIds[__instance.PlayerId] = taskTypeIds;
+                return;
             }
 
             if (taskTypeIds.Count == 0) hasCommonTasks = false; //タスク再配布時はコモンを0に
