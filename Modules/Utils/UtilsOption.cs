@@ -147,8 +147,7 @@ namespace TownOfHost
                     foreach (var roleop in Options.CustomRoleCounts)
                     {
                         var role = roleop.Key;
-                        if (role is not CustomRoles.Jackaldoll || JackalDoll.GetSideKickCount() is 0)
-                            if (!role.IsEnable()) continue;
+                        if (!role.IsEnable()) continue;
                         if (role is CustomRoles.HASFox or CustomRoles.HASTroll) continue;
 
                         var mark = "";
@@ -277,7 +276,7 @@ namespace TownOfHost
                     //Roles
                     if (role.IsEnable())
                     {
-                        if (role.IsCombinationRole() || SlotRoleAssign.IsSeted(role)) continue;
+                        if (role.IsCombinationRole()) continue;
                         if (farst && role.IsImpostor())
                         {
                             var maxtext = $"({imp})";
@@ -328,17 +327,6 @@ namespace TownOfHost
                     }
                     nowcount++;
                     sb.AppendFormat($"{(nowcount is 1 ? "　" : (nowcount is 2 ? "\n" : ""))}" + "Ⓞ" + "{0}</color>:{1}", role.GetCombinationName(false), role.GetChance() is 100 ? role.GetCount() : $"{role.GetChance()}%x{role.GetCount()}");
-                    if (nowcount > 1) nowcount = 0;
-                }
-                nowcount = 3;
-                foreach (var info in SlotRoleAssign.SlotRoles.Where(info => info.AssignOption.GetBool()))
-                {
-                    if (nowcount is 3)
-                    {
-                        sb.Append($"<#efd87f>\n<b>☆SlotRoles</b>\n</color>");
-                    }
-                    nowcount++;
-                    sb.AppendFormat($"{(nowcount is 1 ? "　" : (nowcount is 2 ? "\n" : ""))}" + "Ⓢ" + "{0}</color>", info.AssignChanceRolestring());
                     if (nowcount > 1) nowcount = 0;
                 }
             }

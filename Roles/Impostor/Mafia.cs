@@ -90,7 +90,6 @@ public sealed class Mafia : RoleBase, IImpostor, IUsePhantomButton
         if (Player.Is(CustomRoles.JackalWolf))
         {
             if (!Utils.RoleSendList.Contains(target.PlayerId)) Utils.RoleSendList.Add(target.PlayerId);
-            Neutral.JackalDoll.Sidekick(target, Player);
             UtilsOption.MarkEveryoneDirtySettings();
             return;
         }

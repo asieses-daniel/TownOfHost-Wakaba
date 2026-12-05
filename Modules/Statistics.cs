@@ -160,6 +160,7 @@ namespace TownOfHost
                 var roleage = rolea.Split("&");
                 foreach (var text in roleage)
                 {
+                    if (text == "") continue;
                     var subage = text.Split("$");
 
                     if (subage.Count() != 3) { Logger.Error($"roleのsubageが3以外({subage.Count()})", "Statistics"); continue; }
@@ -174,6 +175,7 @@ namespace TownOfHost
                 var kage = killa.Split("&");
                 foreach (var text in kage)
                 {
+                    if (text == "") continue;
                     var subage = text.Split("$");
                     if (subage.Count() != 2) { Logger.Error($"killのsubageが2以外({subage.Count()})", "Statistics"); continue; }
                     if (!int.TryParse(subage[0], out int dr)) continue;
@@ -192,6 +194,7 @@ namespace TownOfHost
                 }*/
                 foreach (var text in dieage)
                 {
+                    if (text == "") continue;
                     var subage = text.Split("$");
                     if (subage.Count() != 2) { Logger.Error($"dieのsubageが2以外({subage.Count()})", "Statistics"); continue; }
                     if (!int.TryParse(subage[0], out int dr)) continue;
@@ -210,6 +213,7 @@ namespace TownOfHost
                     var modeage = mode.Split("&");
                     foreach (var text in modeage)
                     {
+                        if (text == "") continue;
                         var subage = text.Split("$");
                         if (subage.Count() != 3) { Logger.Error($"modeのsubageが3以外({subage.Count()})", "Statistics"); continue; }
                         if (!int.TryParse(subage[0], out int gamemodenumber)) continue;

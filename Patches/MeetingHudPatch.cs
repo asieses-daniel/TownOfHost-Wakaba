@@ -62,7 +62,7 @@ public static class MeetingHudPatch
                 if (Balancer.Id != 255 && !(suspectPlayerId == srcPlayerId || suspectPlayerId == Balancer.target1 || suspectPlayerId == Balancer.target2) && !pc.Is(CustomRoles.Balancer) && Balancer.OptionCanMeetingAbility.GetBool()) continue;
                 if (Amnesia.CheckAbilityreturn(pc)) roleClass = null;
 
-                if (roleClass?.CheckVoteAsVoter(suspectPlayerId, voter) == false || (!votefor.IsAlive() && suspectPlayerId != 253 && suspectPlayerId != 254 && !Assassin.NowUse))
+                if (roleClass?.CheckVoteAsVoter(suspectPlayerId, voter) == false || (!votefor.IsAlive() && suspectPlayerId != 253 && suspectPlayerId != 254))
                 {
                     __instance.RpcClearVote(voter.PlayerId);
                     Logger.Info($"{voter.GetNameWithRole().RemoveHtmlTags()} は投票しない！ => {suspectPlayerId}", nameof(CastVotePatch));
@@ -153,7 +153,7 @@ public static class MeetingHudPatch
                 {
                     pc.RpcShapeshift(pc, false);
                 }
-                if (!pc.IsAlive() && !Assassin.NowUse)
+                if (!pc.IsAlive())
                 {
                     //if (AmongUsClient.Instance.AmHost) pc.RpcExileV3();
                 }//  会議時に生きてたぜリスト追加
@@ -167,7 +167,7 @@ public static class MeetingHudPatch
             MeetingStates.MeetingCalled = true;
             GameStates.ExiledAnimate = false;
 
-            if (Options.ExHideChatCommand.GetBool() && !Assassin.NowUse && Utils.IsRestriction() is false)
+            if (Options.ExHideChatCommand.GetBool() && Utils.IsRestriction() is false)
             {
                 ChatManager.StratMeetingSetDead();
             }
@@ -183,7 +183,7 @@ public static class MeetingHudPatch
             var aliveplayer = PlayerCatch.AllAlivePlayerControls.OrderBy(x => x.PlayerId);
             var deadplayer = PlayerCatch.AllPlayerControls.Where(x => !x.IsAlive()).OrderBy(x => x.PlayerId);
             var list = aliveplayer.ToArray().AddRangeToArray(deadplayer.ToArray());
-            var meetinginfoplayer = list[0] is null || Assassin.NowUse ? PlayerCatch.GetPlayerById(0) : list[0];
+            var meetinginfoplayer = list[0] is null ? PlayerCatch.GetPlayerById(0) : list[0];
 
             HudManagerPatch.LowerInfoText.text = myRole?.GetLowerText(PlayerControl.LocalPlayer, isForMeeting: true, isForHud: true) ?? "";
             if (PlayerControl.LocalPlayer.Is(CustomRoles.Amnesia)) HudManagerPatch.LowerInfoText.text = "";
@@ -204,11 +204,6 @@ public static class MeetingHudPatch
                     = UtilsRoleText.GetRoleNameAndProgressTextData(PlayerControl.LocalPlayer, pc, PlayerControl.LocalPlayer == pc);
                 roleTextMeeting.gameObject.name = "RoleTextMeeting";
                 roleTextMeeting.enableWordWrapping = false;
-                //見る側が双子で相方が双子の場合
-                if (Twins.TwinsList.TryGetValue(PlayerControl.LocalPlayer.PlayerId, out var targetid))
-                {
-                    if (targetid == pc.PlayerId) roleTextMeeting.text = UtilsRoleText.GetRoleColorAndtext(CustomRoles.Twins) + roleTextMeeting.text;
-                }
 
                 var suffixTextMeeting = UnityEngine.Object.Instantiate(pva.NameText);
                 suffixTextMeeting.transform.SetParent(pva.PlayerIcon.transform);
@@ -580,13 +575,6 @@ public static class MeetingHudPatch
                 if (!PlayerCatch.GetPlayerById(Balancer.target1).IsAlive()
                     || !PlayerCatch.GetPlayerById(Balancer.target2).IsAlive())
                     MeetingVoteManager.Instance?.EndMeeting(false);
-            }
-            if (Assassin.NowUse)
-            {
-                __instance.playerStates.Do(hud =>
-                {
-                    hud.AmDead = false;
-                });
             }
         }
     }

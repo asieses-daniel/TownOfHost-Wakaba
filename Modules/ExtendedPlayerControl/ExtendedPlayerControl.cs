@@ -455,9 +455,6 @@ namespace TownOfHost
         }
         public static bool IsNeutralKiller(this PlayerControl player)
         {
-            if (player.GetRoleClass() is BakeCat bakeCat) return bakeCat.Team is not ISchrodingerCatOwner.TeamType.None;
-
-
             return player.GetCustomRole().IsNeutralKiller();
         }
         public static bool KnowDeathReason(this PlayerControl seer, PlayerControl seen)
@@ -566,8 +563,6 @@ namespace TownOfHost
             {
                 Main.HostKill.TryAdd(target.PlayerId, State.DeathReason);
             }
-            if (!(AntiBlackout.IsCached || GameStates.CalledMeeting || GameStates.ExiledAnimate))
-                Twins.TwinsSuicide();
 
             if (Options.GhostIgnoreTasks.GetBool())
             {

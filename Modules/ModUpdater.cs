@@ -40,13 +40,8 @@ namespace TownOfHost
             InfoPopup = UnityEngine.Object.Instantiate(Twitch.TwitchManager.Instance.TwitchPopup);
             InfoPopup.name = "InfoPopup";
             InfoPopup.TextAreaTMP.GetComponent<RectTransform>().sizeDelta = new(2.5f, 2f);
-            if (!isChecked)
-            {
-                CheckRelease(Main.BetaBuildURL.Value != "").GetAwaiter().GetResult();
-            }
-            MainMenuManagerPatch.UpdateButton.Button.gameObject.SetActive(hasUpdate);
-            MainMenuManagerPatch.UpdateButton.Button.transform.Find("FontPlacer/Text_TMP").GetComponent<TMPro.TMP_Text>().SetText($"{GetString("updateButton")}\n{latestTitle}");
-            MainMenuManagerPatch.UpdateDetailsButton.Button.gameObject.SetActive(hasUpdate);
+            MainMenuManagerPatch.UpdateButton.Button.gameObject.SetActive(false);
+            MainMenuManagerPatch.UpdateDetailsButton.Button.gameObject.SetActive(false);
         }
         /// <param name="all">1ページ分のリリースをすべて取得し、releasesとsnapshotsを更新します</param>
         /// <param name="forced">allパラメータと同時に使用します / キャッシュを使用せずもう一度取得します</param>

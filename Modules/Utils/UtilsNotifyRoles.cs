@@ -322,11 +322,6 @@ namespace TownOfHost
                             var targetRoleData = GetRoleNameAndProgressTextData(seer, target, false);
                             var TargetRoleText = targetRoleData.enabled ? $"<size={fontSize}>{targetRoleData.text}</size>\r\n" : $"";
 
-                            //見る側が双子で相方が双子の場合
-                            if (Twins.TwinsList.TryGetValue(seer.PlayerId, out var targetid))
-                            {
-                                if (targetid == target.PlayerId) TargetRoleText = GetRoleColorAndtext(CustomRoles.Twins) + TargetRoleText;
-                            }
 
                             TargetSuffix.Clear();
                             //seerに関わらず発動するLowerText
@@ -489,11 +484,6 @@ namespace TownOfHost
                     {
                         if (list[0] == seer) isMeMinfo = true;
                     }
-                    if (Assassin.NowUse)
-                    {
-                        list = PlayerCatch.AllPlayerControls.ToArray();
-                        isMeMinfo = false;
-                    }
                     //名前の後ろに付けるマーカー
                     SelfMark.Clear();
 
@@ -553,7 +543,7 @@ namespace TownOfHost
                     var line = "<line-height=85%>";
                     SelfName += SelfSuffix.ToString() == "" ? "" : (line + "\r\n " + SelfSuffix.ToString());
 
-                    if (isMeMinfo && !Assassin.NowUse)
+                    if (isMeMinfo)
                     {
                         var Name = SelfName;
                         SelfName = Minfo + $"<voffset=10>\n<line-height=85%>{Name.RemoveDeltext("</?line-height[^>]*?>", "")}{(SelfSuffix.ToString().RemoveHtmlTags() == "" ? "\r\n " : "")}";
@@ -634,12 +624,7 @@ namespace TownOfHost
                             bool tageismeI = false;
                             bool tageismodinfo = false;
 
-                            if (Assassin.NowUse)
-                            {
-                                tageismeI = target.PlayerId == PlayerControl.LocalPlayer.PlayerId;
-                                list = PlayerCatch.AllPlayerControls.ToArray();
-                            }
-                            if (list[0] != null && !Assassin.NowUse)
+                            if (list[0] != null)
                             {
                                 if (list[0] == target)
                                 {
@@ -700,16 +685,6 @@ namespace TownOfHost
                             var TargetRoleText = targetRoleData.enabled ? $"<size={fontSize}>{targetRoleData.text}</size>\r\n" : $"";
                             var meetingageru = targetRoleData.enabled;
 
-                            //見る側が双子で相方が双子の場合
-                            if (Twins.TwinsList.TryGetValue(seer.PlayerId, out var targetid) && seerisAlive)
-                            {
-                                if (targetid == target.PlayerId)
-                                {
-                                    meetingageru |= true;
-                                    if (TargetRoleText == "") TargetRoleText = $"<size={fontSize}>{GetRoleColorAndtext(CustomRoles.Twins)}</size>\r\n";
-                                    else TargetRoleText = GetRoleColorAndtext(CustomRoles.Twins) + TargetRoleText;
-                                }
-                            }
 
                             if (TargetRoleText is "" && tageismeI)
                             {

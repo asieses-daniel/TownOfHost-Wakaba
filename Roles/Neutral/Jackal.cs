@@ -14,7 +14,7 @@ namespace TownOfHost.Roles.Neutral
                 typeof(Jackal),
                 player => new Jackal(player),
                 CustomRoles.Jackal,
-                () => OptionCanMakeSidekick.GetBool() ? RoleTypes.Phantom : RoleTypes.Impostor,
+                () => false ? RoleTypes.Phantom : RoleTypes.Impostor,
                 CustomRoleTypes.Neutral,
                 12900,
                 SetupOptionItem,
@@ -30,7 +30,7 @@ namespace TownOfHost.Roles.Neutral
                 from: From.TheOtherRoles,
                 Desc: () =>
                 {
-                    return string.Format(GetString("JackalDesc"), OptionCanMakeSidekick.GetBool() ? string.Format(GetString("JackalDescSidekick"), !OptionImpostorCanSidekick.GetBool() ? GetString("JackalDescImpostorSideKick") : "") : "");
+                    return string.Format(GetString("JackalDesc"), false ? string.Format(GetString("JackalDescSidekick"), !OptionImpostorCanSidekick.GetBool() ? GetString("JackalDescImpostorSideKick") : "") : "");
                 }
             );
         public Jackal(PlayerControl player)
@@ -44,7 +44,7 @@ namespace TownOfHost.Roles.Neutral
             CanVent = OptionCanVent.GetBool();
             Cooldown = OptionCooldown.GetFloat();
             CanUseSabotage = OptionCanUseSabotage.GetBool();
-            CanSideKick = OptionCanMakeSidekick.GetBool();
+            CanSideKick = false;
         }
 
         public static OptionItem OptionKillCooldown;
@@ -77,8 +77,8 @@ namespace TownOfHost.Roles.Neutral
             OptionCanUseSabotage = BooleanOptionItem.Create(RoleInfo, 12, GeneralOption.CanUseSabotage, false, false);
             OptionHasImpostorVision = BooleanOptionItem.Create(RoleInfo, 13, GeneralOption.ImpostorVision, true, false);
 
-            ObjectOptionitem.Create(RoleInfo, 9, "SideKickOption", true, null).SetOptionName(() => "Sidekick Setting");
-            OptionCanMakeSidekick = BooleanOptionItem.Create(RoleInfo, 14, GeneralOption.CanCreateSideKick, true, false);
+            ObjectOptionitem.Create(RoleInfo, 9, "SideKickOption", true, null).SetOptionName(() => "Sidekick Setting").SetHidden(true);
+            OptionCanMakeSidekick = BooleanOptionItem.Create(RoleInfo, 14, GeneralOption.CanCreateSideKick, true, false).SetHidden(true);
             OptionImpostorCanSidekick = BooleanOptionItem.Create(RoleInfo, 15, OptionName.JackalImpostorCanSidekick, false, false, OptionCanMakeSidekick);
             OptionSidekickCanSeeOldImpostorTeammates = BooleanOptionItem.Create(RoleInfo, 16, OptionName.JackalbeforeImpCanSeeImp, false, false, OptionImpostorCanSidekick);
             OptionImpostorCanSeeNameColor = BooleanOptionItem.Create(RoleInfo, 17, OptionName.Jackaldollimpgaimpnimieru, false, false, OptionImpostorCanSidekick);
@@ -94,24 +94,22 @@ namespace TownOfHost.Roles.Neutral
         public override void ApplyGameOptions(IGameOptions opt)
         {
             opt.SetVision(OptionHasImpostorVision.GetBool());
-            AURoleOptions.PhantomCooldown = JackalDoll.GetSideKickCount() <= JackalDoll.NowSideKickCount ? 200f : Cooldown;
+            AURoleOptions.PhantomCooldown = 200f;
         }
         public void ApplySchrodingerCatOptions(IGameOptions option) => ApplyGameOptions(option);
         public bool UseOneclickButton => CanSideKick;
         public override bool CanUseAbilityButton() => CanSideKick;
-        bool IUsePhantomButton.IsPhantomRole => JackalDoll.GetSideKickCount() > JackalDoll.NowSideKickCount;
+        bool IUsePhantomButton.IsPhantomRole => false;
         bool IUsePhantomButton.IsresetAfterKill => false;
         public void OnClick(ref bool AdjustKillCooldown, ref bool? ResetCooldown)
         {
             AdjustKillCooldown = true;
             if (!CanSideKick) return;
 
-            if (JackalDoll.GetSideKickCount() <= JackalDoll.NowSideKickCount)
-            {
-                CanSideKick = false;
-                SendRPC();
-                return;
-            }
+            CanSideKick = false;
+            SendRPC();
+            return;
+#pragma warning disable CS0162
             var target = Player.GetKillTarget(true);
             if (target == null)
             {
@@ -137,9 +135,9 @@ namespace TownOfHost.Roles.Neutral
             target.RpcProtectedMurderPlayer(target);
             UtilsGameLog.AddGameLog($"SideKick", string.Format(GetString("log.Sidekick"), UtilsName.GetPlayerColor(target, true) + $"({UtilsRoleText.GetTrueRoleName(target.PlayerId)})", UtilsName.GetPlayerColor(Player, true)));
             target.RpcSetCustomRole(CustomRoles.Jackaldoll, log: null);
-            JackalDoll.Sidekick(target, Player);
             if (!Utils.RoleSendList.Contains(target.PlayerId)) Utils.RoleSendList.Add(target.PlayerId);
             UtilsOption.MarkEveryoneDirtySettings();
+#pragma warning restore CS0162
         }
         public override string GetAbilityButtonText() => GetString("Sidekick");
         public override bool OverrideAbilityButton(out string text)
@@ -150,7 +148,7 @@ namespace TownOfHost.Roles.Neutral
         public override string GetLowerText(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)
         {
             seen ??= seer;
-            if (seen.PlayerId != seer.PlayerId || isForMeeting || !Player.IsAlive() || JackalDoll.GetSideKickCount() <= JackalDoll.NowSideKickCount || !CanSideKick) return "";
+            if (seen.PlayerId != seer.PlayerId || isForMeeting || !Player.IsAlive() || !CanSideKick) return "";
 
             if (isForHud) return GetString("PhantomButtonSideKick");
             return $"<size=50%>{GetString("PhantomButtonSideKick")}</size>";

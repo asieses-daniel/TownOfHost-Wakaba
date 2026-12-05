@@ -111,36 +111,9 @@ class VersionInfoManager
         text.gameObject.SetActive(true);
         ModInfoText = text;
 
-        if (isChecked && (version.Update?.Version != null || allversion.Update?.Version != null))
-        {
-            if (ModUpdater.hasUpdate || version.Update?.ShowUpdateButton == true || allversion.Update?.ShowUpdateButton == true)
-            {
-                ModUpdater.CheckRelease(all: true).GetAwaiter().GetResult();
-                var release = ModUpdater.releases.FirstOrDefault(x => x.TagName == (version.Update?.Version is null ? allversion.Update?.Version : version.Update?.Version), null);
-                if (release != null)
-                {
-                    ModUpdater.downloadUrl = release.DownloadUrl;
-                    ModUpdater.latestVersion = new(release.TagName.TrimStart('v')?.Trim('S')?.Trim('s'));
-                    ModUpdater.latestTitle = $"Ver. {ModUpdater.latestVersion}";
-                    MainMenuManagerPatch.UpdateDetailsButton.Button.gameObject.SetActive(false);
-                }
-            }
-
-            MainMenuManagerPatch.UpdateButton.Button.gameObject.SetActive(ModUpdater.hasUpdate || version.Update?.ShowUpdateButton == true || allversion.Update?.ShowUpdateButton == true);
-            MainMenuManagerPatch.UpdateButton.Label.text = $"{Translator.GetString("updateButton")}\n{ModUpdater.latestTitle}";
-        }
-
         if (isChecked && !IsSupported)
         {
             __instance.StartCoroutine(UpdateText(text).WrapToIl2Cpp());
-            try
-            {
-                var button = GameObject.Instantiate(__instance.howToPlayButton, __instance.howToPlayButton.transform.parent);
-                button.buttonText.DestroyTranslator();
-                button.OnClick = null;
-                if (button) InitButton(__instance, button);
-            }
-            catch (Exception ex) { Logger.Exception(ex, "VersionInfo"); }
         }
 
         if (version.CustomFlags != null)//allversion不可
@@ -173,63 +146,6 @@ class VersionInfoManager
             yield return new WaitForSeconds(300f);
         }
     }
-    private static void InitButton(MainMenuManager __instance, PassiveButton button)
-    {
-        __instance.StartCoroutine(UpdateButton(button, false).WrapToIl2Cpp());
-        button.transform.localPosition += new Vector3(2.5f, 0);
-
-        if (button.OnClick == null)
-        {
-            button.OnClick = new();
-            button.OnClick.AddListener((Action)(() =>
-            {
-                button.enabled = false;
-                if (ModUpdater.hasUpdate)
-                {
-                    button.gameObject.SetActive(false);
-                    ModUpdater.StartUpdate(ModUpdater.downloadUrl);
-                    return;
-                }
-                ModUpdater.CheckRelease().GetAwaiter().GetResult();
-                __instance.StartCoroutine(UpdateButton(button).WrapToIl2Cpp());
-            }));
-        }
-    }
-    private static IEnumerator UpdateButton(PassiveButton button, bool resetTime = true)
-    {
-        if (resetTime) totalSeconds = 300;
-
-        SetButtonState(button, false);
-
-        while (totalSeconds > 0 && !ModUpdater.hasUpdate)
-        {
-            int minutes = totalSeconds / 60;
-            int seconds = totalSeconds % 60;
-
-            button.buttonText.text = $"{(Main.UseingJapanese ? "再度チェック可能まで" : "Until it can be checked again")} {minutes:D2}:{seconds:D2}";
-            yield return new WaitForSeconds(1f);
-            totalSeconds--;
-        }
-
-        SetButtonState(button, true);
-        UpdateText(button);
-
-    }
-    private static void SetButtonState(PassiveButton button, bool active)
-    {
-        button.enabled = active;
-        button.activeSprites.GetComponent<SpriteRenderer>().color = active ? new(1f, 1f, 1f) : new(0.3f, 0.3f, 0.3f);
-        button.activeSprites.SetActive(!active);
-        button.inactiveSprites.SetActive(active);
-    }
-    private static void UpdateText(PassiveButton button)
-    {
-        if (ModUpdater.hasUpdate)
-            button.buttonText.text = Main.UseingJapanese ? "アップデート" : "Update";
-        else
-            button.buttonText.text = Main.UseingJapanese ? "最新の情報を取得" : "Get the latest information";
-    }
-
     private static void SendBugList(byte sendTo = byte.MaxValue)//allversion不可
     {
         if (version?.BugInfos == null) return;

@@ -212,14 +212,6 @@ namespace TownOfHost.Roles
                 if (numImpostorsLeft <= 0 && numOthersLeft <= 0) break;
 
                 var role = _role;
-                var result = false;
-                SlotRoleAssign.SlotRoles.OrderBy(x => Guid.NewGuid()).ToList().Do(info =>
-                {
-                    var id = info.CheckAssignRole(ref role);
-                    result = (result || id is 1) && id is not 2;
-                    if (id is 2) return;
-                });
-                if (result) continue;
 
                 var targetRoles = role.GetAssignUnitRolesArray();
                 var numImpostorAssign = targetRoles.Count(role => role.GetAssignRoleType() == CustomRoleTypes.Impostor);
@@ -315,14 +307,6 @@ namespace TownOfHost.Roles
                 foreach (var _targetRole in targetRoles)
                 {
                     var targetRole = _targetRole;
-                    var result = false;
-                    SlotRoleAssign.SlotRoles.OrderBy(x => Guid.NewGuid()).ToList().Do(info =>
-                    {
-                        var id = info.CheckAssignRole(ref targetRole);
-                        result = (result || id is 1) && id is not 2;
-                        if (id is 2) return;
-                    });
-                    if (result) continue;
                     AssignRoleList.Add(targetRole);
                     var targetRoleType = targetRole.GetAssignRoleType();
                     if (assignCount.ContainsKey(targetRoleType))
@@ -356,14 +340,6 @@ namespace TownOfHost.Roles
                     foreach (var _targetRole in targetRoles)
                     {
                         var targetRole = _targetRole;
-                        var result = false;
-                        SlotRoleAssign.SlotRoles.OrderBy(x => Guid.NewGuid()).ToList().Do(info =>
-                        {
-                            var id = info.CheckAssignRole(ref targetRole);
-                            result = (result || id is 1) && id is not 2;//割り当て済みならtrue。別アサインされるならfalseにもどす
-                            if (id is 2) return;//別アサインを見つけたなら一回きりあげる
-                        });
-                        if (result) continue;
                         AssignRoleList.Add(targetRole);
                         assignCount[targetRole.GetAssignRoleType()]--;
                     }

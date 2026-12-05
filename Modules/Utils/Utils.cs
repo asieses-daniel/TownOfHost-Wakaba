@@ -573,8 +573,6 @@ namespace TownOfHost
             foreach (var role in GuardLv1)
             {
                 string infotext = "";
-                if (role is CustomRoles.VentOpener && !VentOpener.OptionBlockKill.GetBool()) continue;
-                if (role is CustomRoles.VentOpener) infotext = $"({GetString("DeathReason.Revenge")})";
                 if (role.IsEnable())
                 {
                     if (Ishedder)
@@ -957,10 +955,8 @@ namespace TownOfHost
             CustomButtonHud.CantJikakuIsPresent = null;
             RoleSendList.Clear();
             UtilsNotifyRoles.ExtendedMeetingText = "";
-            Roles.Neutral.JackalDoll.NowSideKickCount = 0;
             Balancer.Id = 255;
             Main.DisableTaskPlayerList = new();
-            Stolener.Killers.Clear();
             Options.firstturnmeeting = Options.FirstTurnMeeting.GetBool() && Options.CurrentGameMode is CustomGameMode.Standard;
             CoEnterVentPatch.OldOnEnterVent = new();
 

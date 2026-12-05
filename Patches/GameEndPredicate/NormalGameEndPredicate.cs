@@ -24,7 +24,6 @@ namespace TownOfHost
         public bool CheckGameEndByLivingPlayers(out GameOverReason reason)
         {
             reason = GameOverReason.ImpostorsByKill;
-            if (Assassin.assassin?.NowState is Assassin.AssassinMeeting.Collected) return false;
 
             int Imp = 0;
             int Jackal = 0;
@@ -46,24 +45,6 @@ namespace TownOfHost
                     case CountTypes.Remotekiller: Remotekiller++; break;
                     case CountTypes.GrimReaper: GrimReaper++; break;
                     case CountTypes.MilkyWay: MilkyWay++; break;
-                }
-            }
-            if (Jackal == 0 && (CustomRoles.Jackal.IsPresent() || CustomRoles.JackalMafia.IsPresent() || CustomRoles.JackalAlien.IsPresent() || CustomRoles.JackalWolf.IsPresent()))
-                foreach (var player in PlayerCatch.AllAlivePlayerControls)
-                {
-                    if (player.Is(CustomRoles.Jackaldoll) && JackalDoll.BossAndSidekicks.ContainsKey(player.PlayerId))
-                    {
-                        Jackal++;
-                        Crew--;
-                        FoxAndCrew--;
-                        break;
-                    }
-                }
-            foreach (var pc in PlayerCatch.AllPlayerControls)
-            {
-                if (pc.GetRoleClass() is Assassin assassin && !pc.IsAlive())
-                {
-                    Imp += assassin.NowState is Assassin.AssassinMeeting.WaitMeeting or Assassin.AssassinMeeting.CallMetting or Assassin.AssassinMeeting.Guessing ? 1 : 0;
                 }
             }
 

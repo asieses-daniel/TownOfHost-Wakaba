@@ -42,13 +42,10 @@ namespace TownOfHost
             var shapeshifter = __instance;
             var shapeshifting = shapeshifter.PlayerId != target.PlayerId;
             // 変身したとき一番近い人をマッドメイトにする処理
-            if ((shapeshifter.CanMakeMadmate() ||
-            (shapeshifter.Is(CustomRoles.JackalWolf) && JackalWolf.OptionHaveRole.GetRole().CanMakeMadmate() && (JackalDoll.GetSideKickCount() <= JackalDoll.NowSideKickCount)))
-            && shapeshifting)
+            if (shapeshifter.CanMakeMadmate() && shapeshifting)
             {
                 var sidekickable = roleclass as ISidekickable;
                 var targetRole = sidekickable?.SidekickTargetRole ?? CustomRoles.SKMadmate;
-                if (shapeshifter.Is(CustomRoles.JackalWolf)) targetRole = CustomRoles.Jackaldoll;
                 //var targetm = shapeshifter.GetKillTarget();
                 Vector2 shapeshifterPosition = shapeshifter.transform.position;//変身者の位置
                 Dictionary<PlayerControl, float> mpdistance = new();
@@ -80,14 +77,6 @@ namespace TownOfHost
                         shapeshifter.RpcProtectedMurderPlayer(targetm);
                         targetm.RpcProtectedMurderPlayer(shapeshifter);
                         targetm.RpcProtectedMurderPlayer(targetm);
-                        if (targetRole is CustomRoles.Jackaldoll)
-                        {
-                            JackalDoll.Sidekick(targetm, shapeshifter);
-                            if (!Utils.RoleSendList.Contains(targetm.PlayerId)) Utils.RoleSendList.Add(targetm.PlayerId);
-                            PlayerState.GetByPlayerId(targetm.PlayerId).SetCountType(CountTypes.Crew);
-                            UtilsOption.MarkEveryoneDirtySettings();
-                        }
-                        else
                         {
                             PlayerCatch.SKMadmateNowCount++;
 

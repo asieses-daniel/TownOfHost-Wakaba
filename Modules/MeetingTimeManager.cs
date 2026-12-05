@@ -38,12 +38,6 @@ namespace TownOfHost.Modules
                 Balancer(Roles.Crewmate.Balancer.meetingtime);
                 return;
             }
-            if (Assassin.assassin?.NowState is Assassin.AssassinMeeting.Guessing or Assassin.AssassinMeeting.CallMetting)
-            {
-                DiscussionTime = 0;
-                VotingTime = Assassin.OptionAssassinMeetingTime.GetInt();
-                return;
-            }
             if (Options.AllAliveMeeting.GetBool() && PlayerCatch.IsAllAlive)
             {
                 DiscussionTime = 0;

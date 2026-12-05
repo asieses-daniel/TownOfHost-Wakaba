@@ -37,7 +37,6 @@ namespace TownOfHost
             Main.ForcedGameEndColl = 0;
             GameStates.canmusic = true;
             MainMenuManagerPatch.DestroyButton();
-            SlotRoleAssign.Reset();
             ErrorText.Instance.Clear();
             foreach (var pc in PlayerCatch.AllPlayerControls)
             {
@@ -224,11 +223,6 @@ namespace TownOfHost
     class OnPlayerLeftPatch
     {
         public static bool IsIntroError;
-        static void Prefix([HarmonyArgument(0)] ClientData data)
-        {
-            if (CustomRoles.Executioner.IsPresent())
-                Executioner.ChangeRoleByTarget(data?.Character?.PlayerId ?? byte.MaxValue);
-        }
         public static void Postfix(AmongUsClient __instance, [HarmonyArgument(0)] ClientData data, [HarmonyArgument(1)] DisconnectReasons reason)
         {
             var isFailure = false;
@@ -274,7 +268,6 @@ namespace TownOfHost
                         {
                             role?.OnLeftPlayer(data.Character);
                         }
-                        Twins.TwinsReset(data.Character.PlayerId);
                         state.SetDead();
                         AntiBlackout.OnDisconnect(data.Character.Data);
                         PlayerGameOptionsSender.RemoveSender(data.Character);

@@ -67,7 +67,6 @@ namespace TownOfHost.Modules
         public static bool Canuseability()
         {
             if (Options.firstturnmeeting && Options.FirstTurnMeetingCantability.GetBool() && MeetingStates.FirstMeeting) return false;
-            if (Assassin.NowUse) return false;
 
             return true;
         }

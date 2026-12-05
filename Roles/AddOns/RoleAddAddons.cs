@@ -168,52 +168,10 @@ namespace TownOfHost
             AllData.TryGetValue(CustomRoles.NotAssigned, out var nulldata);
             data = nulldata;
 
-            switch (role)
-            {
-                case CustomRoles.Stolener:
-                    if (player == null && AllData.TryGetValue(role, out data)) haveaddon = true;
-                    else if ((player.GetRoleClass() as Stolener)?.ICanUseaddon == true && AllData.TryGetValue(role, out data) && data?.GiveAddons.GetBool() == true)
-                        haveaddon = true;
-                    break;
-                default:
-                    if (AllData.TryGetValue(role, out data) && data?.GiveAddons.GetBool() == true)
-                        haveaddon = true;
-                    break;
-            }
+            if (AllData.TryGetValue(role, out data) && data?.GiveAddons.GetBool() == true)
+                haveaddon = true;
             if (data is not null) data.mode = haveaddon ? (NonReportMode)data.OptionNonReportMode.GetValue() : NonReportMode.nullpo;
 
-            if (player != null)
-            {
-                if (Stolener.Killers.Contains(player.PlayerId) && AllData.TryGetValue(CustomRoles.Stolener, out var ovdata) && ovdata?.GiveAddons.GetBool() == true)
-                {
-                    if (haveaddon)
-                    {
-                        Overridedata(ref data, ovdata, subrole);
-                        if (subrole.Contains(CustomRoles.NonReport))
-                        {
-                            var oldd = (NonReportMode)data.OptionNonReportMode.GetValue();
-                            var newd = (NonReportMode)ovdata.OptionNonReportMode.GetValue();
-                            if (oldd != newd)
-                            {
-                                switch (oldd)
-                                {
-                                    case NonReportMode.NotButton:
-                                        if (newd is NonReportMode.NonReportModeAll or NonReportMode.NotReport)
-                                            data.mode = NonReportMode.NonReportModeAll;
-                                        break;
-                                    case NonReportMode.NotReport:
-                                        if (newd is NonReportMode.NonReportModeAll or NonReportMode.NotButton)
-                                            data.mode = NonReportMode.NonReportModeAll;
-                                        break;
-                                }
-                            }
-                        }
-                    }
-                    else data = ovdata;
-
-                    haveaddon = true;
-                }
-            }
             //持ってなかったりするならぬるぽの奴に変える
             if (data is null || !haveaddon)
             {

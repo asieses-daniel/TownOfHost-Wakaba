@@ -594,7 +594,6 @@ namespace TownOfHost
                     case "/jackalchat":
                     case "/jacct":
                     case "/jc":
-                        if (Assassin.NowUse) break;
                         canceled = true;
                         if (GameStates.InGame && Options.ImpostorHideChat.GetBool() && PlayerControl.LocalPlayer.IsAlive() && PlayerControl.LocalPlayer.GetCustomRole() is CustomRoles.Jackal or CustomRoles.Jackaldoll or CustomRoles.JackalMafia or CustomRoles.JackalAlien or CustomRoles.JackalWolf)
                         {
@@ -620,7 +619,6 @@ namespace TownOfHost
                     case "/loverschat":
                     case "/loverchat":
                     case "/lc":
-                        if (Assassin.NowUse) break;
                         canceled = true;
                         if (GameStates.InGame && Options.LoversHideChat.GetBool() && PlayerControl.LocalPlayer.IsAlive() && PlayerControl.LocalPlayer.IsLovers())
                         {
@@ -648,45 +646,8 @@ namespace TownOfHost
                             }
                         }
                         break;
-                    case "/Twinschat":
-                    case "/twinschet":
-                    case "/tc":
-                        if (Assassin.NowUse) break;
-                        if (GameStates.InGame && Options.TwinsHideChat.GetBool() && PlayerControl.LocalPlayer.IsAlive() && Twins.TwinsList.TryGetValue(PlayerControl.LocalPlayer.PlayerId, out var twinsid))
-                        {
-                            if (GameStates.ExiledAnimate)
-                            {
-                                canceled = true;
-                                break;
-                            }
-
-                            var send = "";
-                            foreach (var ag in args)
-                            {
-                                if (ag.StartsWith("/")) continue;
-                                send += ag;
-                            }
-
-                            Logger.Info($"{PlayerControl.LocalPlayer.Data.GetLogPlayerName()} : {send}", "TwinsChat");
-                            foreach (var twins in AllPlayerControls)
-                            {
-                                if (twins && (twins.PlayerId == twinsid || twins.PlayerId == PlayerControl.LocalPlayer.PlayerId || !twins.IsAlive()))
-                                {
-                                    if (AmongUsClient.Instance.AmHost)
-                                    {
-                                        var clientid = twins.GetClientId();
-                                        if (clientid == -1) continue;
-                                        SendMessage(send.Mark(GetRoleColor(CustomRoles.Twins)), twins.PlayerId,
-                                        ColorString(GetRoleColor(CustomRoles.Twins), $"∈{PlayerControl.LocalPlayer.GetPlayerColor()}∈"));
-                                    }
-                                }
-                            }
-                        }
-                        canceled = true;
-                        break;
                     case "/Connectingchat":
                     case "/cc":
-                        if (Assassin.NowUse) break;
                         if (GameStates.InGame && Options.ConnectingHideChat.GetBool() && PlayerControl.LocalPlayer.IsAlive() && PlayerControl.LocalPlayer.Is(CustomRoles.Connecting))
                         {
                             if (GameStates.ExiledAnimate || PlayerControl.LocalPlayer.GetCustomRole() is CustomRoles.WolfBoy)
@@ -1561,7 +1522,6 @@ namespace TownOfHost
                 case "/jackalchat":
                 case "/jacct":
                 case "/jc":
-                    if (Assassin.NowUse) break;
                     if (GameStates.InGame && Options.JackalHideChat.GetBool() && player.IsAlive() && player.GetCustomRole() is CustomRoles.Jackal or CustomRoles.Jackaldoll or CustomRoles.JackalMafia or CustomRoles.JackalAlien or CustomRoles.JackalWolf)
                     {
                         string send = "";
@@ -1589,7 +1549,6 @@ namespace TownOfHost
                 case "/loverschat":
                 case "/loverchat":
                 case "/lc":
-                    if (Assassin.NowUse) break;
                     if (GameStates.InGame && Options.LoversHideChat.GetBool() && player.IsAlive() && player.IsLovers())
                     {
                         var loverrole = player.GetLoverRole();
@@ -1625,37 +1584,8 @@ namespace TownOfHost
                     }
                     canceled = true;
                     break;
-                case "/Twinschat":
-                case "/twinschet":
-                case "/tc":
-                    if (Assassin.NowUse) break;
-                    if (GameStates.InGame && Options.TwinsHideChat.GetBool() && player.IsAlive() && Twins.TwinsList.TryGetValue(player.PlayerId, out var twinsid))
-                    {
-                        string send = "";
-                        if (GetHideSendText(ref canceled, ref send) is false) return;
-                        Logger.Info($"{player.Data.GetLogPlayerName()} : {send}", "TwinsChat");
-                        foreach (var twins in AllPlayerControls)
-                        {
-                            if (twins && (twins.PlayerId == twinsid || (!twins.IsAlive())))
-                            {
-                                if (twins.PlayerId == player.PlayerId && !Isclient) continue;
-                                if (AmongUsClient.Instance.AmHost)
-                                {
-                                    var clientid = twins.GetClientId();
-                                    if (clientid == -1) continue;
-                                    string title = ColorString(GetRoleColor(CustomRoles.Twins), $"∈{player.GetPlayerColor()}∋</line-height>");
-                                    string sendtext = send.Mark(GetRoleColor(CustomRoles.Twins));
-                                    SendMessage(sendtext, twins.PlayerId, title);
-                                }
-                            }
-                        }
-                        player.RpcProtectedMurderPlayer();
-                    }
-                    canceled = true;
-                    break;
                 case "/Connectingchat":
                 case "/cc":
-                    if (Assassin.NowUse) break;
                     if (GameStates.InGame && Options.ConnectingHideChat.GetBool() && player.IsAlive() && player.Is(CustomRoles.Connecting) && !player.Is(CustomRoles.WolfBoy))
                     {
                         string send = "";

@@ -50,7 +50,6 @@ class GhostRoleCore
         Transparent.Init();
         Clumsy.Init();
         OneWolf.Init();
-        Twins.Init();
         Stack.Init();
         Sunglasses.Init();
         Powerful.Init();

@@ -214,10 +214,6 @@ namespace TownOfHost
                 Logger.Error($"{Player?.Data?.PlayerName ?? "???"}のclientがnull", "ExiledSetRole");
                 return;
             }
-            if (Assassin.assassin?.NowState is Assassin.AssassinMeeting.CallMetting or Assassin.AssassinMeeting.Guessing)
-            {
-                return;
-            }
             if (Iswaitsend)
             {
                 Iswaitsend = false;
@@ -344,7 +340,6 @@ namespace TownOfHost
                 }, Main.LagTime, "Re-SetRole", true);
 
             {
-                Twins.TwinsSuicide(true);
                 if (CustomWinnerHolder.WinnerTeam is not CustomWinner.Default) return;
                 Player.RpcResetAbilityCooldown();
                 UtilsNotifyRoles.NotifyRoles(true, true, SpecifySeer: Player);

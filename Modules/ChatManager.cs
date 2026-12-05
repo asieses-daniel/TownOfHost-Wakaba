@@ -634,7 +634,7 @@ namespace TownOfHost.Modules.ChatManager
         {
             if (Utils.IsRestriction() is false)
             {
-                if (!AmongUsClient.Instance.AmHost || !Options.ExHideChatCommand.GetBool() || !GameStates.IsMeeting || AntiBlackout.IsSet || Roles.Impostor.Assassin.NowUse) return;
+                if (!AmongUsClient.Instance.AmHost || !Options.ExHideChatCommand.GetBool() || !GameStates.IsMeeting || AntiBlackout.IsSet) return;
 
                 if (AntiBlackout.IsCached || AntiBlackout.IsSet) return;
 

@@ -90,7 +90,6 @@ namespace TownOfHost
                 button.OnClick = new();
 
                 DownloadButton = button;
-                ModUpdater.CheckRelease(all: true).GetAwaiter().GetResult();
             }
 
             if (UnloadAndJoinButton.IsDestroyedOrNull())

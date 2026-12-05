@@ -765,13 +765,10 @@ namespace TownOfHost
 
             //Com
 
-            ObjectOptionitem.Create(1_000_115, "Group-Addon", true, null, TabGroup.Combinations).SetOptionName(() => "Combi Add-on").SetColor(ModColors.AddonsColor).SetTag(CustomOptionTags.Role);
             Faction.SetUpOption();
-            Twins.SetUpTwinsOptions();
             Lovers.SetLoversOptions();
             GhostRoleCore.SetupCustomOptionAddonAndIsGhostRole();
 
-            SlotRoleAssign.SetupOptionItem();
             #endregion
 
             KillFlashDuration = FloatOptionItem.Create(90000, "KillFlashDuration", new(0.1f, 0.45f, 0.05f), 0.3f, TabGroup.MainSettings, false)
@@ -1284,7 +1281,6 @@ namespace TownOfHost
             var countOption = IntegerOptionItem.Create(id + 1, "Maximum", assignCountRule, defo is -1 ? assignCountRule.Step : defo, tab, false, HideValue: hidevalue)
                 .SetParent(spawnOption)
                 .SetValueFormat(assignCountRule.MaxValue is 7 ? OptionFormat.Set : OptionFormat.Players)
-                .SetEnabled(() => !SlotRoleAssign.IsSeted(role))
                 .SetTag(tag)
                 .SetHidden(hidevalue)
                 .SetParentRole(role)

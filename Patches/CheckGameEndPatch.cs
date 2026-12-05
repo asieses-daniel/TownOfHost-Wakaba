@@ -63,8 +63,6 @@ namespace TownOfHost
                                 player?.SetRealKiller(player, true);
                             if (requireResetCam)
                                 player?.ResetPlayerCam(1f);
-                            if (roleClass is Executioner executioner && executioner.TargetId == x.Key)
-                                Executioner.ChangeRoleByTarget(x.Key);
                         });
                         Main.AfterMeetingDeathPlayers.Clear();
                     }
@@ -93,8 +91,7 @@ namespace TownOfHost
                         case CustomWinner.Crewmate:
                             PlayerCatch.AllPlayerControls
                                 .Where(pc => pc.Is(CustomRoleTypes.Crewmate) && !pc.GetCustomRole().IsLovers()
-                                && !pc.Is(CustomRoles.Amanojaku) && !pc.Is(CustomRoles.Jackaldoll) && !pc.Is(CustomRoles.SKMadmate)
-                                && ((pc.Is(CustomRoles.Staff) && (pc.GetRoleClass() as Staff).EndedTaskInAlive) || !pc.Is(CustomRoles.Staff)))
+                                && !pc.Is(CustomRoles.Amanojaku) && !pc.Is(CustomRoles.Jackaldoll) && !pc.Is(CustomRoles.SKMadmate))
                                 .Do(pc => CustomWinnerHolder.WinnerIds.Add(pc.PlayerId));
                             //if (Monochromer.CheckWin(reason)) break;
                             foreach (var pc in PlayerCatch.AllPlayerControls)
@@ -109,7 +106,6 @@ namespace TownOfHost
                             PlayerCatch.AllPlayerControls
                                 .Where(pc => (pc.Is(CustomRoleTypes.Impostor) || pc.Is(CustomRoleTypes.Madmate) || pc.Is(CustomRoles.SKMadmate)) && (!pc.GetCustomRole().IsLovers() || !pc.Is(CustomRoles.Jackaldoll)))
                                 .Do(pc => CustomWinnerHolder.WinnerIds.Add(pc.PlayerId));
-                            if (Egoist.CheckWin()) break;
                             foreach (var pc in PlayerCatch.AllPlayerControls)
                             {
                                 if (pc.GetCustomRole() is CustomRoles.Jackaldoll ||
@@ -169,22 +165,13 @@ namespace TownOfHost
                 }
                 if (CustomWinnerHolder.WinnerTeam is not CustomWinner.Draw)
                 {
-                    CurseMaker.CheckWin();
                     Fox.SFoxCheckWin(ref reason);
-                }
-                foreach (var phantomthiefplayer in PlayerCatch.AllAlivePlayerControls.Where(pc => pc.GetCustomRole() is CustomRoles.PhantomThief))
-                {
-                    if (phantomthiefplayer.GetRoleClass() is PhantomThief phantomThief)
-                    {
-                        phantomThief.CheckWin();
-                    }
                 }
                 foreach (var player in PlayerCatch.AllPlayerControls)
                 {
                     var roleclass = player.GetRoleClass();
                     roleclass?.CheckWinner(reason);
                 }
-                Twins.CheckAddWin();
                 Faction.CheckWin();
 
                 ShipStatus.Instance.enabled = false;
