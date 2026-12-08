@@ -369,6 +369,8 @@ namespace TownOfHost
             var state = PlayerState.GetByPlayerId(playerId);
             var isalive = pc.IsAlive();
             if (state == null) return "";
+            // わかば村: タスクが届く前に数えて 0/0 になっていたら、ここで数え直す
+            state.taskState?.RefreshCount(pc);
 
             //隠すなら??表示
             if (hide) return $"<#5c5c5c>(??/??)</color>";

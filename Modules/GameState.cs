@@ -225,6 +225,7 @@ namespace TownOfHost
 
             //初期化出来ていなかったら初期化
             if (AllTasksCount == -1) Init(player);
+            RefreshCount(player);
 
             if (!hasTasks) return;
 
@@ -236,6 +237,20 @@ namespace TownOfHost
             //調整後のタスク量までしか表示しない
             CompletedTasksCount = Math.Min(AllTasksCount, CompletedTasksCount);
             Logger.Info($"{player.GetNameWithRole().RemoveHtmlTags()}: TaskCounts = {CompletedTasksCount}/{AllTasksCount}", "TaskState.Update");
+        }
+        /// <summary>
+        /// わかば村: タスクがまだ届いていないうちに数えて「全タスク 0」になっていたら、届いたタスクで数え直す。<br/>
+        /// MOD を入れたホスト以外の人は、イントロの時点(ホストがタスクを配る前)で数えるので 0/0 になることがあった
+        /// </summary>
+        public void RefreshCount(PlayerControl player)
+        {
+            if (!hasTasks || AllTasksCount > 0) return;
+            var count = player?.Data?.Tasks?.Count ?? 0;
+            if (count <= 0) return;
+            AllTasksCount = count;
+            if (player.GetRoleClass() is IRoomTasker roomTasker && roomTasker.GetMaxTaskCount() is int roomCount)
+                AllTasksCount += roomCount;
+            Logger.Info($"{player.GetNameWithRole().RemoveHtmlTags()}: タスクが届いたので数え直し TaskCounts = {CompletedTasksCount}/{AllTasksCount}", "TaskState.RefreshCount");
         }
         public int GetNeedCountOrAll() => NeedTaskCount < 0 ? AllTasksCount : NeedTaskCount;
         public bool HasCompletedEnoughCountOfTasks(float count) => HasCompletedEnoughCountOfTasks((int)count);
