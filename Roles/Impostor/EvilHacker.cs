@@ -17,6 +17,7 @@ namespace TownOfHost.Roles.Impostor;
 /// 名前の書き換えはホストが行うため、Modを入れていない参加者でも見える。
 /// Modを入れている場合は、画面下の情報欄に表示される。
 /// 会議が始まると、その時点のアドミン情報がチャットでも届く。
+/// 一番上には、誰もいなくても会議ボタンのある部屋を◎付きで出す。
 /// </summary>
 public sealed class EvilHacker : RoleBase, IImpostor, IKillFlashSeeable
 {
@@ -232,13 +233,32 @@ public sealed class EvilHacker : RoleBase, IImpostor, IKillFlashSeeable
         builder.Append("</color>");
         return builder.ToString();
     }
-    /// <summary>誰かがいる部屋だけを、人数の多い順に並べる</summary>
+    /// <summary>
+    /// 先頭に会議ボタンのある部屋(誰もいなくても出す)、続けて誰かがいる部屋を人数の多い順に並べる
+    /// </summary>
     private static List<AdminProvider.AdminEntry> GetVisibleEntries(SortedDictionary<SystemTypes, AdminProvider.AdminEntry> admins)
-        => admins.Values
-            .Where(entry => entry.TotalPlayers > 0)
+    {
+        var buttonRoom = GetButtonRoom();
+        var list = admins.Values
+            .Where(entry => entry.TotalPlayers > 0 && entry.Room != buttonRoom)
             .OrderByDescending(entry => entry.TotalPlayers)
             .ThenBy(entry => (int)entry.Room)
             .ToList();
+        if (buttonRoom is SystemTypes room && admins.TryGetValue(room, out var buttonEntry))
+        {
+            list.Insert(0, buttonEntry);
+        }
+        return list;
+    }
+    /// <summary>今のマップで会議ボタンがある部屋</summary>
+    private static SystemTypes? GetButtonRoom()
+        => (MapNames)Main.NormalOptions.MapId switch
+        {
+            MapNames.Skeld or MapNames.Dleks or MapNames.MiraHQ => SystemTypes.Cafeteria,
+            MapNames.Polus => SystemTypes.Office,
+            MapNames.Airship or MapNames.Fungle => SystemTypes.MeetingRoom,
+            _ => null,
+        };
     /// <summary>
     /// 1部屋分の表示を作る
     /// </summary>
@@ -246,6 +266,11 @@ public sealed class EvilHacker : RoleBase, IImpostor, IKillFlashSeeable
     private static string FormatEntry(AdminProvider.AdminEntry entry, bool compact)
     {
         var builder = new StringBuilder(32);
+        // 会議ボタンのある部屋には先頭にボタンマークを付ける
+        if (entry.Room == GetButtonRoom())
+        {
+            builder.Append(ButtonMark);
+        }
         // インポスターがいるなら星マークを付ける
         if (canSeeImpostorMark && entry.NumImpostors > 0)
         {
@@ -286,6 +311,8 @@ public sealed class EvilHacker : RoleBase, IImpostor, IKillFlashSeeable
         canSeeKillFlash && !info.IsSuicide && !info.IsAccident && info.AttemptKiller.IsTeammate(Player);
 
     public static readonly string ImpostorMark = "★".Color(Palette.ImpostorRed);
+    /// <summary>会議ボタンのある部屋の印(赤い丸ボタン)</summary>
+    public static readonly string ButtonMark = "◎".Color(Palette.ImpostorRed);
     /// <summary>常時アドミン情報を更新する間隔(秒)</summary>
     private const float LiveAdminInterval = 1f;
     /// <summary>相方がキルしたときに名前の下に通知を表示する長さ</summary>
