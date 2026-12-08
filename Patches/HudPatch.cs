@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using HarmonyLib;
@@ -306,6 +307,24 @@ namespace TownOfHost
         public static Sprite MotoKillButton = null;
         public static Sprite ImpVentButton = null;
         static bool? OldValue = null;
+        /// <summary>
+        /// わかば村: バニラの能力ボタンの元の画像。<br/>
+        /// 能力ボタンの設定はバニラ役職ごとに1つを共有しているので、Modの画像を入れると元の画像が上書きされてしまう。
+        /// 上書きする前に覚えておき、戻すときはこちらを使う
+        /// </summary>
+        static readonly Dictionary<RoleTypes, Sprite> OriginalAbilityImages = new();
+        static Sprite GetOriginalAbilityImage(RoleTypes role)
+        {
+            if (OriginalAbilityImages.Count == 0)
+            {
+                foreach (var behaviour in RoleManager.Instance.AllRoles)
+                {
+                    if (behaviour?.Ability?.Image && !OriginalAbilityImages.ContainsKey(behaviour.Role))
+                        OriginalAbilityImages[behaviour.Role] = behaviour.Ability.Image;
+                }
+            }
+            return OriginalAbilityImages.TryGetValue(role, out var image) ? image : null;
+        }
         public static void BottonHud(bool reset = false)
         {
             OldValue ??= Main.CustomSprite.Value;
@@ -323,6 +342,8 @@ namespace TownOfHost
                     var customrole = player.GetCustomRole();
                     var isalive = player.IsAlive();
                     if (!__instance || roleClass == null) return;
+                    // Modの画像で上書きする前に、元の画像を覚えておく
+                    GetOriginalAbilityImage(player.Data.Role.Role);
                     if (roleClass.HasAbility) player.Data.Role.InitializeAbilityButton();
                     //定義
                     if (MotoKillButton == null && __instance.KillButton.graphic.sprite && player.Data.RoleType is not RoleTypes.Viper) MotoKillButton = __instance.KillButton.graphic.sprite;
@@ -334,7 +355,7 @@ namespace TownOfHost
                     if (__instance.ImpostorVentButton.graphic.sprite && ImpVentButton) __instance.ImpostorVentButton.graphic.sprite = ImpVentButton;
                     if (roleClass.HasAbility || !player.IsAlive())
                     {
-                        var image = RoleManager.Instance.AllRoles.ToArray().FirstOrDefault(role => role.Role == player.Data.Role.Role)?.Ability?.Image;
+                        var image = GetOriginalAbilityImage(player.Data.Role.Role);
                         if (player.Data.Role.Role is RoleTypes.Engineer or RoleTypes.Shapeshifter or RoleTypes.Phantom)
                         {
                             player.Data.Role.Ability.Image = image;

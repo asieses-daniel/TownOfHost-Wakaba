@@ -1,6 +1,8 @@
 using AmongUs.GameOptions;
+using Hazel;
 using UnityEngine;
 
+using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
 
@@ -23,7 +25,9 @@ public sealed class Berserker : RoleBase, IImpostor
             SetupOptionItem,
             "Bk",
             "#50EF3A",
-            OptionSort: (8, 4)
+            OptionSort: (8, 4),
+            // 役職が割り当たったときの音
+            introSound: () => WakabaSound.Get(SoundName)
         );
     public Berserker(PlayerControl player)
     : base(
@@ -35,6 +39,8 @@ public sealed class Berserker : RoleBase, IImpostor
     }
 
     static OptionItem OptionKillCooldown;
+    /// <summary>自動キルの効果音(Resources/Wakaba/Sound/Berserker.wav)</summary>
+    const string SoundName = "Berserker";
 
     /// <summary>ホスト側で数えている残りキルクール</summary>
     float CooldownTimer;
@@ -136,11 +142,25 @@ public sealed class Berserker : RoleBase, IImpostor
         }
         if (killed)
         {
-            RPC.PlaySoundRPC(Player.PlayerId, Sounds.KillSound);
+            // キルの音の代わりに、らむち本人にグサッの音を鳴らす(キルされた人には鳴らさない)
+            PlayKillSound();
+            SendRPC();
             Logger.Info($"{Player.Data.GetLogPlayerName()} => {target.Data.GetLogPlayerName()} 自動キル", "Berserker");
         }
         // ボタン側のキルクールもリセットする
         Player.SetKillCooldown();
+    }
+
+    /// <summary>自動キルしたことを、らむち本人(MODを入れている人)に知らせる</summary>
+    void SendRPC()
+    {
+        using var sender = CreateSender();
+    }
+    public override void ReceiveRPC(MessageReader reader) => PlayKillSound();
+    /// <summary>自分がらむちなら、グサッの音を鳴らす</summary>
+    void PlayKillSound()
+    {
+        if (PlayerControl.LocalPlayer.PlayerId == Player.PlayerId) WakabaSound.Play(SoundName);
     }
 
     /// <summary>このプレイヤーのキルボタンに使われているキル距離(マジックハンド等の上書き込み)</summary>

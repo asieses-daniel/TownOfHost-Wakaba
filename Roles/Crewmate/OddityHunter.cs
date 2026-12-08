@@ -29,7 +29,9 @@ public sealed class OddityHunter : RoleBase, ISelfVoter
             SetupOptionItem,
             "Oh",
             "#EC7578",
-            (3, 11)
+            (3, 11),
+            // 役職が割り当たったときの音(Resources/Wakaba/Sound/OddityHunter.wav)
+            introSound: () => TownOfHost.Modules.WakabaSound.Get("OddityHunter")
         );
     public OddityHunter(PlayerControl player)
     : base(

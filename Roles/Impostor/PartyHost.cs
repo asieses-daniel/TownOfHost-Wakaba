@@ -4,6 +4,7 @@ using AmongUs.GameOptions;
 using Hazel;
 using UnityEngine;
 
+using TownOfHost.Modules;
 using TownOfHost.Patches.ISystemType;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
@@ -30,7 +31,9 @@ public sealed class PartyHost : RoleBase, IImpostor, IUsePhantomButton, ISelfVot
             SetupOptionItem,
             "Ph",
             "#132FD2",
-            OptionSort: (8, 6)
+            OptionSort: (8, 6),
+            // 役職が割り当たったときの音
+            introSound: () => WakabaSound.Get(SoundName)
         );
     public PartyHost(PlayerControl player)
     : base(
@@ -62,6 +65,8 @@ public sealed class PartyHost : RoleBase, IImpostor, IUsePhantomButton, ISelfVot
         PartyHostUseLimit,
         PartyHostTimeLimit,
     }
+    /// <summary>飲み会の効果音(Resources/Wakaba/Sound/PartyHost.wav)</summary>
+    const string SoundName = "PartyHost";
     static float KillCooldown;
     static float PartyCooldown;
     static float TimeLimit;
@@ -104,9 +109,11 @@ public sealed class PartyHost : RoleBase, IImpostor, IUsePhantomButton, ISelfVot
         => Utils.ColorString(RemainingUses > 0 ? RoleInfo.RoleColor : Color.gray, $"({RemainingUses})");
 
     #region 同期
-    void SendRPC()
+    /// <param name="partyStarted">飲み会を開いたときだけ true(開いた人と飲まされた人に音を鳴らす)</param>
+    void SendRPC(bool partyStarted = false)
     {
         using var sender = CreateSender();
+        sender.Writer.Write(partyStarted);
         sender.Writer.Write(RemainingUses);
         sender.Writer.Write(IsPartying);
         sender.Writer.Write(PartyTimer);
@@ -121,6 +128,7 @@ public sealed class PartyHost : RoleBase, IImpostor, IUsePhantomButton, ISelfVot
     }
     public override void ReceiveRPC(MessageReader reader)
     {
+        var partyStarted = reader.ReadBoolean();
         RemainingUses = reader.ReadInt32();
         IsPartying = reader.ReadBoolean();
         PartyTimer = reader.ReadSingle();
@@ -130,6 +138,16 @@ public sealed class PartyHost : RoleBase, IImpostor, IUsePhantomButton, ISelfVot
         Drinkers.Clear();
         count = reader.ReadInt32();
         for (var i = 0; i < count; i++) Drinkers[reader.ReadByte()] = (SystemTypes)reader.ReadByte();
+        if (partyStarted) OnPartyStartedLocal();
+    }
+
+    /// <summary>飲み会を開いたとき、自分が開いた人か飲まされた人なら音を鳴らす(飲まされた人は赤く光る)</summary>
+    void OnPartyStartedLocal()
+    {
+        var me = PlayerControl.LocalPlayer.PlayerId;
+        var isDrinker = Drinkers.ContainsKey(me);
+        if (me == Player.PlayerId || isDrinker) WakabaSound.Play(SoundName);
+        if (isDrinker) Utils.FlashColor(new(1f, 0f, 0f, 0.5f));
     }
     #endregion
 
@@ -219,7 +237,8 @@ public sealed class PartyHost : RoleBase, IImpostor, IUsePhantomButton, ISelfVot
             if (rooms.Count == 0) continue;
             var room = rooms[IRandom.Instance.Next(0, rooms.Count)];
             Drinkers[id] = room;
-            target.KillFlash();
+            // MODを入れている人には、キルの音の代わりに飲み会の音を鳴らすので、キルフラッシュは使わない
+            if (!target.IsModClient()) target.KillFlash();
             Logger.Info($"{target.Data.GetLogPlayerName()} => {room}", "PartyHost");
         }
         Targets.Clear();
@@ -227,7 +246,8 @@ public sealed class PartyHost : RoleBase, IImpostor, IUsePhantomButton, ISelfVot
 
         UtilsGameLog.AddGameLog("PartyHost", string.Format(GetString("PartyHost.log"), UtilsName.GetPlayerColor(Player, true),
             string.Join(", ", Drinkers.Keys.Select(id => UtilsName.GetPlayerColor(PlayerCatch.GetPlayerById(id), true)))));
-        SendRPC();
+        OnPartyStartedLocal();
+        SendRPC(true);
         UtilsNotifyRoles.NotifyRoles();
     }
 
@@ -312,4 +332,10 @@ public sealed class PartyHost : RoleBase, IImpostor, IUsePhantomButton, ISelfVot
     #endregion
 
     public override string GetAbilityButtonText() => GetString("PartyHost_AbilityButton");
+    // 飲み会ボタンの画像(Resources/Wakaba/Button/PartyHost_Ability.png)
+    public override bool OverrideAbilityButton(out string text)
+    {
+        text = "PartyHost_Ability";
+        return true;
+    }
 }

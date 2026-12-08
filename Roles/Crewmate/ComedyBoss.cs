@@ -4,6 +4,7 @@ using AmongUs.GameOptions;
 using Hazel;
 using UnityEngine;
 
+using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
 
@@ -13,7 +14,8 @@ namespace TownOfHost.Roles.Crewmate;
 /// わかば村オリジナル: お笑い番長
 /// ワンクリックボタンで、近くの人にツッコミを入れる。
 /// ツッコミを入れられた人は動揺して、指定秒数のあいだその場で動けず、通報・キル・能力も使えなくなる。
-/// (止める処理は CustomRoleManager.OnCheckMurder・IUsePhantomButton・変身・ベントの各所で IsStunned を見ている)
+/// (止める処理は CustomRoleManager.OnCheckMurder・IUsePhantomButton・変身・ベントの各所で IsStunned を見ている)<br/>
+/// ツッコミを使い切ったら、本人の役職をクルーメイトに戻してタスクができるようにする(MODを入れていない人はファントムのままだとタスクができないため)
 /// </summary>
 public sealed class ComedyBoss : RoleBase, IKiller, IUsePhantomButton
 {
@@ -29,12 +31,16 @@ public sealed class ComedyBoss : RoleBase, IKiller, IUsePhantomButton
             "Cb",
             "#72491E",
             (3, 17),
-            true
+            true,
+            // 役職が割り当たったときの音
+            introSound: () => WakabaSound.Get(SoundName)
         );
     public ComedyBoss(PlayerControl player)
     : base(
         RoleInfo,
-        player
+        player,
+        // タスクはあるが、タスク勝利の数には入れない
+        () => HasTask.ForRecompute
     )
     {
         Cooldown = OptionCooldown.GetFloat();
@@ -68,6 +74,9 @@ public sealed class ComedyBoss : RoleBase, IKiller, IUsePhantomButton
     public static float StunRemaining(byte playerId) => Stunned.TryGetValue(playerId, out var remaining) ? remaining : 0f;
     public static bool IsStunned(PlayerControl player) => player != null && IsStunned(player.PlayerId);
 
+    /// <summary>ツッコミの効果音(Resources/Wakaba/Sound/ComedyBoss.wav)</summary>
+    const string SoundName = "ComedyBoss";
+
     /// <summary>「なんでやねん！」を名前の下に出している秒数</summary>
     const float ShoutDuration = 3f;
     /// <summary>ツッコミを入れたお笑い番長と、「なんでやねん！」を出す残り秒数</summary>
@@ -94,6 +103,8 @@ public sealed class ComedyBoss : RoleBase, IKiller, IUsePhantomButton
     bool IUsePhantomButton.IsPhantomRole => RemainingUses > 0;
     bool IUsePhantomButton.IsresetAfterKill => false;
     public override bool CanUseAbilityButton() => RemainingUses > 0;
+    // 使い切った後は、会議後もクルーメイトのままにする
+    public override RoleTypes? AfterMeetingRole => RemainingUses > 0 ? null : RoleTypes.Crewmate;
     public override void ApplyGameOptions(IGameOptions opt)
     {
         opt.SetVision(false);
@@ -103,6 +114,12 @@ public sealed class ComedyBoss : RoleBase, IKiller, IUsePhantomButton
     public override string GetProgressText(bool comms = false, bool GameLog = false)
         => Utils.ColorString(RemainingUses > 0 ? RoleInfo.RoleColor : Color.gray, $"({RemainingUses})");
     public override string GetAbilityButtonText() => GetString("ComedyBoss_AbilityButton");
+    // ツッコミボタンの画像(Resources/Wakaba/Button/ComedyBoss_Ability.png)
+    public override bool OverrideAbilityButton(out string text)
+    {
+        text = "ComedyBoss_Ability";
+        return true;
+    }
 
     void IUsePhantomButton.OnClick(ref bool AdjustKillCooldown, ref bool? ResetCooldown)
     {
@@ -117,9 +134,27 @@ public sealed class ComedyBoss : RoleBase, IKiller, IUsePhantomButton
         ResetCooldown = true;
         Shouting[Player.PlayerId] = ShoutDuration;
         Stun(target);
+        PlaySoundFor(Player.PlayerId, target.PlayerId);
         Logger.Info($"{Player.Data.GetLogPlayerName()} => {target.Data.GetLogPlayerName()} にツッコミ", "ComedyBoss");
         UtilsGameLog.AddGameLog("ComedyBoss", string.Format(GetString("ComedyBoss.log"), UtilsName.GetPlayerColor(Player, true), UtilsName.GetPlayerColor(target, true)));
-        SendRPC();
+        SendRPC(Player.PlayerId, target.PlayerId);
+
+        if (RemainingUses <= 0)
+        {
+            // ボタンの処理が終わってから、クルーメイトに戻す
+            _ = new LateTask(BecomeCrewmate, 0.5f, "ComedyBoss BecomeCrewmate", true);
+        }
+    }
+
+    /// <summary>ツッコミを使い切ったので、全員から見て本人をクルーメイトにする [ホストのみ]</summary>
+    void BecomeCrewmate()
+    {
+        if (!AmongUsClient.Instance.AmHost || GameStates.CalledMeeting || !Player.IsAlive()) return;
+        foreach (var pc in PlayerCatch.AllPlayerControls)
+        {
+            Player.RpcSetRoleDesync(RoleTypes.Crewmate, pc.GetClientId());
+        }
+        _ = new LateTask(() => UtilsNotifyRoles.NotifyRoles(OnlyMeName: true, SpecifySeer: Player), 0.2f, "ComedyBoss Notify", true);
     }
 
     #region 動揺
@@ -129,7 +164,9 @@ public sealed class ComedyBoss : RoleBase, IKiller, IUsePhantomButton
         Stunned[target.PlayerId] = StunTime;
         target.GetPlayerState().CanMove = false;
         target.MarkDirtySettings();
-        target.KillFlash();
+        // MODを入れている人には、キルの音の代わりにツッコミの音を鳴らすので、赤く光らせるだけにする
+        if (!target.IsModClient()) target.KillFlash();
+        else if (target.PlayerId == PlayerControl.LocalPlayer.PlayerId) Utils.FlashColor(new(1f, 0f, 0f, 0.5f));
         UtilsNotifyRoles.NotifyRoles(SpecifySeer: [target, Player]);
     }
     /// <summary>動揺をとく [ホストのみ]</summary>
@@ -216,11 +253,22 @@ public sealed class ComedyBoss : RoleBase, IKiller, IUsePhantomButton
     #endregion
 
     #region 同期
-    void SendRPC()
+    const byte NoPlayer = byte.MaxValue;
+    /// <param name="user">ツッコミを使った人(音を鳴らす)</param>
+    /// <param name="target">ツッコミを使われた人(音を鳴らして赤く光らせる)</param>
+    void SendRPC(byte user = NoPlayer, byte target = NoPlayer)
     {
         using var sender = CreateSender();
         sender.Writer.Write(RemainingUses);
         WriteStunned(sender.Writer);
+        sender.Writer.Write(user);
+        sender.Writer.Write(target);
+    }
+    /// <summary>自分が使った人か使われた人なら、ツッコミの音を鳴らす</summary>
+    static void PlaySoundFor(byte user, byte target)
+    {
+        var me = PlayerControl.LocalPlayer.PlayerId;
+        if (me == user || me == target) WakabaSound.Play(SoundName);
     }
     /// <summary>どのお笑い番長からでもよいので、動揺している人の一覧を送る</summary>
     static void SendStunRPC()
@@ -252,6 +300,10 @@ public sealed class ComedyBoss : RoleBase, IKiller, IUsePhantomButton
         Shouting.Clear();
         count = reader.ReadInt32();
         for (var i = 0; i < count; i++) Shouting[reader.ReadByte()] = reader.ReadSingle();
+        var user = reader.ReadByte();
+        var target = reader.ReadByte();
+        PlaySoundFor(user, target);
+        if (target == PlayerControl.LocalPlayer.PlayerId) Utils.FlashColor(new(1f, 0f, 0f, 0.5f));
     }
     #endregion
 }

@@ -29,7 +29,9 @@ public sealed class HazyDetective : RoleBase, ISelfVoter
             SetupOptionItem,
             "Hd",
             "#ECC0D3",
-            (3, 9)
+            (3, 9),
+            // 役職が割り当たったときの音(Resources/Wakaba/Sound/HazyDetective.wav)
+            introSound: () => TownOfHost.Modules.WakabaSound.Get("HazyDetective")
         );
     public HazyDetective(PlayerControl player)
     : base(
