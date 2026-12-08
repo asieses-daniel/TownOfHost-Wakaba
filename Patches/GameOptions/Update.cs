@@ -10,6 +10,24 @@ namespace TownOfHost
     public class GameOptionsMenuUpdatePatch
     {
         private static float _timer = 1f;
+
+        /// <summary>わかば村: ボタンの文字を、見えているボタンの絵の真ん中(縦横とも)に置く</summary>
+        static void CenterButtonText(PassiveButton button)
+        {
+            if (!button.gameObject.activeInHierarchy) return;
+            SpriteRenderer sprite = null;
+            foreach (var renderer in button.GetComponentsInChildren<SpriteRenderer>())
+            {
+                if (renderer.enabled) { sprite = renderer; break; }
+            }
+            if (!sprite) return;
+            var text = button.buttonText;
+            text.alignment = TMPro.TextAlignmentOptions.Center;
+            var textCenter = text.rectTransform.TransformPoint(text.rectTransform.rect.center);
+            var spriteCenter = sprite.bounds.center;
+            var pos = text.transform.position;
+            text.transform.position = new Vector3(pos.x + spriteCenter.x - textCenter.x, pos.y + spriteCenter.y - textCenter.y, pos.z);
+        }
         public static void Postfix(GameOptionsMenu __instance)
         {
             _timer += Time.deltaTime;
@@ -24,6 +42,14 @@ namespace TownOfHost
                     activeonly.transform.localPosition = new Vector3(-2.05f - 2.15f, 3.3f);
                     activeonly.transform.localScale = new Vector3(0.6f, 0.6f, 0f);
                     activeonly.gameObject.SetActive(ModSettingsButton?.selected ?? false);
+                }
+                if (webhookButton)
+                {
+                    // わかば村: 「有効なMap設定/役職のみ表示する」の右隣に置く。送れるのはホストだけ
+                    webhookButton.transform.localPosition = new Vector3(-2.05f - 2.15f + 2.15f, 3.3f);
+                    webhookButton.transform.localScale = new Vector3(0.6f, 0.6f, 0f);
+                    webhookButton.gameObject.SetActive((ModSettingsButton?.selected ?? false) && AmongUsClient.Instance.AmHost);
+                    CenterButtonText(webhookButton);
                 }
 
                 var isOnline = AmongUsClient.Instance.NetworkMode == NetworkModes.OnlineGame;

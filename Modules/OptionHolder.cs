@@ -99,8 +99,6 @@ namespace TownOfHost
 
         // 各役職の詳細設定
         public static OptionItem EnableGM;
-        /// <summary>わかば村: 押すと、参加者と配役の設定をウェブフックへ送る(ボタンとして使う)</summary>
-        public static OptionItem SendWebhookSettings;
 
         // わかば村: 役職名の切り替え(一般 / わかば村)の設定。
         // 中身は Private/WakabaRoleNames.cs にあり、git の管理対象外。Private/ がなければ設定は出ない。
@@ -1062,18 +1060,7 @@ namespace TownOfHost
             ObjectOptionitem.Create(1_000_112, "OtherOption", true, null, TabGroup.MainSettings).SetOptionName(() => "Other").SetColorcode("#4f9bffff");
             // わかば村: 役職名の表示を切り替える(一般 / わかば村)。Private/ がなければ何もしない
             SetupWakabaRoleNameOption();
-            // わかば村: 押すと、参加者と配役の設定をウェブフックへ送る(YouTube の概要欄用)
-            // 設定としては ON/OFF だが、ON にした瞬間に送って、すぐ OFF に戻す(ボタンとして使う)
-            SendWebhookSettings = BooleanOptionItem.Create(111, "SendWebhookSettings", false, TabGroup.MainSettings, true)
-                .SetColorcode("#8fd14f")
-                .SetInfo(Translator.GetString("SendWebhookSettingsInfo"))
-                .RegisterUpdateValueEvent((object obj, OptionItem.UpdateValueEventArgs args) =>
-                {
-                    if (args.CurrentValue != 1) return;
-                    _ = new LateTask(() => SendWebhookSettings.SetValue(0, true), 0.3f, "SendWebhookSettings Reset", true);
-                    if (AmongUsClient.Instance?.AmHost == true && GameStates.IsLobby)
-                        TownOfHost.Modules.WakabaWebhook.SendGameSettings();
-                });
+            // わかば村: 配役設定をウェブフックへ送る操作は、設定画面の左上のボタンへ移した(MenuPatch)
             // プリセット対象外
             AutoDisplayLastResult = BooleanOptionItem.Create(1_000_000, "AutoDisplayLastResult", true, TabGroup.MainSettings, true)
                 .SetHeader(true)

@@ -35,6 +35,7 @@ namespace TownOfHost
             ModSettingsButton = null;
             ModSettingsTab = null;
             activeonly = null;
+            webhookButton = null;
             ActiveOnlyMode = false;
             list = null;
             scOptions = null;
@@ -82,7 +83,33 @@ namespace TownOfHost
         public static PassiveButton ModSettingsButton;
         public static RolesSettingsMenu ModSettingsTab;
         public static PassiveButton activeonly;
+        /// <summary>わかば村: 「有効なMap設定/役職のみ表示する」の隣に置く、配役設定をウェブフックへ送るボタン</summary>
+        public static PassiveButton webhookButton;
         public static bool ActiveOnlyMode;
+
+        /// <summary>
+        /// わかば村: 配役設定をウェブフックへ送るボタンを作る。<br/>
+        /// 押すと、今の参加者と配役の設定を YouTube の概要欄に貼れる形で送る(ホストのロビーでのみ)
+        /// </summary>
+        static void CreateWebhookButton(PassiveButton template, Transform parent)
+        {
+            webhookButton = Object.Instantiate(template, parent);
+            webhookButton.gameObject.name = "SendWebhookSettings";
+            webhookButton.buttonText.DestroyTranslator();
+            webhookButton.buttonText.text = GetString("SendWebhookSettings");
+            var color = StringHelper.CodeColor("#8fd14f");
+            webhookButton.inactiveSprites.GetComponent<SpriteRenderer>().color =
+            webhookButton.activeSprites.GetComponent<SpriteRenderer>().color = color;
+            webhookButton.selectedSprites.GetComponent<SpriteRenderer>().color = color.ShadeColor(-0.2f);
+            webhookButton.OnClick = new();
+            webhookButton.OnClick.AddListener((Action)(() =>
+            {
+                webhookButton.selected = false;
+                if (AmongUsClient.Instance?.AmHost == true && GameStates.IsLobby)
+                    TownOfHost.Modules.WakabaWebhook.SendGameSettings();
+            }));
+            webhookButton.gameObject.SetActive(false);
+        }
         public static Il2CppSystem.Collections.Generic.List<PassiveButton> tabButtons;
         public static CustomRoles NowRoleTab;
         public static CustomRoles Nowinfo;
@@ -130,6 +157,7 @@ namespace TownOfHost
 
                 ModSettingsButton = Object.Instantiate(RoleSettingsButton, RoleSettingsButton.transform.parent);
                 activeonly = Object.Instantiate(GamePresetButton, __instance.RoleSettingsTab.transform.parent);
+                CreateWebhookButton(GamePresetButton, __instance.RoleSettingsTab.transform.parent);
 
                 ErrorNumber = 1;
                 if (activeonly)

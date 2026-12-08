@@ -62,8 +62,8 @@ namespace TownOfHost
         //Sorry for many Japanese comments.
         public const string PluginGuid = "com.asieses-daniel.townofhost-wakaba";
         // Town Of Host-Wakaba 独自のバージョン(TOH-Kの番号とは無関係) / Wakaba's own version (unrelated to TOH-K's numbering)
-        public const string PluginVersion = "0.9.1";
-        public const string PluginShowVersion = "0.9.1";
+        public const string PluginVersion = "0.9.2";
+        public const string PluginShowVersion = "0.9.2";
         public const string ModVersion = PluginVersion;//リリースver用バージョン変更
         // 統計・実績・ログを保存するフォルダ名(TOH-Kとは別にする) / Folder for statistics, achievements and logs (kept apart from TOH-K)
         public const string DataFolderName = "TownOfHost_Wakaba";
