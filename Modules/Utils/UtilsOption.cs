@@ -113,20 +113,19 @@ namespace TownOfHost
                     var role = roleop.Key;
                     if (role is not CustomRoles.Jackaldoll || Roles.Neutral.JackalDoll.GetSideKickCount() is 0)
                         if (!role.IsEnable()) continue;
-                    if (role is CustomRoles.HASFox or CustomRoles.HASTroll) continue;
 
                     var mark = "";
                     if (role.IsCrewmate()) mark = "Ⓒ";
                     if (role.IsImpostor()) mark = "Ⓘ";
                     if (role.IsNeutral()) mark = "Ⓝ";
                     if (role.IsMadmate()) mark = "Ⓜ";
-                    if (role.IsAddOn() || role is CustomRoles.Amanojaku or CustomRoles.Twins) mark = "Ⓐ";
+                    if (role.IsAddOn() || role is CustomRoles.Amanojaku) mark = "Ⓐ";
                     if (role.IsGhostRole()) mark = "Ⓖ";
                     if (role.IsLovers()) mark = "Ⓛ";
 
                     sb.Append($"\n<{GetRoleColorCode(role, true)}>{mark}{UtilsRoleText.GetCombinationName(role, false)}</color>×{role.GetCount()}\n");
                     CheckPageChange(PlayerId, sb);
-                    if (!(role is CustomRoles.Alien or CustomRoles.JackalAlien or CustomRoles.AllArounder)) ShowChildrenSettings(Options.CustomRoleSpawnChances[role], ref sb, 1);
+                    ShowChildrenSettings(Options.CustomRoleSpawnChances[role], ref sb, 1);
                     CheckPageChange(PlayerId, sb);
                 }
             }
@@ -137,7 +136,6 @@ namespace TownOfHost
         {
         }
 
-        //         (date.Key is CustomRoles.MadonnaLovers && CustomRoles.Madonna.IsEnable()) ||
         //         (date.Key is CustomRoles.PureLovers && CustomRoles.PureLover.IsEnable()) ||
         public static void CopyCurrentSettings()
         {
@@ -459,7 +457,7 @@ namespace TownOfHost
             if (player.Is(CustomRoles.Serial)) SendMessage(GetAddonsHelp(CustomRoles.Serial), player.PlayerId, AddRoleInfoTitle);
             if (player.Is(CustomRoles.MagicHand)) SendMessage(GetAddonsHelp(CustomRoles.MagicHand), player.PlayerId, AddRoleInfoTitle);
             if (player.Is(CustomRoles.Powerful)) SendMessage(GetAddonsHelp(CustomRoles.Powerful), player.PlayerId, AddRoleInfoTitle);
-            if ((player.Is(CustomRoles.Connecting) && !player.Is(CustomRoles.WolfBoy)) || (player.Is(CustomRoles.Connecting) && !player.IsAlive()))
+            if ((player.Is(CustomRoles.Connecting)) || (player.Is(CustomRoles.Connecting) && !player.IsAlive()))
                 SendMessage(GetAddonsHelp(CustomRoles.Connecting), player.PlayerId, AddRoleInfoTitle);
             if (player.Is(CustomRoles.Watching)) SendMessage(GetAddonsHelp(CustomRoles.Watching), player.PlayerId, AddRoleInfoTitle);
             if (player.Is(CustomRoles.PlusVote)) SendMessage(GetAddonsHelp(CustomRoles.PlusVote), player.PlayerId, AddRoleInfoTitle);
@@ -511,7 +509,7 @@ namespace TownOfHost
         }
         public static string GetAddonsHelp(CustomRoles role)
         {
-            if (!(role.IsAddOn() || role.IsGhostRole() || role.IsLovers() || role is CustomRoles.Amanojaku || role is CustomRoles.Twins)) return "";
+            if (!(role.IsAddOn() || role.IsGhostRole() || role.IsLovers() || role is CustomRoles.Amanojaku)) return "";
             var text = "";
             var juncture = "<line-height=2.0pic><size=150%>";
 
@@ -553,7 +551,7 @@ namespace TownOfHost
                 //第三属性
                 CustomRoles.Amanojaku => AddonInfo(role),
                 CustomRoles.Lovers or CustomRoles.RedLovers or CustomRoles.BlueLovers or CustomRoles.YellowLovers or CustomRoles.GreenLovers
-                or CustomRoles.WhiteLovers or CustomRoles.PurpleLovers or CustomRoles.MadonnaLovers or CustomRoles.PureLovers => AddonInfo(role, "♥", role != CustomRoles.Lovers ? From.None : From.Love_Couple_Mod),
+                or CustomRoles.WhiteLovers or CustomRoles.PurpleLovers or CustomRoles.PureLovers => AddonInfo(role, "♥", role != CustomRoles.Lovers ? From.None : From.Love_Couple_Mod),
                 CustomRoles.LastImpostor => AddonInfo(role, from: From.TownOfHost),
                 CustomRoles.LastNeutral => AddonInfo(role),
                 CustomRoles.Workhorse => AddonInfo(role, from: From.TownOfHost),
@@ -600,7 +598,7 @@ namespace TownOfHost
                 var chance = subRole.GetChance();
                 var count = subRole.GetCount();
                 if (chance == 0) continue;
-                if (subRole.IsAddOn() || subRole is CustomRoles.Amanojaku or CustomRoles.Twins) a += count;
+                if (subRole.IsAddOn() || subRole is CustomRoles.Amanojaku) a += count;
                 if (subRole.IsLovers() && !loverch.Contains(subRole)) l++;
                 if (subRole.IsGhostRole()) g += count;
                 if (!loverch.Contains(subRole)) loverch.Add(subRole);
@@ -650,7 +648,7 @@ namespace TownOfHost
                 var chance = subRole.GetChance();
                 var count = subRole.GetCount();
                 if (chance == 0) continue;
-                if (subRole.IsAddOn() || subRole is CustomRoles.Amanojaku or CustomRoles.Twins) a += count;
+                if (subRole.IsAddOn() || subRole is CustomRoles.Amanojaku) a += count;
                 if (subRole.IsLovers() && !loverch.Contains(subRole)) l++;
                 if (subRole.IsGhostRole()) g += count;
                 if (!loverch.Contains(subRole)) loverch.Add(subRole);

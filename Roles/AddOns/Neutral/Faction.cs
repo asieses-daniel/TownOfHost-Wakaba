@@ -22,10 +22,9 @@ class Faction
         foreach (var role in EnumHelper.GetAllValues<CustomRoles>().Where(role => role.IsNeutral()).OrderBy(x => x.GetRoleInfo()?.ConfigId ?? 100000))
         {
             if (role.IsCombinationRole()) continue;
-            if (role is CustomRoles.Madonna) continue;
             if (SoloWinOption.AllData.ContainsKey(role) is false)
             {
-                if (role is CustomRoles.Jackaldoll or CustomRoles.JackalAlien or CustomRoles.JackalMafia or CustomRoles.JackalWolf) continue;
+                if (role is CustomRoles.Jackaldoll) continue;
 
                 AddWinners.Add(role);
                 continue;
@@ -34,7 +33,7 @@ class Faction
             {
                 if (role is not CustomRoles.Jackal) return role.IsEnable();
 
-                return CustomRoles.Jackal.IsEnable() || CustomRoles.JackalAlien.IsEnable() || CustomRoles.JackalMafia.IsEnable() || CustomRoles.Jackaldoll.IsEnable() || CustomRoles.JackalWolf.IsEnable();
+                return CustomRoles.Jackal.IsEnable() || CustomRoles.Jackaldoll.IsEnable();
             });
             option.ReplacementDictionary = new Dictionary<string, string> { { "%roletype%", UtilsRoleText.GetRoleColorAndtext(role) } };
 
@@ -68,7 +67,7 @@ class Faction
                 CustomWinnerHolder.WinnerRoles.Add(CustomRoles.Faction);
                 foreach (var player in PlayerCatch.AllPlayerControls.Where(pc => pc.Is(CustomRoles.Faction)))
                 {
-                    if (player.IsLovers() || player.GetCustomRole() is CustomRoles.Emptiness)
+                    if (player.IsLovers())
                     {
                         CustomWinnerHolder.CantWinPlayerIds.Add(player.PlayerId);
                         continue;
@@ -105,7 +104,7 @@ class Faction
             foreach (var player in PlayerCatch.AllPlayerControls)
             {
                 var role = player.GetCustomRole();
-                role = role is CustomRoles.Jackal or CustomRoles.JackalAlien or CustomRoles.JackalMafia or CustomRoles.JackalWolf ? CustomRoles.Jackal : role;
+                role = role is CustomRoles.Jackal ? CustomRoles.Jackal : role;
                 if (OptionRole.TryGetValue(role, out var option))
                 {
                     if (option.GetBool())

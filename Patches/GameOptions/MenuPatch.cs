@@ -255,9 +255,10 @@ namespace TownOfHost
                     var pos = i > (int)TabGroup.MadmateRoles ? i - 1 : i;
                     tabButton.transform.position = templateTabButton.transform.position + new Vector3((0.762f * pos * 0.8f) + (0.762f * pos * 0.2f), 0, -300f);
                     if (tab is TabGroup.MadmateRoles) tabButton.gameObject.SetActive(false);
-                    // わかば村: TOH-K のタブアイコン画像は使わず、バニラのタブに短い文字を出す
+                    // わかば村: バニラのタブの上に、わかば村のタブアイコン(文字なし)を出す
                     tabButton.buttonText.DestroyTranslator();
-                    tabButton.buttonText.text = GetTabShortName(tab);
+                    tabButton.buttonText.text = "";
+                    SetTabIcon(tabButton, tab);
 
                     tabButtons.Add(tabButton);
                 }
@@ -373,20 +374,40 @@ namespace TownOfHost
         }
 
         static Sprite LabelSprite;
-        /// <summary>わかば村: タブボタンに出す短い名前(TOH-K のタブアイコン画像の代わり)</summary>
-        static string GetTabShortName(TabGroup tab) => tab switch
+        /// <summary>わかば村: タブボタンの背景いっぱいにアイコン画像を重ねる</summary>
+        static void SetTabIcon(PassiveButton tabButton, TabGroup tab)
         {
-            // 白いタブの上でも読めるよう、各陣営の色を濃いめにしている
-            TabGroup.MainSettings => "<#4c8a1c>設定</color>",
-            TabGroup.ImpostorRoles => "<#d01010>インポ</color>",
-            TabGroup.MadmateRoles => "<#c8502a>マッド</color>",
-            TabGroup.CrewmateRoles => "<#1a7fa0>クルー</color>",
-            TabGroup.NeutralRoles => "<#555555>第三</color>",
-            TabGroup.Combinations => "<#a07800>コンビ</color>",
-            TabGroup.Addons => "<#02704f>属性</color>",
-            TabGroup.GhostRoles => "<#5050b0>幽霊</color>",
-            _ => tab.ToString(),
-        };
+            // マッド役職タブは隠しているのでアイコンもない
+            if (tab is TabGroup.MadmateRoles) return;
+            var sprite = UtilsSprite.LoadSprite($"TownOfHost.Resources.Wakaba.Tabs.Tab_{tab}.png", 100f);
+            if (sprite == null) return;
+
+            // タブの背景(いちばん大きい画像)の大きさに合わせる
+            SpriteRenderer background = null;
+            foreach (var sr in tabButton.GetComponentsInChildren<SpriteRenderer>(true))
+            {
+                if (background == null || sr.bounds.size.sqrMagnitude > background.bounds.size.sqrMagnitude) background = sr;
+            }
+
+            var icon = new GameObject("WakabaTabIcon").AddComponent<SpriteRenderer>();
+            icon.transform.SetParent(tabButton.transform, false);
+            icon.sprite = sprite;
+            icon.transform.localPosition = new(0f, 0f, -1f);
+            if (background != null)
+            {
+                // タブの背景よりはっきり手前(カメラ寄り)に置く
+                icon.transform.position = new(background.bounds.center.x, background.bounds.center.y, background.transform.position.z - 1f);
+                // UIのカメラにだけ映るレイヤーに合わせないと表示されない
+                icon.gameObject.layer = background.gameObject.layer;
+                icon.maskInteraction = background.maskInteraction;
+                // 前後は位置(z)で決める(描画順を上げると、上に重なる別の画面よりも手前に出てしまう)
+                icon.sortingOrder = background.sortingOrder;
+                // 背景の短い辺の85%に収める
+                var target = Mathf.Min(background.bounds.size.x, background.bounds.size.y) * 0.85f;
+                var current = Mathf.Max(icon.bounds.size.x, icon.bounds.size.y);
+                if (current > 0f) icon.transform.localScale *= target / current;
+            }
+        }
 
         public static void CreateOptions(TabGroup tab, Dictionary<TabGroup, GameObject> menus, Dictionary<CustomRoles, GameObject> crmenus, Transform tabtransfrom, bool forceAllTabs = false)
         {
@@ -664,21 +685,6 @@ namespace TownOfHost
                                     {
                                         var oldinfo = Nowinfo;
                                         Nowinfo = option.CustomRole;
-                                        if (HudManager.Instance.TaskPanel.open && oldinfo.IsCombinationRole() && Nowinfo.IsCombinationRole())
-                                        {
-                                            switch (oldinfo)
-                                            {
-                                                case CustomRoles.Assassin: if (Nowinfo is CustomRoles.Assassin) Nowinfo = CustomRoles.Merlin; break;
-                                                case CustomRoles.Merlin: if (Nowinfo is CustomRoles.Assassin) Nowinfo = CustomRoles.Assassin; break;
-                                                case CustomRoles.Driver: if (Nowinfo is CustomRoles.Driver) Nowinfo = CustomRoles.Braid; break;
-                                                case CustomRoles.Braid: if (Nowinfo is CustomRoles.Driver) Nowinfo = CustomRoles.Driver; break;
-                                                case CustomRoles.Vega: if (Nowinfo is CustomRoles.Vega) Nowinfo = CustomRoles.Altair; break;
-                                                case CustomRoles.Altair: if (Nowinfo is CustomRoles.Vega) Nowinfo = CustomRoles.Vega; break;
-                                                case CustomRoles.Fool: if (Nowinfo is CustomRoles.Nue) Nowinfo = CustomRoles.Nue; break;
-                                                case CustomRoles.Nue: if (Nowinfo is CustomRoles.Nue) Nowinfo = CustomRoles.Fool; break;
-                                            }
-                                            return;
-                                        }
                                         if (HudManager.Instance.TaskPanel.open is false || Nowinfo == oldinfo)
                                             HudManager.Instance.TaskPanel.ToggleOpen();
                                     }));

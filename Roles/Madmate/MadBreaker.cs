@@ -155,7 +155,7 @@ public sealed class MadBreaker : RoleBase, IKillFlashSeeable, IDeathReasonSeeabl
     {
         if (!KnowsImpostor()) return;
 
-        foreach (var impostor in PlayerCatch.AllPlayerControls.Where(player => player.Is(CustomRoleTypes.Impostor) || player.Is(CustomRoles.WolfBoy)))
+        foreach (var impostor in PlayerCatch.AllPlayerControls.Where(player => player.Is(CustomRoleTypes.Impostor)))
         {
             // マッドブレーカーの役職色はインポスターの赤ではないので、インポスターの名前は赤で見せる
             NameColorManager.Add(Player.PlayerId, impostor.PlayerId, "#ff1919");
@@ -177,7 +177,6 @@ public sealed class MadBreaker : RoleBase, IKillFlashSeeable, IDeathReasonSeeabl
         if (
             !canAlsoBeExposedToImpostor ||
             !seer.Is(CustomRoleTypes.Impostor) ||
-            seer.Is(CustomRoles.WolfBoy) ||
             seen.GetRoleClass() is not MadBreaker ten ||
             !ten.IsExposedToImpostor())
         {

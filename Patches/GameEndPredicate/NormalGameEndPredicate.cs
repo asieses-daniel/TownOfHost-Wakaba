@@ -25,7 +25,6 @@ namespace TownOfHost
             int Jackal = 0;
             int Crew = 0;
             int Remotekiller = 0;
-            int MilkyWay = 0;
             int FoxAndCrew = 0;
             int MadBetrayer = 0;
 
@@ -52,7 +51,7 @@ namespace TownOfHost
                     }
                 }
 
-            if (Imp == 0 && FoxAndCrew == 0 && Jackal == 0 && Remotekiller == 0 && MilkyWay == 0 && MadBetrayer == 0) //全滅
+            if (Imp == 0 && FoxAndCrew == 0 && Jackal == 0 && Remotekiller == 0 && MadBetrayer == 0) //全滅
             {
                 reason = GameOverReason.ImpostorsByKill;
                 CustomWinnerHolder.ResetAndSetWinner(CustomWinner.None);
@@ -61,19 +60,19 @@ namespace TownOfHost
             {
                 reason = GameOverReason.ImpostorsByKill;
             }
-            else if (Jackal == 0 && Remotekiller == 0 && MilkyWay == 0 && MadBetrayer == 0 && FoxAndCrew <= Imp) //インポスター勝利
+            else if (Jackal == 0 && Remotekiller == 0 && MadBetrayer == 0 && FoxAndCrew <= Imp) //インポスター勝利
             {
                 reason = GameOverReason.ImpostorsByKill;
                 CustomWinnerHolder.ResetAndSetAndChWinner(CustomWinner.Impostor, byte.MaxValue);
             }
-            else if (Imp == 0 && Remotekiller == 0 && MilkyWay == 0 && MadBetrayer == 0 && FoxAndCrew <= Jackal) //ジャッカル勝利
+            else if (Imp == 0 && Remotekiller == 0 && MadBetrayer == 0 && FoxAndCrew <= Jackal) //ジャッカル勝利
             {
                 reason = GameOverReason.ImpostorsByKill;
                 CustomWinnerHolder.ResetAndSetAndChWinner(CustomWinner.Jackal, byte.MaxValue);
                 CustomWinnerHolder.WinnerRoles.Add(CustomRoles.Jackal);
                 CustomWinnerHolder.WinnerRoles.Add(CustomRoles.Jackaldoll);
             }
-            else if (Jackal == 0 && Remotekiller == 0 && MadBetrayer == 0 && MilkyWay == 0 && Imp == 0) //クルー勝利
+            else if (Jackal == 0 && Remotekiller == 0 && MadBetrayer == 0 && Imp == 0) //クルー勝利
             {
                 reason = GameOverReason.CrewmatesByVote;
                 CustomWinnerHolder.ResetAndSetAndChWinner(CustomWinner.Crewmate, byte.MaxValue);

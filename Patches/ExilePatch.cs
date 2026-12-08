@@ -89,7 +89,7 @@ namespace TownOfHost
                         roleClass.OnExileWrapUp(exiled, ref DecidedWinner);
                     }
 
-                    if (CustomWinnerHolder.WinnerTeam != CustomWinner.Terrorist) PlayerState.GetByPlayerId(exiled.PlayerId).SetDead();
+                    PlayerState.GetByPlayerId(exiled.PlayerId).SetDead();
                 }
             }
             AfterMeetingTasks();

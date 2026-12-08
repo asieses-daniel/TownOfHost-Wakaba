@@ -35,8 +35,8 @@ public static class SwitchSystemUpdateSystemPatch
             // マッド属性化時に削除
             (roleclass is SchrodingerCat schrodingerCat && schrodingerCat.AmMadmate);
         // わかば村: マッドの設定はマッドスニッチだけに効く
-        if ((player.Is(CustomRoles.MadSnitch) && !Options.MadmateCanFixLightsOut.GetBool() && !player.Is(CustomRoles.MadWare))
-        || (player.Is(CustomRoles.MadBreaker) && !TownOfHost.Roles.Madmate.MadBreaker.OptionCanFixLightsOut.GetBool() && !player.Is(CustomRoles.MadWare))
+        if ((player.Is(CustomRoles.MadSnitch) && !Options.MadmateCanFixLightsOut.GetBool())
+        || (player.Is(CustomRoles.MadBreaker) && !TownOfHost.Roles.Madmate.MadBreaker.OptionCanFixLightsOut.GetBool())
         || (player.Is(CustomRoles.Amanojaku) && !Amanojaku.OptCanFixLightsOut.GetBool())
         || player.Is(CustomRoles.Water))
         {

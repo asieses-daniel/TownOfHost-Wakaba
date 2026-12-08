@@ -425,7 +425,6 @@ namespace TownOfHost
         }
 
         public const int NumPresets = 7;
-        public const int PresetId = 0;
     }
 
     public enum TabGroup

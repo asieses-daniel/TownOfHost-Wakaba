@@ -135,7 +135,7 @@ namespace TownOfHost
                     Lovers.LoversAddWin();
 
                     //追加勝利陣営
-                    foreach (var pc in PlayerCatch.AllPlayerControls.Where(pc => !CustomWinnerHolder.WinnerIds.Contains(pc.PlayerId) || pc.GetCustomRole() is CustomRoles.Turncoat or CustomRoles.AllArounder))
+                    foreach (var pc in PlayerCatch.AllPlayerControls.Where(pc => !CustomWinnerHolder.WinnerIds.Contains(pc.PlayerId)))
                     {
                         if (!pc.IsLovers() && !pc.Is(CustomRoles.Amanojaku))
                         {

@@ -176,7 +176,6 @@ class RoleInfoShower
                         CustomRoleManager.SortCustomRoles.DoIf(r => r.IsStartedRole(), r => rolelist.Add(r));
                         foreach (var customrole in rolelist.OrderBy(role => role.IsVanilla() is false))
                         {
-                            if (!Event.CheckRole(customrole)) continue;
                             if (customrole is CustomRoles.Phantom) continue;
                             // ボタン生成
                             var ToggleButton = Object.Instantiate(mouseMoveToggle, Scrollbargameobject.GetComponentInParent<Scroller>().Inner.transform);
@@ -247,9 +246,6 @@ class RoleInfoShower
                                     {
                                         var sb = new StringBuilder();
                                         if (Options.CustomRoleSpawnChances.TryGetValue(customrole, out var op)) UtilsShowOption.ShowChildrenSettings(op, ref sb, IsOmitted: false);
-                                        else if (customrole is CustomRoles.Braid) UtilsShowOption.ShowChildrenSettings(Options.CustomRoleSpawnChances[CustomRoles.Driver], ref sb, IsOmitted: false);
-                                        else if (customrole is CustomRoles.Altair) UtilsShowOption.ShowChildrenSettings(Options.CustomRoleSpawnChances[CustomRoles.Vega], ref sb, IsOmitted: false);
-                                        else if (customrole is CustomRoles.Nue) UtilsShowOption.ShowChildrenSettings(Options.CustomRoleSpawnChances[CustomRoles.Nue], ref sb, IsOmitted: false);
 
                                         if (sb.ToString() != "")
                                         {

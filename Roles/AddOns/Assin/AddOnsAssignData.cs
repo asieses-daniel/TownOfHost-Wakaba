@@ -26,13 +26,10 @@ namespace TownOfHost.Roles.AddOns.Common
         AssignOptionItem NeutralAssignTarget;
         static readonly CustomRoles[] InvalidRoles =
         {
-            CustomRoles.Emptiness,
             CustomRoles.Phantom,
             CustomRoles.GuardianAngel,
             CustomRoles.SKMadmate,
             CustomRoles.Jackaldoll,
-            CustomRoles.HASFox,
-            CustomRoles.HASTroll,
             CustomRoles.GM,
             CustomRoles.TaskPlayerB,
             CustomRoles.SpiritGuide
@@ -126,11 +123,6 @@ namespace TownOfHost.Roles.AddOns.Common
                     {
                         if (crewmates.Count == 0) break;
                         var selectedCrewmate = crewmates[rnd.Next(crewmates.Count)];
-                        if (data.Role is CustomRoles.Amnesia && selectedCrewmate.Is(CustomRoles.King))
-                        {
-                            crewmates.Remove(selectedCrewmate);
-                            continue;
-                        }
                         candidates.Add(selectedCrewmate);
                         crewmates.Remove(selectedCrewmate);
                     }

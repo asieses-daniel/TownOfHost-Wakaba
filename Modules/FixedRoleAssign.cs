@@ -37,7 +37,8 @@ public static class FixedRoleAssign
         {
             if (!role.IsMainRole() || role.IsVanilla()) continue;
             var r = role;
-            var opt = new PlayerSelectOptionItem(IdStart + (int)role, $"FixedAssign.{role}", TabGroup.MainSettings);
+            // 役職の番号(enum)は役職を追加・削除するとずれるので、役職ごとに固定の ConfigId から ID を作る
+            var opt = new PlayerSelectOptionItem(IdStart + CustomRoleManager.AllRolesInfo[role].ConfigId, $"FixedAssign.{role}", TabGroup.MainSettings);
             opt.SetParent(parent)
                 .SetOptionName(() => Utils.ColorString(UtilsRoleText.GetRoleColor(r), UtilsRoleText.GetRoleName(r)))
                 // 「固定」を選んでいて、その役職が出現する設定のときだけ表示する
@@ -93,7 +94,7 @@ public static class FixedRoleAssign
     public static bool IsDesyncRole(CustomRoles role)
     {
         var info = CustomRoleManager.GetRoleInfo(role);
-        return (info?.IsDesyncImpostor ?? false) || role is CustomRoles.Amnesiac || role.IsMadmate() || (role.IsNeutral() && role is not CustomRoles.Egoist);
+        return (info?.IsDesyncImpostor ?? false) || role.IsMadmate() || (role.IsNeutral());
     }
 
     /// <summary>

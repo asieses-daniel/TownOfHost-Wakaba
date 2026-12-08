@@ -174,7 +174,7 @@ namespace TownOfHost
                     OcCoVentUsePatch.timer += Time.fixedDeltaTime;
                     var kiruta = GameStates.IsInTask && !GameStates.Intro && (__instance.Is(CustomRoles.OneWolf));
                     //キルターゲットの上書き処理
-                    if (GameStates.IsInTask && !GameStates.Intro && ((!(__instance.Is(CustomRoleTypes.Impostor) || __instance.Is(CustomRoles.Egoist)) && (roleinfo?.IsDesyncImpostor ?? false)) || kiruta) && !__instance.Data.IsDead)
+                    if (GameStates.IsInTask && !GameStates.Intro && ((!(__instance.Is(CustomRoleTypes.Impostor)) && (roleinfo?.IsDesyncImpostor ?? false)) || kiruta) && !__instance.Data.IsDead)
                     {
                         PlayerControl target = null;
                         if (!__instance.CanUseKillButton()) target = null;
@@ -185,19 +185,6 @@ namespace TownOfHost
                 if (GameStates.task) GameStates.turntimer += Time.fixedDeltaTime;
             }
 
-            if (GameStates.InGame && !GameStates.Intro)
-            {
-                if (PlayerCatch.AllPlayerControls.Any(pc => pc.Is(CustomRoles.Monochromer)))
-                {
-                    if (Camouflage.PlayerSkins.TryGetValue(__instance.PlayerId, out var outfit))
-                    {
-                        __instance.Data.DefaultOutfit.ColorId = outfit.ColorId;
-                        __instance.Data.DefaultOutfit.HatId = outfit.HatId;
-                        __instance.Data.DefaultOutfit.SkinId = outfit.SkinId;
-                        __instance.Data.DefaultOutfit.VisorId = outfit.VisorId;
-                    }
-                }
-            }
 
             if (ReportDeadBodyPatch.DontReport.TryGetValue(__instance.PlayerId, out var data))
             {
@@ -317,7 +304,6 @@ namespace TownOfHost
                         Suffix.Append(CustomRoleManager.GetSuffixOthers(seer, target));
 
                         if ((Utils.IsActive(SystemTypes.Comms) && Options.CommsCamouflage.GetBool())
-                        || (seer.Is(CustomRoles.Monochromer) && seer.IsAlive())
                         //|| Camouflager.NowUse
                         )
                             RealName = $"<size=0>{RealName}</size> ";

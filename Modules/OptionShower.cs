@@ -39,7 +39,6 @@ namespace TownOfHost
                 pages.Add(gameoptionsb.ToString() + "\r\n");
             }
             //ゲームモードの表示
-            sb.Append($"{PresetOptionItem.Preset.GetName()}: {PresetOptionItem.Preset.GetString().Split("\n")[0].RemoveSizeTags()}\n\n");
             sb.Append($"{Options.GameMode.GetName()}: {Options.GameMode.GetString()}\n\n");
             if (Options.HideGameSettings.GetBool() && !AmongUsClient.Instance.AmHost)
             {

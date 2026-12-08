@@ -108,10 +108,10 @@ public sealed class Judge : RoleBase
 
         return role.GetCustomRoleTypes() switch
         {
-            CustomRoleTypes.Impostor => role is not CustomRoles.Tairou,
+            CustomRoleTypes.Impostor => true,
             CustomRoleTypes.Madmate => OptionCanKillMadMate.GetBool(),
             CustomRoleTypes.Neutral => OptionCanKillNeutrals.GetBool(),
-            CustomRoleTypes.Crewmate => role is CustomRoles.WolfBoy,
+            CustomRoleTypes.Crewmate => false,
             _ => false
         };
     }/*死んだら誤爆にするか悩む。

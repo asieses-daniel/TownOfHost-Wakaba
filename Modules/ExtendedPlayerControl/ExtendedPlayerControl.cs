@@ -343,7 +343,7 @@ namespace TownOfHost
             var role = player.GetCustomRole();
 
             if (
-            (Options.CanMakeMadmateCount.GetInt() <= PlayerCatch.SKMadmateNowCount && (player.Is(CustomRoleTypes.Impostor) || player.Is(CustomRoles.Egoist))) ||
+            (Options.CanMakeMadmateCount.GetInt() <= PlayerCatch.SKMadmateNowCount && (player.Is(CustomRoleTypes.Impostor))) ||
             player == null ||
             (player.Data.Role.Role != RoleTypes.Shapeshifter) || role.GetRoleInfo()?.BaseRoleType.Invoke() != RoleTypes.Shapeshifter)
             {
@@ -398,7 +398,7 @@ namespace TownOfHost
 
                 if (tage == null || tage.inVent || !tage.IsAlive()) continue;
                 if (IsOneclick && tage.GetCustomRole().GetCustomRoleTypes() == roletype && roletype is CustomRoleTypes.Impostor
-                && !tage.Is(CustomRoles.OneWolf) && !pc.Is(CustomRoles.OneWolf) && !pc.Is(CustomRoles.Amnesiac)) continue;
+                && !tage.Is(CustomRoles.OneWolf) && !pc.Is(CustomRoles.OneWolf)) continue;
 
                 var vector = tage.GetTruePosition() - psi;
                 float dis = vector.magnitude;
@@ -418,17 +418,7 @@ namespace TownOfHost
         {
             return
                 role is
-                CustomRoles.Egoist or
-                CustomRoles.Banker or
-                CustomRoles.DoppelGanger or
-                CustomRoles.Jackal or
-                CustomRoles.JackalMafia or
-                CustomRoles.JackalAlien or
-                CustomRoles.JackalWolf or
-                CustomRoles.Remotekiller or
-                CustomRoles.CountKiller or
-                CustomRoles.Fool or
-                CustomRoles.Altair;
+                CustomRoles.Jackal;
         }
         public static bool IsNeutralKiller(this PlayerControl player)
         {
@@ -442,7 +432,7 @@ namespace TownOfHost
                 return false;
             }
             // seerが死亡済で，霊界から死因が見える設定がON
-            if (!seer.IsAlive() && (Options.GhostCanSeeDeathReason.GetBool() || !Options.GhostOptions.GetBool()) && !seer.Is(CustomRoles.AsistingAngel))
+            if (!seer.IsAlive() && (Options.GhostCanSeeDeathReason.GetBool() || !Options.GhostOptions.GetBool()))
             {
                 return true;
             }
@@ -655,9 +645,9 @@ namespace TownOfHost
         {
             var plrole = player.GetCustomRole();
             var tgrole = target.GetCustomRole();
-            if (plrole.IsImpostor() || plrole is CustomRoles.Egoist)
+            if (plrole.IsImpostor())
             {
-                return tgrole.IsImpostor() || tgrole is CustomRoles.Egoist;
+                return tgrole.IsImpostor();
             }
             if (player.Is(CountTypes.Jackal))
             {
@@ -691,7 +681,7 @@ namespace TownOfHost
 
             if (IsOneclick && !player.AmOwner) return player.TryGetKilltarget(true);
 
-            if (player.AmOwner && GameStates.IsInTask && !GameStates.Intro && !(playerrole.IsImpostor() || playerrole is CustomRoles.Egoist) && (playerrole.GetRoleInfo()?.IsDesyncImpostor ?? false) && !player.Data.IsDead)
+            if (player.AmOwner && GameStates.IsInTask && !GameStates.Intro && !(playerrole.IsImpostor()) && (playerrole.GetRoleInfo()?.IsDesyncImpostor ?? false) && !player.Data.IsDead)
             {
                 return player.TryGetKilltarget();
             }

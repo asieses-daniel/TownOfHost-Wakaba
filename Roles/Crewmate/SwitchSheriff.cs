@@ -101,8 +101,9 @@ public sealed class SwitchSheriff : RoleBase, IKiller, ISchrodingerCatOwner
     {
         foreach (var neutral in CustomRolesHelper.AllStandardRoles.Where(x => x.IsNeutral()).ToArray())
         {
-            if (Event.CheckRole(neutral) is false) continue;
             if (neutral is CustomRoles.SchrodingerCat) continue;
+            // わかば村: 削除したエンプティネスの設定IDを空けておく(保存済みの設定が後ろの役職にずれないように)
+            if (neutral is CustomRoles.Fox) idOffset++;
             SetUpKillTargetOption(neutral, idOffset, true, CanKillNeutrals);
             idOffset++;
         }
@@ -272,10 +273,10 @@ public sealed class SwitchSheriff : RoleBase, IKiller, ISchrodingerCatOwner
 
         return cRole.GetCustomRoleTypes() switch
         {
-            CustomRoleTypes.Impostor => cRole is not CustomRoles.Tairou,
+            CustomRoleTypes.Impostor => true,
             CustomRoleTypes.Madmate => KillTargetOptions.TryGetValue(CustomRoles.Madmate, out var option) && option.GetBool(),
             CustomRoleTypes.Neutral => CanKillNeutrals.GetValue() == 0 || (!KillTargetOptions.TryGetValue(cRole, out var option) && option.GetBool()),
-            CustomRoleTypes.Crewmate => cRole is CustomRoles.WolfBoy,
+            CustomRoleTypes.Crewmate => false,
             _ => false,
         };
     }

@@ -42,11 +42,6 @@ namespace TownOfHost
         public static readonly bool ShowDiscordButton = false;
         // Discordサーバーの招待リンク / Discord Server Invite URL (Default: https://discord.gg/W5ug6hXB9V)
         public static readonly string DiscordInviteUrl = "";
-        // このフォークのGitHubリポジトリ(owner/name) / GitHub repository of this fork
-        public const string GitHubRepository = "asieses-daniel/TownOfHost-Wakaba";
-        public const string GitHubUrl = "https://github.com/" + GitHubRepository;
-        // ビルドされるDLLのファイル名(csprojのAssemblyNameと合わせる) / Built DLL name (match AssemblyName in the csproj)
-        public const string DllName = "TownOfHost-Wakaba";
         // ==========
         public const string OriginalForkId = "OriginalTOH"; // Don't Change The Value. / この値を変更しないでください。
         // == 認証設定 / Authentication Config ==
@@ -67,8 +62,8 @@ namespace TownOfHost
         //Sorry for many Japanese comments.
         public const string PluginGuid = "com.asieses-daniel.townofhost-wakaba";
         // Town Of Host-Wakaba 独自のバージョン(TOH-Kの番号とは無関係) / Wakaba's own version (unrelated to TOH-K's numbering)
-        public const string PluginVersion = "1.0.0";
-        public const string PluginShowVersion = "1.0.0";
+        public const string PluginVersion = "0.9.0";
+        public const string PluginShowVersion = "0.9.0";
         public const string ModVersion = PluginVersion;//リリースver用バージョン変更
         // 統計・実績・ログを保存するフォルダ名(TOH-Kとは別にする) / Folder for statistics, achievements and logs (kept apart from TOH-K)
         public const string DataFolderName = "TownOfHost_Wakaba";
@@ -120,7 +115,6 @@ namespace TownOfHost
         public static ConfigEntry<string> Preset5 { get; private set; }
         public static ConfigEntry<string> Preset6 { get; private set; }
         public static ConfigEntry<string> Preset7 { get; private set; }
-        public static ConfigEntry<string> SKey { get; private set; }
         public static ConfigEntry<string> JoinWord { get; private set; }
         public static ConfigEntry<string> RemoveWord { get; private set; }
         //Other Configs
@@ -280,7 +274,6 @@ namespace TownOfHost
             Preset5 = Config.Bind("Preset Name Options", "Preset5", "Preset_5");
             Preset6 = Config.Bind("Preset Name Options", "Preset6", "Preset_6");
             Preset7 = Config.Bind("Preset Name Options", "Preset7", "Preset_7");
-            SKey = Config.Bind("Other", "countdata", "141c2e1c");
             MessageWait = Config.Bind("Other", "MessageWait", 1f);
             LastKillCooldown = Config.Bind("Other", "LastKillCooldown", (float)30);
             LastShapeshifterCooldown = Config.Bind("Other", "LastShapeshifterCooldown", (float)30);
@@ -330,8 +323,6 @@ namespace TownOfHost
 
             Harmony.PatchAll(Assembly.GetExecutingAssembly());
             Application.quitting += new Action(UtilsOutputLog.SaveNowLog);
-            Application.quitting += new Action(SaveStatistics.Save);
-            Statistics.NowStatistics = SaveStatistics.Load();
         }
 
         public static bool IsCs()
@@ -359,8 +350,6 @@ namespace TownOfHost
         public static bool IsPublicRoomAllowed(bool AllowCS = true)
         {
             if (!VersionChecker.IsSupported)
-                return false;
-            if (ModUpdater.BlockPublicRoom != null && ModUpdater.BlockPublicRoom.Value == true)
                 return false;
             if (IsCs())
                 return AllowCS;
@@ -409,7 +398,6 @@ namespace TownOfHost
         Crewmate = CustomRoles.Crewmate,
         Jester = CustomRoles.Jester,
         PlagueDoctor = CustomRoles.PlagueDoctor,
-        Terrorist = CustomRoles.Terrorist,
         Lovers = CustomRoles.Lovers,
         RedLovers = CustomRoles.RedLovers,
         YellowLovers = CustomRoles.YellowLovers,
@@ -417,30 +405,14 @@ namespace TownOfHost
         GreenLovers = CustomRoles.GreenLovers,
         WhiteLovers = CustomRoles.WhiteLovers,
         PurpleLovers = CustomRoles.PurpleLovers,
-        MadonnaLovers = CustomRoles.MadonnaLovers,
         PureLovers = CustomRoles.PureLovers,
         OneLove = CustomRoles.OneLove,
-        Executioner = CustomRoles.Executioner,
         Arsonist = CustomRoles.Arsonist,
-        Egoist = CustomRoles.Egoist,
         Jackal = CustomRoles.Jackal,
-        Remotekiller = CustomRoles.Remotekiller,
         Chef = CustomRoles.Chef,
-        Monochromer = CustomRoles.Monochromer,
-        GrimReaper = CustomRoles.GrimReaper,
-        CountKiller = CustomRoles.CountKiller,
         Workaholic = CustomRoles.Workaholic,
-        MassMedia = CustomRoles.MassMedia,
-        SantaClaus = CustomRoles.SantaClaus,
-        DoppelGanger = CustomRoles.DoppelGanger,
         Vulture = CustomRoles.Vulture,
-        CurseMaker = CustomRoles.CurseMaker,
         Fox = CustomRoles.Fox,
-        PhantomThief = CustomRoles.PhantomThief,
-        MilkyWay = CustomRoles.Vega,
-        MadBetrayer = CustomRoles.MadBetrayer,
-        Strawdoll = CustomRoles.Strawdoll,
-        Missioneer = CustomRoles.Missioneer,
 
         TaskPlayerB = CustomRoles.TaskPlayerB,
     }
@@ -472,9 +444,5 @@ namespace TownOfHost
     public enum CombinationRoles
     {
         None,
-        AssassinandMerlin,
-        DriverandBraid,
-        FoolandNue,
-        VegaandAltair
     }
 }

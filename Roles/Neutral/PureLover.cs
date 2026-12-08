@@ -111,7 +111,7 @@ public sealed class PureLover : RoleBase, ISelfVoter
         IsUsed = true;
         SendRPC(byte.MaxValue);
 
-        if (target.IsLovers() || Lovers.OneLovePlayer.BelovedId == target.PlayerId || target.Is(CustomRoles.Vega) || target.Is(CustomRoles.Altair))
+        if (target.IsLovers() || Lovers.OneLovePlayer.BelovedId == target.PlayerId)
         {
             // 既に恋人がいる相手は失敗
             Logger.Info($"Player: {Player.name}, Target: {target.name} 相手が恋人のため失敗", "PureLover");

@@ -176,27 +176,37 @@ namespace TownOfHost
             var Debugver = "";
             if (Main.DebugVersion) Debugver = $"<{Main.ModColor}>☆Debug☆</color>";
             Subver = "";
-            Main.credentialsText = $"<{Main.ModColor}>{Main.ModName}</color> v{Main.PluginShowVersion}" + Debugver;
+            if (FindAGameManager._instance)
+            {
+                Main.credentialsText = $"<{Main.ModColor}>{Main.ModName}</color> v{Main.PluginShowVersion}" + Debugver;
 #if DEBUG
-            if (!GameStates.InGame) Main.credentialsText += $"\n<{Main.ModColor}>{ThisAssembly.Git.Branch}({ThisAssembly.Git.Commit})</color>";
+                if (!GameStates.InGame) Main.credentialsText += $"\n<{Main.ModColor}>{ThisAssembly.Git.Branch}({ThisAssembly.Git.Commit})</color>";
+#endif
+                var findGameCredentials = TMPTemplate.Create(
+                    "TOHCredentialsText",
+                    Main.credentialsText,
+                    fontSize: 2f,
+                    alignment: TextAlignmentOptions.Right,
+                    setActive: true);
+                findGameCredentials.transform.position = new Vector3(2.5f, -2.858f, 5f);
+#if DEBUG
+                findGameCredentials.transform.position += new Vector3(0, 0.185f);
+#endif
+                return findGameCredentials;
+            }
+
+            // わかば村: メインメニューでは背景の画像と重ならないよう、上部のヘッダー(名前と友達ボタンの間)に短く表示する
+            Main.credentialsText = $"<{Main.ModColor}>TOH-W</color> {Main.PluginShowVersion}" + Debugver;
+#if DEBUG
+            if (!GameStates.InGame) Main.credentialsText += $" <size=60%><{Main.ModColor}>{ThisAssembly.Git.Branch}({ThisAssembly.Git.Commit})</color></size>";
 #endif
             var credentials = TMPTemplate.Create(
                 "TOHCredentialsText",
                 Main.credentialsText,
-                fontSize: 2f,
+                fontSize: 2.5f,
                 alignment: TextAlignmentOptions.Right,
                 setActive: true);
-            credentials.transform.position = new Vector3(2.3419f, 2.29f, -5f);
-#if DEBUG
-            if (!GameStates.InGame) credentials.transform.position -= new Vector3(0f, 0.1218f, 0f);
-#endif
-            if (FindAGameManager._instance)
-            {
-                credentials.transform.position = new Vector3(2.5f, -2.858f, 5f);
-#if DEBUG
-                credentials.transform.position += new Vector3(0, 0.185f);
-#endif
-            }
+            credentials.transform.position = new Vector3(0.95f, 2.63f, -5f);
             return credentials;
         }
 
@@ -220,32 +230,65 @@ namespace TownOfHost
                 // TOH-Kのロゴ画像は使わず、Mod名を文字で表示する
                 // (ほかのボタンや表示がこのオブジェクトを親にしているので、オブジェクト自体は残す)
                 TohkLogo.sprite = null;
-                CreateTextLogo(logoTransform);
-                CreateMenuImage(logoTransform);
+                var aspectScaler = rightpanel.parent?.parent;
+                SetBackgroundImage(aspectScaler);
+                HideFrames(aspectScaler);
+                AddMenuBackdrops(rightpanel);
             }
-            /// <summary>わかば村: 右側のパネルいっぱいにイラストを表示する(ロゴはその上に重ねる)</summary>
-            static void CreateMenuImage(Transform parent)
+            /// <summary>
+            /// わかば村: 「プレイ」などを押したときに右側に出るメニューの後ろに、半透明の黒い板を敷く<br/>
+            /// (見出しの文字や線が背景の画像と重なって見えにくくならないようにする)
+            /// </summary>
+            static void AddMenuBackdrops(Transform blackScreen)
             {
-                var image = new GameObject("titleLogo_WakabaImage").AddComponent<SpriteRenderer>();
-                image.transform.SetParent(parent, false);
-                // パネルの中心に合わせ、ロゴより奥に置く
-                image.transform.localPosition = new(0f, -0.7f, 0.5f);
-                image.sprite = UtilsSprite.LoadSprite("TownOfHost.Resources.Wakaba.MenuImage.png", 160f);
-                image.sortingOrder = -1;
-                image.gameObject.SetActive(true);
+                var blackScreenRenderer = blackScreen?.GetComponent<SpriteRenderer>();
+                if (blackScreenRenderer == null) return;
+                foreach (var menuName in new[] { "GameModeButtons", "AccountButtons", "OnlineButtons", "EnterCodeButtons", "ReedemCode" })
+                {
+                    var menu = blackScreen.Find(menuName);
+                    if (menu == null) continue;
+                    var backdrop = new GameObject("WakabaMenuBackdrop").AddComponent<SpriteRenderer>();
+                    backdrop.transform.SetParent(menu, false);
+                    backdrop.sprite = blackScreenRenderer.sprite;
+                    backdrop.color = new Color(0f, 0f, 0f, 0.6f);
+                    // 元の黒い画面と同じ場所・大きさにして、メニューの中身より奥に置く
+                    var screenScale = blackScreen.lossyScale;
+                    var menuScale = menu.lossyScale;
+                    // 左のボタンに重ならないよう、少し小さくして右に寄せる
+                    backdrop.transform.localScale = new(screenScale.x / menuScale.x * 0.92f, screenScale.y / menuScale.y * 0.95f, 1f);
+                    backdrop.transform.position = new(blackScreen.position.x + 0.3f, blackScreen.position.y, menu.position.z + 1.5f);
+                }
             }
-            static void CreateTextLogo(Transform parent)
+            /// <summary>わかば村: 背景(宇宙船の画像)をタイトル画像(ロゴ入り)に差し替え、画面いっぱいに表示する</summary>
+            static void SetBackgroundImage(Transform aspectScaler)
             {
-                var text = new GameObject("titleLogo_Text").AddComponent<TextMeshPro>();
-                text.transform.SetParent(parent, false);
-                // わかば村: イラストの左上の空いているところに斜めに置く
-                text.transform.localPosition = new(-2.05f, 0.7f, 0f);
-                text.transform.localRotation = Quaternion.Euler(0f, 0f, 15f);
-                text.alignment = TextAlignmentOptions.Center;
-                text.enableWordWrapping = false;
-                text.fontSize = text.fontSizeMax = text.fontSizeMin = 3.0f;
-                text.text = $"<b><{Main.ModColor}>Town Of Host</color>\n<size=130%><{Main.ModColor}>-Wakaba-</color></size></b>";
-                text.gameObject.SetActive(true);
+                var background = aspectScaler?.Find("BackgroundTexture")?.GetComponent<SpriteRenderer>();
+                if (background == null || background.sprite == null) return;
+                var image = UtilsSprite.LoadSprite("TownOfHost.Resources.Wakaba.MenuImage.png", 100f);
+                if (image == null) return;
+                // 元の背景と同じ大きさになるようにする(元の背景は画面に合わせて拡大される)
+                var original = background.sprite;
+                var originalWidth = original.rect.width / original.pixelsPerUnit;
+                var texture = image.texture;
+                background.sprite = Sprite.Create(texture, new(0, 0, texture.width, texture.height), new(0.5f, 0.5f), texture.width / originalWidth);
+                // 元の背景は窓の部分がくり抜かれていて、奥の星空が見えるようになっているので、くり抜きをやめる
+                background.maskInteraction = SpriteMaskInteraction.None;
+            }
+            /// <summary>わかば村: 左右のパネルの枠と、右側の黒い画面を消して背景の画像が見えるようにする</summary>
+            static void HideFrames(Transform aspectScaler)
+            {
+                if (aspectScaler == null) return;
+                static void HideRenderer(Transform t)
+                {
+                    var sr = t?.GetComponent<SpriteRenderer>();
+                    if (sr != null) sr.enabled = false;
+                }
+                var rightPanel = aspectScaler.Find("RightPanel");
+                HideRenderer(rightPanel);
+                HideRenderer(rightPanel?.Find("MaskedBlackScreen"));
+                HideRenderer(rightPanel?.Find("ScreenCover"));
+                rightPanel?.Find("WindowShine")?.gameObject.SetActive(false);
+                HideRenderer(aspectScaler.Find("LeftPanel"));
             }
         }
         [HarmonyPatch(typeof(ModManager), nameof(ModManager.LateUpdate))]

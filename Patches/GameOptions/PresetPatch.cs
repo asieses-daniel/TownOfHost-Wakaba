@@ -1,19 +1,64 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using HarmonyLib;
+using TMPro;
 using TownOfHost.Modules;
-using TownOfHost.Roles.Core;
 using UnityEngine;
 using static TownOfHost.Translator;
 
 namespace TownOfHost;
 
+/// <summary>
+/// わかば村: ゲーム設定の「ゲーム・プリセット」画面<br/>
+/// 右側に「役職をリセットする」と、ユーザーが追加・編集・削除できるプリセット(最大6個)を並べる<br/>
+/// プリセットを押すとその設定になる。「編集」から名前の変更・今の設定での上書き・削除ができる
+/// </summary>
 [HarmonyPatch(typeof(GamePresetsTab))]
 class PresetMenu
 {
+    // 右側の列
+    const float ColumnX = 5.561f;
+    // 列のボタンを横に広げる倍率(右端はそのままで、左へ広げる)
+    const float ColumnWidth = 1.35f;
+    // 元のボタンの半分の幅(RowScale のとき)
+    const float ColumnHalfWidth = 1.83f;
+    const float ColumnCenterX = ColumnX - ColumnHalfWidth * (ColumnWidth - 1f);
+    const float ColumnTopY = 1.7467f;
+    const float RowSpacing = 0.75f;
+    const float RowScale = 1.05f;
+    // プリセットの色(上から順に使う)
+    static readonly Color32[] PresetColors =
+    [
+        new(143, 209, 79, 255),
+        new(110, 170, 60, 255),
+        new(80, 135, 45, 255),
+        new(60, 150, 110, 255),
+        new(45, 120, 95, 255),
+        new(35, 95, 75, 255),
+    ];
+    static readonly Color32 EditColor = new(70, 130, 230, 255);
+    static readonly Color32 AddColor = new(70, 70, 70, 255);
+    static readonly Color32 DeleteColor = new(190, 50, 50, 255);
+
+    static GamePresetsTab tab;
+    /// <summary>プリセット一覧として作ったもの(作り直すときに消す)</summary>
+    static readonly List<GameObject> listObjects = new();
+    /// <summary>編集欄として作ったもの</summary>
+    static readonly List<GameObject> editObjects = new();
+    static int editingIndex = -1;
+    static bool deleteConfirm;
+
     [HarmonyPatch(nameof(GamePresetsTab.Start)), HarmonyPostfix]
     public static void StartPostfixPatch(GamePresetsTab __instance)
     {
+        tab = __instance;
+        listObjects.Clear();
+        editObjects.Clear();
+        editingIndex = -1;
+        deleteConfirm = false;
+
         var AlternateRules = __instance.SecondPresetButton;
         AlternateRules.transform.localScale = new(0.6f, 0.6f);
         AlternateRules.transform.localPosition = new(-0.638f, 0.8f);//StandardRules
@@ -21,30 +66,182 @@ class PresetMenu
         StandardRules.transform.localScale = new(0.6f, 0.6f);
         StandardRules.transform.localPosition = new(-2.38f, 0.8f, 0);
 
-        var RoleReset = CreatePresetButton(GetString("RoleReset"), new Color32(255, 100, 255, byte.MaxValue), 0, () =>
+        CreateButton(GetString("RoleReset"), new Color32(255, 100, 255, byte.MaxValue), new(ColumnCenterX, ColumnTopY), RowScale, ColumnWidth, () =>
         {
+            if (!CheckHost()) return;
             ResetRoles();
             OptionItem.SyncAllOptions();
             OptionSaver.Save();
         });
 
-        // わかば村6人レギュ: MAP POLUS / インポスター イビルハッカー
-        var Wakaba6 = CreatePresetButton("わかば村6人レギュ\n<size=60%>イビルハッカー</size>", new Color32(143, 209, 79, byte.MaxValue), 1, () =>
+        // 一覧の下に、プリセットのファイルを扱う小さいボタン
+        const float fileButtonY = ColumnTopY - RowSpacing * (WakabaPresetStore.MaxPresets + 1) - 0.05f;
+        CreateButton("ファイルの場所を開く", AddColor, new(ColumnCenterX - 1.55f, fileButtonY), 0.6f, 1.2f, () =>
         {
-            ApplyWakabaRegulation(1, MapNames.Polus, CustomRoles.EvilHacker);
+            if (Main.IsAndroid()) return;
+            var path = WakabaPresetStore.FilePath;
+            UtilsOutputLog.OpenDirectory(File.Exists(path) ? path : Path.GetDirectoryName(path));
+        });
+        CreateButton("ファイルを読み直す", AddColor, new(ColumnCenterX + 0.95f, fileButtonY), 0.6f, 1.2f, () =>
+        {
+            CloseEditor(false);
+            WakabaPresetStore.Reload();
+            RebuildList();
         });
 
-        // わかば村7人レギュ: MAP POLUS / インポスター イビルハッカー / クルー マッドスニッチ・メイヤー
-        var Wakaba7 = CreatePresetButton("わかば村7人レギュ\n<size=60%>イビルハッカー・マッドスニッチ・メイヤー</size>", new Color32(110, 170, 60, byte.MaxValue), 2, () =>
-        {
-            ApplyWakabaRegulation(1, MapNames.Polus, CustomRoles.EvilHacker, CustomRoles.MadSnitch, CustomRoles.Mayor);
-        });
+        // ファイルを差し替えたときのため、開くたびに読み直す
+        WakabaPresetStore.Reload();
+        RebuildList();
+    }
 
-        // わかば村8人レギュ: MAP POLUS・AIRSHIP ランダム / インポスター2人 / 役職なし
-        var Wakaba8 = CreatePresetButton("わかば村8人レギュ\n<size=60%>インポスター2人</size>", new Color32(80, 135, 45, byte.MaxValue), 3, () =>
+    static bool CheckHost()
+    {
+        if (AmongUsClient.Instance.AmHost) return true;
+        Logger.seeingame(GetString("Message.OnlyHostCanLoadOptions"));
+        return false;
+    }
+
+    /// <summary>プリセットの一覧を作り直す</summary>
+    static void RebuildList()
+    {
+        foreach (var obj in listObjects) if (obj) UnityEngine.Object.Destroy(obj);
+        listObjects.Clear();
+
+        var presets = WakabaPresetStore.Presets;
+        for (var i = 0; i < presets.Count; i++)
         {
-            ApplyWakabaRegulation(2, null);
+            var index = i;
+            var data = presets[i];
+            var y = ColumnTopY - RowSpacing * (i + 1);
+            var summary = WakabaPresetStore.Summary(data);
+            var text = string.IsNullOrEmpty(summary) ? data.Name : $"{data.Name}\n<size=55%>{summary}</size>";
+            var button = CreateButton(text, PresetColors[i % PresetColors.Length], new(ColumnCenterX, y), RowScale, ColumnWidth, () =>
+            {
+                if (!CheckHost()) return;
+                WakabaPresetStore.Apply(index);
+            });
+            listObjects.Add(button.gameObject);
+
+            // プリセットのボタンの中の左端に、小さい「編集」ボタン
+            var edit = CreateButton(index == editingIndex ? "<b>編集中</b>" : "編集", EditColor, new(ColumnCenterX, y), 0.5f, 0.55f, () =>
+            {
+                if (!CheckHost()) return;
+                OpenEditor(index);
+            });
+            PlaceInsideLeft(edit, button);
+            listObjects.Add(edit.gameObject);
+        }
+
+        if (presets.Count < WakabaPresetStore.MaxPresets)
+        {
+            var y = ColumnTopY - RowSpacing * (presets.Count + 1);
+            var add = CreateButton($"＋ 今の設定を追加 ({presets.Count}/{WakabaPresetStore.MaxPresets})", AddColor, new(ColumnCenterX, y), RowScale, ColumnWidth, () =>
+            {
+                if (!CheckHost()) return;
+                var added = WakabaPresetStore.Add(WakabaPresetStore.NextDefaultName());
+                if (added < 0) return;
+                OpenEditor(added);
+            });
+            listObjects.Add(add.gameObject);
+        }
+    }
+
+    /// <summary>プリセットの編集欄(名前・上書き保存・削除・閉じる)を出す</summary>
+    static void OpenEditor(int index)
+    {
+        CloseEditor(false);
+        var data = WakabaPresetStore.Presets.ElementAtOrDefault(index);
+        if (data == null)
+        {
+            RebuildList();
+            return;
+        }
+        editingIndex = index;
+        deleteConfirm = false;
+
+        // 右の一覧(6個並んだとき)の「編集」ボタンと重ならない位置
+        const float left = -3.75f;
+        const float nameY = -1.95f;
+        const float buttonY = -2.85f;
+
+        // 名前の入力欄(押すと入力できる。Enter か、ほかを押すと決定)
+        var nameBox = CreateButton(data.Name, new Color32(30, 30, 30, 255), new(left + 2.3f, nameY), 0.95f, null);
+        editObjects.Add(nameBox.gameObject);
+        var textBox = nameBox.gameObject.AddComponent<TextBoxTMP>();
+        textBox.AllowEmail = false;
+        textBox.AllowSymbols = true;
+        textBox.AllowPaste = true;
+        textBox.tempTxt = new();
+        textBox.outputText = nameBox.buttonText;
+        textBox.compoText = "";
+        textBox.characterLimit = 20;
+        textBox.OnChange = new();
+        textBox.OnEnter = new();
+        textBox.OnFocusLost = new();
+        // SetText は自前で足した TextBoxTMP だと落ちるので、文字は直接入れる
+        textBox.text = textBox.outputText.text = data.Name;
+        void CommitName()
+        {
+            if (editingIndex != index) return;
+            var name = textBox.text;
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                textBox.text = textBox.outputText.text = WakabaPresetStore.Presets.ElementAtOrDefault(index)?.Name ?? "";
+                return;
+            }
+            WakabaPresetStore.Rename(index, name);
+            RebuildList();
+        }
+        textBox.OnEnter.AddListener((Action)CommitName);
+        textBox.OnFocusLost.AddListener((Action)CommitName);
+        nameBox.OnClick = new();
+        nameBox.OnClick.AddListener((Action)(() =>
+        {
+            // 押したら空にして、新しい名前を打てるようにする(空のまま決定したら元の名前に戻る)
+            textBox.text = textBox.outputText.text = "";
+            textBox.GiveFocus();
+        }));
+
+        var label = CreateLabel("名前(押して入力)", new(left - 1.2f, nameY));
+        editObjects.Add(label.gameObject);
+
+        var overwrite = CreateButton("今の設定で上書き保存", PresetColors[index % PresetColors.Length], new(left, buttonY), 0.62f, () =>
+        {
+            if (!CheckHost()) return;
+            WakabaPresetStore.Overwrite(index);
+            RebuildList();
         });
+        editObjects.Add(overwrite.gameObject);
+
+        PassiveButton delete = null;
+        delete = CreateButton("削除", DeleteColor, new(left + 2.05f, buttonY), 0.62f, () =>
+        {
+            if (!CheckHost()) return;
+            // 間違えて消さないよう、2回押したら消す
+            if (!deleteConfirm)
+            {
+                deleteConfirm = true;
+                delete.buttonText.text = "もう一度押すと削除";
+                return;
+            }
+            WakabaPresetStore.Delete(index);
+            CloseEditor(true);
+        });
+        editObjects.Add(delete.gameObject);
+
+        var close = CreateButton("閉じる", EditColor, new(left + 4.1f, buttonY), 0.62f, () => CloseEditor(true));
+        editObjects.Add(close.gameObject);
+
+        RebuildList();
+    }
+
+    static void CloseEditor(bool rebuild)
+    {
+        foreach (var obj in editObjects) if (obj) UnityEngine.Object.Destroy(obj);
+        editObjects.Clear();
+        editingIndex = -1;
+        deleteConfirm = false;
+        if (rebuild) RebuildList();
     }
 
     /// <summary>全役職の出現率を0にし、スロット指定も空にする</summary>
@@ -64,54 +261,98 @@ class PresetMenu
         }
     }
 
-    /// <summary>
-    /// わかば村のレギュレーションを適用する(指定役職は100%・1人)。
-    /// マップを指定したときはそのマップに固定する。null ならマップは変えない。
-    /// POLUS・AIRSHIP のランダムスポーンは ON にする。
-    /// </summary>
-    private static void ApplyWakabaRegulation(int impostors, MapNames? map, params CustomRoles[] roles)
+    static Transform Parent => GameSettingMenu.Instance.PresetsTab.AlternateRulesText.transform.parent;
+
+    /// <summary>inner を outer の中の左端(縦は真ん中)に置き、outer より手前に出す</summary>
+    static void PlaceInsideLeft(PassiveButton inner, PassiveButton outer)
     {
-        ResetRoles();
-        foreach (var role in roles)
+        var outerSprite = VisibleSprite(outer);
+        var innerSprite = VisibleSprite(inner);
+        if (!outerSprite || !innerSprite) return;
+        var outerBounds = outerSprite.bounds;
+        var innerBounds = innerSprite.bounds;
+        var margin = outerBounds.size.y * 0.15f;
+        var target = new Vector3(outerBounds.min.x + margin + innerBounds.extents.x, outerBounds.center.y);
+        var pos = inner.transform.position + (target - innerBounds.center);
+        inner.transform.position = new Vector3(pos.x, pos.y, outer.transform.position.z - 0.5f);
+
+        // 同じ描画順だと外側のボタンの後ろに隠れることがあるので、内側を1つ上にする
+        var order = outerSprite.sortingOrder + 1;
+        foreach (var renderer in inner.GetComponentsInChildren<SpriteRenderer>(true)) renderer.sortingOrder = order;
+        inner.buttonText.sortingOrder = Math.Max(inner.buttonText.sortingOrder, order + 1);
+
+        // 内側の文字はボタンの真ん中に出す
+        var innerText = inner.buttonText;
+        innerText.alignment = TextAlignmentOptions.Center;
+        var textPos = innerText.transform.position;
+        var textCenter = innerText.rectTransform.TransformPoint(innerText.rectTransform.rect.center);
+        innerText.transform.position = new Vector3(textPos.x + innerSprite.bounds.center.x - textCenter.x, textPos.y, textPos.z);
+
+        // 外側の当たり判定から内側の部分を外す(重なっていると両方押されてしまう)
+        var cut = innerSprite.bounds.max.x + margin * 0.5f;
+        foreach (var collider in outer.GetComponentsInChildren<BoxCollider2D>(true))
         {
-            if (Options.CustomRoleSpawnChances.TryGetValue(role, out var chance)) chance.SetValue(10, false, false);
-            // 人数オプションは値ではなくインデックスで持っているので、「1人」に当たるインデックスを入れる
-            if (Options.CustomRoleCounts.TryGetValue(role, out var count))
-                count.SetValue(count is IntegerOptionItem intOpt ? intOpt.Rule.GetNearestIndex(1) : 0, false, false);
+            var t = collider.transform;
+            var localCut = t.InverseTransformPoint(new Vector3(cut, 0, t.position.z)).x;
+            var right = collider.offset.x + collider.size.x / 2f;
+            var left = collider.offset.x - collider.size.x / 2f;
+            if (localCut <= left || localCut >= right) continue;
+            collider.offset = new Vector2((localCut + right) / 2f, collider.offset.y);
+            collider.size = new Vector2(right - localCut, collider.size.y);
         }
-
-        Main.NormalOptions.NumImpostors = impostors;
-        if (map is MapNames fixedMap) Main.NormalOptions.MapId = (byte)fixedMap;
-        GameManager.Instance?.LogicOptions?.SyncOptions();
-
-        if (Options.EnableRandomSpawn.CurrentValue is 0) Options.EnableRandomSpawn.SetValue(1, false, false);
-        if (Options.RandomSpawnPolus.CurrentValue is 0) Options.RandomSpawnPolus.SetValue(1, false, false);
-        if (Options.RandomSpawnAirship.CurrentValue is 0) Options.RandomSpawnAirship.SetValue(1, false, false);
-
-        OptionItem.SyncAllOptions();
-        OptionSaver.Save();
     }
 
-    private static PassiveButton CreatePresetButton(string text, Color32 color, int yNum, Action onClick)
+    /// <summary>ボタンの今見えている背景(押せる状態によって切り替わる)</summary>
+    static SpriteRenderer VisibleSprite(PassiveButton button)
     {
-        var setPresetButton = GameObject.Instantiate(GameSettingMenu.Instance.GamePresetsButton, GameSettingMenu.Instance.PresetsTab.AlternateRulesText.transform.parent);
-        if (setPresetButton)
-        {
-            setPresetButton.buttonText.text = text;
-            setPresetButton.buttonText.DestroyTranslator();
-            setPresetButton.inactiveSprites.GetComponent<SpriteRenderer>().color =
-            setPresetButton.activeSprites.GetComponent<SpriteRenderer>().color =
-            setPresetButton.selectedSprites.GetComponent<SpriteRenderer>().color = color;
-            setPresetButton.transform.localPosition = new Vector3(5.561f, 1.7467f - (0.89803f * yNum), 0);
-            setPresetButton.transform.localScale = new Vector3(1.25f, 1.25f, 0);
-            setPresetButton.OnClick = new();
-            setPresetButton.OnClick.AddListener(onClick);
+        foreach (var renderer in button.GetComponentsInChildren<SpriteRenderer>())
+            if (renderer.enabled) return renderer;
+        return null;
+    }
 
-            if (ControllerManager.Instance.CurrentUiState.MenuName == GameSettingMenu.Instance.PresetsTab.name)
-                ControllerManager.Instance.CurrentUiState.SelectableUiElements.Add(setPresetButton);
-            else
-                GameSettingMenu.Instance.PresetsTab.ControllerSelectable.Add(setPresetButton);
+    private static PassiveButton CreateButton(string text, Color32 color, Vector2 position, float scale, Action onClick)
+        => CreateButton(text, color, position, scale, 1f, onClick);
+
+    /// <param name="width">横だけ広げる(狭める)倍率。文字は伸ばさない</param>
+    private static PassiveButton CreateButton(string text, Color32 color, Vector2 position, float scale, float width, Action onClick)
+    {
+        var button = UnityEngine.Object.Instantiate(GameSettingMenu.Instance.GamePresetsButton, Parent);
+        if (!button) return button;
+        button.buttonText.DestroyTranslator();
+        button.buttonText.text = text;
+        button.inactiveSprites.GetComponent<SpriteRenderer>().color =
+        button.activeSprites.GetComponent<SpriteRenderer>().color =
+        button.selectedSprites.GetComponent<SpriteRenderer>().color = color;
+        button.transform.localPosition = new Vector3(position.x, position.y, 0);
+        button.transform.localScale = new Vector3(scale * width, scale, 0);
+        if (width != 1f)
+        {
+            // 文字は横に伸びないよう戻し、文字の枠だけボタンの幅に合わせる
+            var textTransform = button.buttonText.rectTransform;
+            var textScale = textTransform.localScale;
+            textTransform.localScale = new Vector3(textScale.x / width, textScale.y, textScale.z);
+            var size = textTransform.sizeDelta;
+            textTransform.sizeDelta = new Vector2(size.x * width, size.y);
         }
-        return setPresetButton;
+        button.OnClick = new();
+        if (onClick != null) button.OnClick.AddListener(onClick);
+
+        if (ControllerManager.Instance.CurrentUiState.MenuName == GameSettingMenu.Instance.PresetsTab.name)
+            ControllerManager.Instance.CurrentUiState.SelectableUiElements.Add(button);
+        else
+            GameSettingMenu.Instance.PresetsTab.ControllerSelectable.Add(button);
+        return button;
+    }
+
+    private static TextMeshPro CreateLabel(string text, Vector2 position)
+    {
+        var label = UnityEngine.Object.Instantiate(GameSettingMenu.Instance.PresetsTab.AlternateRulesText, Parent);
+        label.DestroyTranslator();
+        label.text = text;
+        label.alignment = TextAlignmentOptions.Right;
+        label.fontSizeMin = label.fontSizeMax = label.fontSize = 1.6f;
+        label.enableAutoSizing = false;
+        label.transform.localPosition = new Vector3(position.x, position.y, 0);
+        return label;
     }
 }

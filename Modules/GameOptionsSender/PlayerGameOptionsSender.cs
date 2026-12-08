@@ -208,11 +208,6 @@ namespace TownOfHost.Modules
                             opt.SetBool(BoolOptionNames.AnonymousVotes, false);
                         break;
                 }
-                if (role is CustomRoles.Egoist)
-                {
-                    AURoleOptions.ShapeshifterCooldown = DefaultShapeshiftCooldown.GetFloat();
-                    AURoleOptions.ShapeshifterDuration = DefaultShapeshiftDuration.GetFloat();
-                }
                 var roleClass = player.GetRoleClass();
                 if (roleClass == null)
                 {
@@ -331,7 +326,7 @@ namespace TownOfHost.Modules
                 bool HaveWatching = player.Is(CustomRoles.Watching);
 
                 if (HasRoleAddon && data.GiveWatching.GetBool()) HaveWatching = true;
-                if ((GhostCanSeeOtherVotes.GetBool() || !GhostOptions.GetBool()) && !player.Is(CustomRoles.AsistingAngel))
+                if ((GhostCanSeeOtherVotes.GetBool() || !GhostOptions.GetBool()))
                     HaveWatching |= true;
                 if (HaveWatching is false)
                 {

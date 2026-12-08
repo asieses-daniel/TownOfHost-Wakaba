@@ -275,11 +275,6 @@ namespace TownOfHost
                     {
                         Main.NormalOptions.MapId = 0;
                     }
-                    else
-                    {
-                        SelectRandomPreset();
-
-                    }
                 }
                 else
                 {
@@ -410,28 +405,7 @@ namespace TownOfHost
                 TemplateManager.SendTemplate("Start", noErr: true);
                 PlayerCatch.AllPlayerControls.Do(pc => Utils.ApplySuffix(pc, false, true));
 
-                var check = Statistics.CheckAdd(true);
-                if (check is not "") Logger.seeingame(check);
                 return false;
-            }
-            static void SelectRandomPreset()
-            {
-                if (Options.RandomPreset.GetBool())
-                {
-                    var rand = IRandom.Instance;
-                    List<byte> randompresets = new();
-                    if (Options.AddedPreset1.GetBool()) randompresets.Add(0);
-                    if (Options.AddedPreset2.GetBool()) randompresets.Add(1);
-                    if (Options.AddedPreset3.GetBool()) randompresets.Add(2);
-                    if (Options.AddedPreset4.GetBool()) randompresets.Add(3);
-                    if (Options.AddedPreset5.GetBool()) randompresets.Add(4);
-                    if (Options.AddedPreset6.GetBool()) randompresets.Add(5);
-                    if (Options.AddedPreset7.GetBool()) randompresets.Add(6);
-
-                    if (randompresets.Count <= 0) return;
-                    var presetId = randompresets[rand.Next(randompresets.Count)];
-                    PresetOptionItem.Preset.SetValue(presetId);
-                }
             }
         }
 

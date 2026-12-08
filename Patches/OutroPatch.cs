@@ -106,7 +106,6 @@ namespace TownOfHost
             CustomRoleManager.Dispose();
 
             Camouflage.PlayerSkins.Clear();
-            Statistics.Update();
         }
     }
     [HarmonyPatch(typeof(EndGameManager), nameof(EndGameManager.SetEverythingUp))]

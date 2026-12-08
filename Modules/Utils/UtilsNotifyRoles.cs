@@ -134,7 +134,7 @@ namespace TownOfHost
                     var lover = seer.GetLoverRole();
                     if (lover is not CustomRoles.NotAssigned and not CustomRoles.OneLove) SelfMark.Append(ColorString(GetRoleColor(lover), "♥"));
 
-                    if ((seerConnecting && role is not CustomRoles.WolfBoy)
+                    if ((seerConnecting)
                     || (seerConnecting && !seerisAlive)) SelfMark.Append(ColorString(GetRoleColor(CustomRoles.Connecting), "Ψ"));
 
                     if (Options.CurrentGameMode == CustomGameMode.TaskBattle)
@@ -284,7 +284,7 @@ namespace TownOfHost
                             else if (seer.Data.IsDead && !seer.Is(tageri) && tageri != CustomRoles.NotAssigned && !seerisone)
                                 TargetMark.Append(ColorString(GetRoleColor(tageri), "♥"));
 
-                            if (seerConnecting && targetsubrole.Contains(CustomRoles.Connecting) && (role is not CustomRoles.WolfBoy || !seerisAlive)
+                            if (seerConnecting && targetsubrole.Contains(CustomRoles.Connecting)
                             || (seer.Data.IsDead && !seerConnecting && targetsubrole.Contains(CustomRoles.Connecting))
                             ) //狼少年じゃないか死亡なら処理
                                 TargetMark.Append($"<#96514d>Ψ</color>");
@@ -333,7 +333,6 @@ namespace TownOfHost
                                 TargetDeathReason = $"<size=75%>({GetVitalText(target.PlayerId, seer.PlayerId.CanDeathReasonKillerColor() == true ? true : null)})</size>";
 
                             if (((IsActive(SystemTypes.Comms) && Options.CommsCamouflage.GetBool())
-                            || (role is CustomRoles.Monochromer && seerisAlive)
                             //|| Camouflager.NowUse
                             ))
                             {
@@ -473,7 +472,7 @@ namespace TownOfHost
                     var lover = seer.GetLoverRole();
                     if (lover is not CustomRoles.NotAssigned and not CustomRoles.OneLove) SelfMark.Append(ColorString(GetRoleColor(lover), "♥"));
 
-                    if ((seercone && role is not CustomRoles.WolfBoy)
+                    if ((seercone)
                     || (seercone && !seerisAlive)) SelfMark.Append(ColorString(GetRoleColor(CustomRoles.Connecting), "Ψ"));
 
                     //Markとは違い、改行してから追記されます。
@@ -627,7 +626,7 @@ namespace TownOfHost
                             else if (seer.Data.IsDead && !seer.Is(tageri) && tageri is not CustomRoles.NotAssigned and not CustomRoles.OneLove && !seerisone)
                                 TargetMark.Append(ColorString(GetRoleColor(tageri), "♥"));
 
-                            if (seercone && targetsubrole.Contains(CustomRoles.Connecting) && (role is not CustomRoles.WolfBoy || !seerisAlive)
+                            if (seercone && targetsubrole.Contains(CustomRoles.Connecting)
                             || (seer.Data.IsDead && !seercone && targetsubrole.Contains(CustomRoles.Connecting))
                             ) //狼少年じゃないか死亡なら処理
                                 TargetMark.Append($"<#96514d>Ψ</color>");

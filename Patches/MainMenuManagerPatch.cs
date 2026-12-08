@@ -113,18 +113,7 @@ namespace TownOfHost
 
         [HarmonyPatch(nameof(MainMenuManager.OpenFindGame))]
         [HarmonyPrefix]
-        public static bool ClickFindGame()
-        {
-            return !(VersionInfoManager.version == null || VersionInfoManager.allversion.DisableMM
-            || (VersionInfoManager.allversion != null && VersionInfoManager.allversion.DisableMM));
-        }
-        [HarmonyPatch(nameof(MainMenuManager.OpenEnterCodeMenu))]
-        [HarmonyPrefix]
-        public static bool ClickOpenEnterCodeMenu()
-        {
-            return !(VersionInfoManager.version != null && VersionInfoManager.version.DisableRoomJoin == true
-            && VersionInfoManager.allversion != null && VersionInfoManager.allversion.DisableRoomJoin == true);
-        }
+        public static bool ClickFindGame() => false; // マッチメイキング(ゲームを探す)は使わない
         [HarmonyPatch(nameof(MainMenuManager.ClickBackOnline))]
         [HarmonyPostfix]
         public static void ClickBackOnline(MainMenuManager __instance)
@@ -143,28 +132,9 @@ namespace TownOfHost
         public static void OpenMenuPostfix(MainMenuManager __instance)
         {
             var Findbuttongo = GameObject.Find("MainMenuManager/MainUI/AspectScaler/RightPanel/MaskedBlackScreen/OnlineButtons/AspectSize/Scaler/Find Game Button");
-
-            var codebuttongo = GameObject.Find("MainMenuManager/MainUI/AspectScaler/RightPanel/MaskedBlackScreen/OnlineButtons/AspectSize/Scaler/Enter Code Button");
-            var Codebutton = codebuttongo.transform.GetComponent<PassiveButton>();
-
-            var createbuttongameobject = GameObject.Find("MainMenuManager/MainUI/AspectScaler/RightPanel/MaskedBlackScreen/OnlineButtons/AspectSize/Scaler/Create Lobby Button");
-            var createbutton = createbuttongameobject.transform.GetComponent<PassiveButton>();
-
-            var version = VersionInfoManager.version;
-            var allVersion = VersionInfoManager.allversion;
-
             if (Findbuttongo)
             {
                 Findbuttongo.SetActive(false);
-            }
-            if (Codebutton && ((VersionInfoManager.version != null && VersionInfoManager.version.DisableRoomJoin == true) ||
-            VersionInfoManager.allversion != null && VersionInfoManager.allversion.DisableRoomJoin == true))
-            {
-                var buttonCollider = Codebutton.GetComponent<BoxCollider2D>();
-                buttonCollider.offset = new(100f, 100f);
-            }
-            if (Main.IsAndroid())
-            {
             }
 
             if (CredentialsPatch.TohkLogo != null)
@@ -178,9 +148,7 @@ namespace TownOfHost
                 var TMPobjct = GameObject.Find("MainMenuManager/MainUI/AspectScaler/RightPanel/MaskedBlackScreen/OnlineButtons/AspectSize/CrossplayWarning/CrossPlayText/Text_TMP");
 
                 var TMP = TMPobjct.transform.GetComponent<TextMeshPro>();
-                var cantJoin = VersionInfoManager.version != null && VersionInfoManager.version.DisableRoomJoin == true;
-                cantJoin |= VersionInfoManager.allversion != null && VersionInfoManager.allversion.DisableRoomJoin == true;
-                var text = Main.IsAndroid() ? Translator.GetString("CantAndroidCreateGame") : cantJoin ? Translator.GetString("CantPublickAndJoin") : "";
+                var text = Main.IsAndroid() ? Translator.GetString("CantAndroidCreateGame") : "";
                 TMP.SetText(text);
                 _ = new LateTask(() => TMP.SetText(text), 0.05f, "Set", true);
                 if (text == "") warning.SetActive(false);
@@ -194,9 +162,6 @@ namespace TownOfHost
             {
                 CredentialsPatch.TohkLogo?.gameObject?.SetActive(true);
             }
-        }
-        public static void DestroyButton()
-        {
         }
     }
     /// <summary>わかば村: メニュー画面右下の「クルーが横切る」ボタンは使わないので消す</summary>

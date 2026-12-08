@@ -25,12 +25,9 @@ namespace TownOfHost.Roles.AddOns.Common
         static readonly CustomRoles[] InvalidRoles =
         {
             CustomRoles.Phantom,
-            CustomRoles.Emptiness,
             CustomRoles.GuardianAngel,
             CustomRoles.SKMadmate,
             CustomRoles.Jackaldoll,
-            CustomRoles.HASFox,
-            CustomRoles.HASTroll,
             CustomRoles.GM,
             CustomRoles.TaskPlayerB,
             CustomRoles.SpiritGuide
@@ -97,22 +94,6 @@ namespace TownOfHost.Roles.AddOns.Common
             var rnd = IRandom.Instance;
             var candidates = new List<PlayerControl>();
             var validPlayers = PlayerCatch.AllPlayerControls.Where(pc => ValidRoles.Contains(pc.GetCustomRole()));
-            if (data.CrewmateMaximum != null)
-            {
-                var CrewmateMaximum = data.CrewmateMaximum.GetInt();
-                if (CrewmateMaximum > 0)
-                {
-                    var Crewmates = validPlayers.Where(pc
-                        => pc.Is(CustomRoles.WolfBoy)).ToList();
-                    for (var i = 0; i < CrewmateMaximum; i++)
-                    {
-                        if (Crewmates.Count == 0) break;
-                        var selectedImpostor = Crewmates[rnd.Next(Crewmates.Count)];
-                        candidates.Add(selectedImpostor);
-                        Crewmates.Remove(selectedImpostor);
-                    }
-                }
-            }
             if (data.ImpostorMaximum != null)
             {
                 var impostorMaximum = data.ImpostorMaximum.GetInt();

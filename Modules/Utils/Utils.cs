@@ -120,7 +120,7 @@ namespace TownOfHost
 
             if (seer.Is(CustomRoles.GM)) return true;
 
-            if (seer.Data.IsDead && (Options.GhostCanSeeKillflash.GetBool() || !Options.GhostOptions.GetBool()) && !seer.Is(CustomRoles.AsistingAngel) && target != seer) return true;
+            if (seer.Data.IsDead && (Options.GhostCanSeeKillflash.GetBool() || !Options.GhostOptions.GetBool()) && target != seer) return true;
             if (seer.Data.IsDead || killer == seer || target == seer) return false;
 
             //ラスポスで付いてるのに！とかが一応ありえる。
@@ -350,8 +350,7 @@ namespace TownOfHost
                 var sendtext = text;
                 if (sendtext.RemoveHtmlTags().RemoveDeltext("\n") != "")
                 {
-                    if (!VersionInfoManager.GetCustomFlag(1))
-                        sendtext = UnderlineRegex.Replace(text, m => $"<u><line-height=1.5em>{m.Groups[1].Value}</line-height></u>");
+                    sendtext = UnderlineRegex.Replace(text, m => $"<u><line-height=1.5em>{m.Groups[1].Value}</line-height></u>");
                     if (isTowSend && title == "") Main.MessagesToSend.Add(($" ", sendTo, $"{fir}{sendtext}"));
                     else Main.MessagesToSend.Add(($" ", sendTo, $"{fir}{title}\n{sendtext}"));
                 }

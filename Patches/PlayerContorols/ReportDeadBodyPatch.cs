@@ -16,6 +16,8 @@ namespace TownOfHost
         public static Dictionary<byte, string> ChengeMeetingInfo;
         public static Dictionary<byte, List<NetworkedPlayerInfo>> WaitReport = new();
         static bool Wait;
+        /// <summary>緊急ボタンの会議で、ボタンを押した人として見せる人 (OnReportDeadBody の中で役職が設定する)</summary>
+        public static PlayerControl ShownButtonReporter;
         public static bool Prefix(PlayerControl __instance, [HarmonyArgument(0)] NetworkedPlayerInfo target)
         {
             if (GameStates.IsMeeting || GameStates.IsLobby || Wait) return false;
@@ -258,7 +260,7 @@ namespace TownOfHost
 
             Wait = true;
             GameStates.task = false;
-            bool IsMeetingBlackout = Options.ExCallMeetingBlackout.GetBool() || CustomRoles.Monochromer.IsEnable() || GameStates.AlreadyDied;
+            bool IsMeetingBlackout = Options.ExCallMeetingBlackout.GetBool() || GameStates.AlreadyDied;
             IsMeetingBlackout &= (Options.firstturnmeeting && MeetingStates.FirstMeeting) is false;
 
             DisableDevice.StartMeeting();
@@ -323,6 +325,18 @@ namespace TownOfHost
                 UtilsNotifyRoles.ExtendedMeetingText = $"<color={colorcode}><u>★" + GetString(Meetinginfo) + "</u></color>";
                 RpcSyncMeetingInfo(reporter, target, null, UtilsNotifyRoles.ExtendedMeetingText);
             }
+
+            // ボタンを押した人の見た目を差し替える (ボタン狂信者など)
+            var shownReporter = reporter;
+            if (target == null && Meetinginfo == "" && ShownButtonReporter != null && meetingInfo == UtilsNotifyRoles.ExtendedMeetingText)
+            {
+                shownReporter = ShownButtonReporter;
+                MeetingHudPatch.Oniku = Translator.GetString("Meeting.Button") + "\n　" + string.Format(Translator.GetString("Meeting.Shoushu"), UtilsName.GetPlayerColor(shownReporter.PlayerId, true));
+                UtilsNotifyRoles.ExtendedMeetingText = "<u>★".Color(Palette.PlayerColors[Camouflage.PlayerSkins[shownReporter.PlayerId].ColorId]) + "<#ffffff>" + Translator.GetString("MI.Bot") + "</u></color>";
+                RpcSyncMeetingInfo(shownReporter, target);
+            }
+            ShownButtonReporter = null;
+
             _ = new LateTask(() =>
             {
                 foreach (var pc in PlayerCatch.AllPlayerControls)
@@ -346,13 +360,13 @@ namespace TownOfHost
 
                 MeetingTimeManager.OnReportDeadBody();
                 InnerNetClientPatch.DontTouch = true;
-                MeetingRoomManager.Instance.AssignSelf(reporter, target);
-                DestroyableSingleton<HudManager>.Instance.OpenMeetingRoom(reporter);
-                reporter.StartMeeting(target);
+                MeetingRoomManager.Instance.AssignSelf(shownReporter, target);
+                DestroyableSingleton<HudManager>.Instance.OpenMeetingRoom(shownReporter);
+                shownReporter.StartMeeting(target);
                 _ = new LateTask(() =>
                 {
                     CustomRpcSender.Create("StartMeeting")
-                    .AutoStartRpc(reporter.NetId, RpcCalls.StartMeeting)
+                    .AutoStartRpc(shownReporter.NetId, RpcCalls.StartMeeting)
                     .Write(target?.PlayerId ?? byte.MaxValue)
                     .EndRpc()
                     .SendMessage();

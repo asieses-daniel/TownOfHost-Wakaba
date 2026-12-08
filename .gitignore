@@ -5,3 +5,6 @@ FodyWeavers.xsd
 memo.md
 # わかば村: 身内の名前を含む役職名の切り替え(公開しない)
 Private/
+# わかば村: プリセットの保存ファイル(ゲームの TOH_WAKABA_DATA に置くもの。リポジトリには入れない)
+WakabaPresets*.json
+TOH_WAKABA_DATA/

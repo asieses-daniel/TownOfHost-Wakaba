@@ -466,7 +466,7 @@ public static class MeetingHudPatch
                     switch (subRole)
                     {
                         case CustomRoles.Connecting:
-                            if ((seer.Is(CustomRoles.Connecting) && !seer.Is(CustomRoles.WolfBoy)) || seer.Data.IsDead)
+                            if ((seer.Is(CustomRoles.Connecting)) || seer.Data.IsDead)
                                 sb.Append(Utils.ColorString(UtilsRoleText.GetRoleColor(CustomRoles.Connecting), "Ψ"));
                             continue;
                     }

@@ -117,8 +117,8 @@ namespace TownOfHost.Roles.Neutral
                 return;
             }
             var targetrole = target.GetCustomRole();
-            if ((targetrole is CustomRoles.King or CustomRoles.Jackal or CustomRoles.Jackaldoll or CustomRoles.Merlin or CustomRoles.AlienHijack)
-            || ((targetrole.IsImpostor() || targetrole is CustomRoles.Egoist) && !OptionImpostorCanSidekick.GetBool()))
+            if ((targetrole is CustomRoles.Jackal or CustomRoles.Jackaldoll)
+            || ((targetrole.IsImpostor()) && !OptionImpostorCanSidekick.GetBool()))
             {
                 ResetCooldown = false;
                 return;

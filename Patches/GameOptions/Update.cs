@@ -217,7 +217,7 @@ namespace TownOfHost
                         var chm = option.OptionHedder.GetComponent<CategoryHeaderMasked>();
                         chm.Background.color = UtilsRoleText.GetRoleColor(NowRoleTab);
                         chm.Title.text = NowRoleTab.IsBuffAddon() || NowRoleTab.IsDebuffAddon() || NowRoleTab.IsLovers() ||
-                        NowRoleTab is CustomRoles.Amanojaku or CustomRoles.Twins ? "<b>Assign Setting</b>" : "<b>Role Setting</b>";
+                        NowRoleTab is CustomRoles.Amanojaku ? "<b>Assign Setting</b>" : "<b>Role Setting</b>";
                         if (NowRoleTab.IsCombinationRole()) chm.Title.text = $"<b>{NowRoleTab} Setting</b>";
                         if (henabled) offset -= -0.23f;
                     }
@@ -363,10 +363,6 @@ namespace TownOfHost
                                     var v = OptionShower.Checkenabled(option.Parent);
                                     enabled = v is not null && option.Parent.GetBool();
                                 }
-                        }
-                        if (!Event.CheckRole(option.CustomRole))
-                        {
-                            enabled = false;
                         }
                     }
                     var opt = option.OptionBehaviour.LabelBackground;

@@ -98,7 +98,7 @@ namespace TownOfHost.Modules.ChatManager
                 ChatUpdatePatch.DoBlockChat = true;
                 var rd = IRandom.Instance;
                 string msg;
-                List<CustomRoles> roles = Enum.GetValues(typeof(CustomRoles)).Cast<CustomRoles>().Where(role => (role.IsLovers() || role.IsCrewmate() || role.IsImpostorTeam() || role.IsNeutral()) && Event.CheckRole(role)).ToList();
+                List<CustomRoles> roles = Enum.GetValues(typeof(CustomRoles)).Cast<CustomRoles>().Where(role => (role.IsLovers() || role.IsCrewmate() || role.IsImpostorTeam() || role.IsNeutral())).ToList();
                 string[] specialTexts = new string[] { "bt" };
 
                 for (int i = chatHistory.Count; i < 30; i++)

@@ -15,7 +15,6 @@ namespace TownOfHost
     public enum CustomGameMode
     {
         // わかば村: かくれんぼ・スタンダードかくれんぼ・サドンデス・マーダーミステリーは削除した
-        // 戦績(Statistics)はこの番号で保存しているので、残したモードの番号は変えない
         Standard = 0,
         TaskBattle = 2,
         All = int.MaxValue
@@ -254,14 +253,6 @@ namespace TownOfHost
 
         // ランダムマップ
         // ランダムプリセット
-        public static OptionItem RandomPreset;
-        public static OptionItem AddedPreset1;
-        public static OptionItem AddedPreset2;
-        public static OptionItem AddedPreset3;
-        public static OptionItem AddedPreset4;
-        public static OptionItem AddedPreset5;
-        public static OptionItem AddedPreset6;
-        public static OptionItem AddedPreset7;
 
         // ランダムスポーン
         public static OptionItem EnableRandomSpawn;
@@ -540,7 +531,6 @@ namespace TownOfHost
             return (SuffixModes)SuffixMode.GetValue();
         }
 
-        public static int SnitchExposeTaskLeft = 1;
 
         public static bool IsLoaded = false;
         public static int GetRoleCount(CustomRoles role)
@@ -564,9 +554,12 @@ namespace TownOfHost
             if (IsLoaded) return;
             OptionSaver.Initialize();
             // プリセット
+            // わかば村: プリセットの切り替えは「ゲーム・プリセット」画面のプリセットで行うので、設定画面には出さない
+            // (中身の保存先として使っているので、オプション自体は残す)
             PresetOptionItem.Preset = PresetOptionItem.Create(0, TabGroup.MainSettings)
                 .SetColor(new Color32(204, 204, 0, 255))
-                .SetHeader(true);
+                .SetHeader(true)
+                .SetHidden(true);
 
             // ゲームモード
             GameMode = StringOptionItem.Create(1, "GameMode", gameModes, 0, TabGroup.MainSettings, false)
@@ -1060,31 +1053,6 @@ namespace TownOfHost
                     OptionItem.SyncAllOptions();
                     OptionSaver.Save();
                 });
-            RandomPreset = BooleanOptionItem.Create(113500, "RandomPreset", false, TabGroup.MainSettings, true)
-                .SetHeader(true)
-                .SetColorcode("#49a484");
-            AddedPreset1 = BooleanOptionItem.Create(113501, "RandomPreset", false, TabGroup.MainSettings, true)
-                .SetOptionName(() => string.Format(Translator.GetString("AddedPreset"), Main.Preset1.Value))
-                .SetParent(RandomPreset);
-            AddedPreset2 = BooleanOptionItem.Create(113502, "RandomPreset", false, TabGroup.MainSettings, true)
-                .SetOptionName(() => string.Format(Translator.GetString("AddedPreset"), Main.Preset2.Value))
-                .SetParent(RandomPreset);
-            AddedPreset3 = BooleanOptionItem.Create(113503, "RandomPreset", false, TabGroup.MainSettings, true)
-                .SetOptionName(() => string.Format(Translator.GetString("AddedPreset"), Main.Preset3.Value))
-                .SetParent(RandomPreset);
-            AddedPreset4 = BooleanOptionItem.Create(113504, "RandomPreset", false, TabGroup.MainSettings, true)
-                .SetOptionName(() => string.Format(Translator.GetString("AddedPreset"), Main.Preset4.Value))
-                .SetParent(RandomPreset);
-            AddedPreset5 = BooleanOptionItem.Create(113505, "RandomPreset", false, TabGroup.MainSettings, true)
-                .SetOptionName(() => string.Format(Translator.GetString("AddedPreset"), Main.Preset5.Value))
-                .SetParent(RandomPreset);
-            AddedPreset6 = BooleanOptionItem.Create(113506, "RandomPreset", false, TabGroup.MainSettings, true)
-                .SetOptionName(() => string.Format(Translator.GetString("AddedPreset"), Main.Preset6.Value))
-                .SetParent(RandomPreset);
-            AddedPreset7 = BooleanOptionItem.Create(113507, "RandomPreset", false, TabGroup.MainSettings, true)
-                .SetOptionName(() => string.Format(Translator.GetString("AddedPreset"), Main.Preset7.Value))
-                .SetParent(RandomPreset);
-
             DisableTaskWin = BooleanOptionItem.Create(1_000_200, "DisableTaskWin", false, TabGroup.MainSettings, false)
                 .SetHeader(true)
                 .SetColorcode("#ccff00");

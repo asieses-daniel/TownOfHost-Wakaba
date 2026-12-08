@@ -92,7 +92,7 @@ public sealed class MadSnitch : RoleBase, IKillFlashSeeable, IDeathReasonSeeable
     {
         if (!KnowsImpostor()) return;
 
-        foreach (var impostor in PlayerCatch.AllPlayerControls.Where(player => player.Is(CustomRoleTypes.Impostor) || player.Is(CustomRoles.WolfBoy)))
+        foreach (var impostor in PlayerCatch.AllPlayerControls.Where(player => player.Is(CustomRoleTypes.Impostor)))
         {
             NameColorManager.Add(Player.PlayerId, impostor.PlayerId, Player.GetRoleColorCode());
         }
@@ -116,8 +116,6 @@ public sealed class MadSnitch : RoleBase, IKillFlashSeeable, IDeathReasonSeeable
             // インポスター→MadSnitchではない
             !seer.Is(CustomRoleTypes.Impostor) ||
             //  狼少年の場合は除く
-            seer.Is(CustomRoles.WolfBoy) ||
-
             seen.GetRoleClass() is not MadSnitch madSnitch ||
             // インポスター側の視認に必要なタスクをまだ完了していない
             !madSnitch.IsExposedToImpostor())

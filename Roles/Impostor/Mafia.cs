@@ -75,13 +75,13 @@ public sealed class Mafia : RoleBase, IImpostor, IUsePhantomButton
         ResetCooldown = false;
         if (!SKMad || Options.CanMakeMadmateCount.GetInt() <= PlayerCatch.SKMadmateNowCount) return;
         var target = Player.GetKillTarget(true);
-        if (target == null || target.GetCustomRole() is CustomRoles.King or CustomRoles.Merlin or CustomRoles.AlienHijack || target.IsTeammate(Player)) return;
+        if (target == null || target.IsTeammate(Player)) return;
 
         SKMad = false;
         SendRPC();
         Player.RpcProtectedMurderPlayer(target);
         target.RpcProtectedMurderPlayer(Player);
-        target.RpcProtectedMurderPlayer(target); target.RpcSetCustomRole(Player.Is(CustomRoles.JackalWolf) ? CustomRoles.Jackaldoll : CustomRoles.SKMadmate, log: null);
+        target.RpcProtectedMurderPlayer(target); target.RpcSetCustomRole(CustomRoles.SKMadmate, log: null);
         UtilsGameLog.AddGameLog($"SideKick", string.Format(GetString("log.Sidekick"), UtilsName.GetPlayerColor(target, true) + $"({UtilsRoleText.GetTrueRoleName(target.PlayerId)})", UtilsName.GetPlayerColor(Player, true)));
         target.RpcSetCustomRole(CustomRoles.SKMadmate);
         target.RpcSetRole(Options.SkMadCanUseVent.GetBool() ? RoleTypes.Engineer : RoleTypes.Crewmate, true);

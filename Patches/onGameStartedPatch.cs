@@ -248,7 +248,7 @@ namespace TownOfHost
                 Dictionary<(byte, byte), RoleTypes> rolesMap = new();
                 foreach (var (role, info) in CustomRoleManager.AllRolesInfo)
                 {
-                    if (info.IsDesyncImpostor || role is CustomRoles.Amnesiac || role.IsMadmate() || (role.IsNeutral() && role is not CustomRoles.Egoist))
+                    if (info.IsDesyncImpostor || role.IsMadmate() || (role.IsNeutral()))
                     {
                         AssignDesyncRole(role, AllPlayers, senders, rolesMap, BaseRole: info.BaseRoleType.Invoke());
                     }
@@ -401,7 +401,7 @@ namespace TownOfHost
                     if (role.IsVanilla()) continue;
                     if (CustomRoleManager.GetRoleInfo(role)?.IsDesyncImpostor is true) continue;
                     if (role.IsMadmate()) continue;
-                    if (role.IsNeutral() && role is not CustomRoles.Egoist) continue;
+                    if (role.IsNeutral()) continue;
                     var baseRoleTypes = role.GetRoleTypes() switch
                     {
                         RoleTypes.Impostor => Impostors,
@@ -498,7 +498,7 @@ namespace TownOfHost
                 PlayerState.GetByPlayerId(player.PlayerId).SetMainRole(role);
                 Logger.Info("役職設定:" + player?.Data?.GetLogPlayerName() + " = " + role.ToString(), "AssignRolesDesync");
 
-                var selfRole = player.PlayerId == hostId ? hostBaseRole : (role.IsCrewmate() ? RoleTypes.Crewmate : (role.IsMadmate() ? RoleTypes.Phantom : (role.IsNeutral() && role is not CustomRoles.Egoist && !BaseRole.IsCrewmate() ? RoleTypes.Crewmate : BaseRole)));
+                var selfRole = player.PlayerId == hostId ? hostBaseRole : (role.IsCrewmate() ? RoleTypes.Crewmate : (role.IsMadmate() ? RoleTypes.Phantom : (role.IsNeutral() && !BaseRole.IsCrewmate() ? RoleTypes.Crewmate : BaseRole)));
                 var othersRole = player.PlayerId == hostId ? RoleTypes.Crewmate : RoleTypes.Scientist;
 
                 foreach (var target in PlayerCatch.AllPlayerControls)
@@ -594,7 +594,7 @@ namespace TownOfHost
             {
                 if (CustomRoleManager.GetRoleInfo(role)?.IsDesyncImpostor == true) continue;
                 if (role.IsMadmate()) continue;
-                if (role.IsNeutral() && role is not CustomRoles.Egoist) continue;
+                if (role.IsNeutral()) continue;
                 if (role.GetRoleTypes() == roleTypes)
                     count += role.GetRealCount() - FixedRoleAssign.PreAssignedCount(role);
             }

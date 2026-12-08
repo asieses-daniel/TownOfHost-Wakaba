@@ -12,7 +12,7 @@ namespace TownOfHost
         /// <summary>すべての属性</summary>
         public static readonly CustomRoles[] AllAddOns = EnumHelper.GetAllValues<CustomRoles>().Where(role => role > CustomRoles.NotAssigned).ToArray();
         /// <summary>スタンダードモードで出現できるすべての役職</summary>
-        public static readonly CustomRoles[] AllStandardRoles = AllRoles.Where(role => role is not (CustomRoles.HASFox or CustomRoles.HASTroll or CustomRoles.TaskPlayerB)).ToArray();
+        public static readonly CustomRoles[] AllStandardRoles = AllRoles.Where(role => role is not (CustomRoles.TaskPlayerB)).ToArray();
         /// <summary>HASモードで出現できるすべての役職</summary>
         public static readonly CustomRoleTypes[] AllRoleTypes = EnumHelper.GetAllValues<CustomRoleTypes>();
 
@@ -37,9 +37,9 @@ namespace TownOfHost
             var roleInfo = role.GetRoleInfo();
             if (roleInfo != null)
                 return roleInfo.CustomRoleType == CustomRoleTypes.Neutral || role == CustomRoles.Jackaldoll;
-            return role is CustomRoles.HASTroll or CustomRoles.HASFox or CustomRoles.Emptiness;
+            return false;
         }
-        public static bool IsCrewmate(this CustomRoles role) => role.GetRoleInfo()?.CustomRoleType == CustomRoleTypes.Crewmate || (role is not CustomRoles.Amanojaku and not CustomRoles.GM and not CustomRoles.Twins and not CustomRoles.Faction && !role.IsImpostorTeam() && role > 0 && !role.IsAddOn() && !role.IsGhostRole() && !role.IsLovers() && !role.IsNeutral());
+        public static bool IsCrewmate(this CustomRoles role) => role.GetRoleInfo()?.CustomRoleType == CustomRoleTypes.Crewmate || (role is not CustomRoles.Amanojaku and not CustomRoles.GM and not CustomRoles.Faction && !role.IsImpostorTeam() && role > 0 && !role.IsAddOn() && !role.IsGhostRole() && !role.IsLovers() && !role.IsNeutral());
         public static bool IsVanilla(this CustomRoles role)
         {
             return
@@ -145,34 +145,15 @@ namespace TownOfHost
                 CustomRoles.Sunglasses
                 ;
         }
-        public static bool IsCombinationRole(this CustomRoles role) => role is
-        CustomRoles.Assassin or CustomRoles.Merlin or
-        CustomRoles.Driver or CustomRoles.Braid or
-        CustomRoles.Vega or CustomRoles.Altair or
-        CustomRoles.Fool or CustomRoles.Nue;
-        public static CustomRoles GetCombination(this CustomRoles role)
-        {
-            if (role.IsCombinationRole() is false) return CustomRoles.NotAssigned;
-
-            switch (role)
-            {
-                case CustomRoles.Assassin: return CustomRoles.Merlin;
-                case CustomRoles.Merlin: return CustomRoles.Assassin;
-                case CustomRoles.Driver: return CustomRoles.Braid;
-                case CustomRoles.Braid: return CustomRoles.Driver;
-                case CustomRoles.Vega: return CustomRoles.Altair;
-                case CustomRoles.Altair: return CustomRoles.Vega;
-                case CustomRoles.Fool: return CustomRoles.Nue;
-                case CustomRoles.Nue: return CustomRoles.Fool;
-            }
-            return CustomRoles.NotAssigned;
-        }
+        // わかば村: 2人1組の役職(コンビネーション役職)は今はない
+        public static bool IsCombinationRole(this CustomRoles role) => false;
+        public static CustomRoles GetCombination(this CustomRoles role) => CustomRoles.NotAssigned;
         public static bool IsMainRole(this CustomRoles role) => role < CustomRoles.NotAssigned;
         public static bool IsCrewmate(this RoleTypes role) =>
             role is RoleTypes.Crewmate or RoleTypes.CrewmateGhost or
                     RoleTypes.Engineer or RoleTypes.GuardianAngel or RoleTypes.SpiritGuide or
                     RoleTypes.Noisemaker or RoleTypes.Scientist or RoleTypes.Tracker or RoleTypes.Detective or RoleTypes.Judge;
-        public static bool IsSubRole(this CustomRoles role) => role.IsAddOn() || role.IsLovers() || role.IsGhostRole() || role is CustomRoles.Amanojaku or CustomRoles.Twins or CustomRoles.Faction;
+        public static bool IsSubRole(this CustomRoles role) => role.IsAddOn() || role.IsLovers() || role.IsGhostRole() || role is CustomRoles.Amanojaku or CustomRoles.Faction;
         public static bool IsLovers(this CustomRoles roles, bool checkonelover = true)
         {
             if (roles is CustomRoles.OneLove && checkonelover) return true;
@@ -184,7 +165,6 @@ namespace TownOfHost
             CustomRoles.GreenLovers or
             CustomRoles.WhiteLovers or
             CustomRoles.PurpleLovers or
-            CustomRoles.MadonnaLovers or
             CustomRoles.PureLovers;
         }
         public static bool IsLovers(this PlayerControl pc, bool checkonelover = true)
@@ -215,21 +195,11 @@ namespace TownOfHost
         public static bool IsGhostRole(this CustomRoles role)
         {
             return role is CustomRoles.GuardianAngel
-                        or CustomRoles.Ghostbuttoner
-                        or CustomRoles.GhostNoiseSender
-                        or CustomRoles.GhostReseter
-                        or CustomRoles.GhostRumour
-                        or CustomRoles.DemonicTracker
-                        or CustomRoles.DemonicVenter
-                        or CustomRoles.DemonicCrusher
-                        or CustomRoles.DemonicSupporter
-                        or CustomRoles.AsistingAngel
                         or CustomRoles.SpiritGuide
                         ;
         }
         public static bool IsStartedRole(this CustomRoles role) => role is not
-            CustomRoles.NotAssigned and not CustomRoles.TaskPlayerB and not CustomRoles.HASFox and not
-             CustomRoles.HASTroll and not CustomRoles.MMArcher;
+            CustomRoles.NotAssigned and not CustomRoles.TaskPlayerB;
         public static bool CheckGuesser() => GuessManager.IsGuesserEnabled();
         public static CustomRoleTypes GetCustomRoleTypes(this CustomRoles role)
         {
@@ -299,7 +269,6 @@ namespace TownOfHost
             return role switch
             {
                 CustomRoles.GM => RoleTypes.GuardianAngel,
-                CustomRoles.Emptiness => RoleTypes.CrewmateGhost,
                 CustomRoles.SKMadmate => Options.SkMadCanUseVent.GetBool() ? RoleTypes.Engineer : RoleTypes.Crewmate,
 
                 _ => role.IsImpostor() ? RoleTypes.Impostor : RoleTypes.Crewmate,
@@ -317,6 +286,5 @@ namespace TownOfHost
         TaskPlayer,
         GrimReaper,
         Fox,
-        MilkyWay
     }
 }

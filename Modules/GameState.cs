@@ -109,8 +109,6 @@ namespace TownOfHost
                 role switch
                 {
                     CustomRoles.GM => CountTypes.OutOfGame,
-                    CustomRoles.HASFox or
-                    CustomRoles.HASTroll => CountTypes.None,
                     CustomRoles.TaskPlayerB => CountTypes.TaskPlayer,
                     _ => role.IsImpostor() ? CountTypes.Impostor : CountTypes.Crew,
                 };

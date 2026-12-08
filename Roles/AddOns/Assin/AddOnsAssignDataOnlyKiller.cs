@@ -25,12 +25,9 @@ namespace TownOfHost.Roles.AddOns.Common
         static readonly CustomRoles[] InvalidRoles =
         {
             CustomRoles.Phantom,
-            CustomRoles.Emptiness,
             CustomRoles.GuardianAngel,
             CustomRoles.SKMadmate,
-            CustomRoles.HASFox,
             CustomRoles.Jackaldoll,
-            CustomRoles.HASTroll,
             CustomRoles.GM,
             CustomRoles.TaskPlayerB,
             CustomRoles.SpiritGuide
@@ -114,7 +111,7 @@ namespace TownOfHost.Roles.AddOns.Common
                 if (crewmateMaximum > 0)
                 {
                     var crewmates = validPlayers.Where(pc
-                        => pc.GetCustomRole() is CustomRoles.Sheriff or CustomRoles.SwitchSheriff or CustomRoles.WolfBoy).ToList();
+                        => pc.GetCustomRole() is CustomRoles.Sheriff or CustomRoles.SwitchSheriff).ToList();
                     for (var i = 0; i < crewmateMaximum; i++)
                     {
                         if (crewmates.Count == 0) break;
@@ -148,8 +145,7 @@ namespace TownOfHost.Roles.AddOns.Common
                 if (neutralMaximum > 0)
                 {
                     var neutrals = validPlayers.Where(pc
-                        => pc.IsNeutralKiller() ||
-                        pc.Is(CustomRoles.GrimReaper)).ToList();
+                        => pc.IsNeutralKiller()).ToList();
                     for (var i = 0; i < neutralMaximum; i++)
                     {
                         if (neutrals.Count == 0) break;
@@ -166,8 +162,8 @@ namespace TownOfHost.Roles.AddOns.Common
                 {
                     var neutrals = validPlayers.Where(pc
                         => data.NeutralAssignTarget.GetBool() ? data.NeutralAssignTarget.RoleValues[AssignOptionItem.Getpresetid()].Contains(pc.GetCustomRole())
-                        : (pc.IsNeutralKiller() || pc.Is(CustomRoles.GrimReaper))).ToList();
-                    neutrals = neutrals.Where(pc => pc.IsNeutralKiller() || pc.Is(CustomRoles.GrimReaper)).ToList();
+                        : (pc.IsNeutralKiller())).ToList();
+                    neutrals = neutrals.Where(pc => pc.IsNeutralKiller()).ToList();
                     for (var i = 0; i < neutralMaximum; i++)
                     {
                         if (neutrals.Count == 0) break;

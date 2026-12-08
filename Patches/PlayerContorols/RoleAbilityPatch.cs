@@ -67,7 +67,6 @@ namespace TownOfHost
                 {
                     var min = mpdistance.OrderBy(c => c.Value).FirstOrDefault();//一番値が小さい
                     PlayerControl targetm = min.Key;
-                    if (!(targetm.GetCustomRole() is CustomRoles.King or CustomRoles.Merlin or CustomRoles.AlienHijack))
                     {
                         UtilsGameLog.AddGameLog("SideKick", string.Format(Translator.GetString("log.Sidekick"), UtilsName.GetPlayerColor(targetm, true) + $"({UtilsRoleText.GetTrueRoleName(targetm.PlayerId)})", UtilsName.GetPlayerColor(shapeshifter, true)));
                         targetm.RpcSetCustomRole(targetRole);
@@ -574,7 +573,7 @@ namespace TownOfHost
                 return false;
             }
 
-            if (__instance.GetCustomRole() is CustomRoles.Sheriff or CustomRoles.WolfBoy or CustomRoles.SwitchSheriff)
+            if (__instance.GetCustomRole() is CustomRoles.Sheriff or CustomRoles.SwitchSheriff)
             {
                 if (__instance.Data.IsDead)
                 {

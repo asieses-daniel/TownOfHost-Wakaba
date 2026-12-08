@@ -34,8 +34,8 @@ public static class HudOverrideSystemTypeUpdateSystemPatch
             (playerRole is SchrodingerCat schrodingerCat && schrodingerCat.AmMadmate);
 
         // わかば村: マッドの設定はマッドスニッチだけに効く
-        if ((player.Is(CustomRoles.MadSnitch) && !Options.MadmateCanFixComms.GetBool() && !player.Is(CustomRoles.MadWare))
-        || (player.Is(CustomRoles.MadBreaker) && !TownOfHost.Roles.Madmate.MadBreaker.OptionCanFixComms.GetBool() && !player.Is(CustomRoles.MadWare))
+        if ((player.Is(CustomRoles.MadSnitch) && !Options.MadmateCanFixComms.GetBool())
+        || (player.Is(CustomRoles.MadBreaker) && !TownOfHost.Roles.Madmate.MadBreaker.OptionCanFixComms.GetBool())
         || (player.Is(CustomRoles.Amanojaku) && !Amanojaku.OptCanFixComms.GetBool())
         || (player.Is(CustomRoles.Clumsy)))
         {

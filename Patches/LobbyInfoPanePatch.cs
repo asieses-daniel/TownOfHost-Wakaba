@@ -240,7 +240,7 @@ namespace TownOfHost.Patches
                 y -= 0.696f;
                 foreach (var (role, option) in Options.CustomRoleCounts)
                 {
-                    if (option.Tab != tab || !Event.CheckRole(role)) continue;
+                    if (option.Tab != tab) continue;
 
                     int chancePerGame = Options.GetRoleChance(role);
                     int numPerGame = Options.GetRoleCount(role);

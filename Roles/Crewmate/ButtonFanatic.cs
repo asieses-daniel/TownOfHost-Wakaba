@@ -90,6 +90,8 @@ public sealed class ButtonFanatic : RoleBase
         TakenButtons[victim.PlayerId] = TakenButtons.GetValueOrDefault(victim.PlayerId) + 1;
         RemainingUses--;
         SendRPC();
+        // 会議の演出では、権利を奪われた人がボタンを押したように見せる
+        ReportDeadBodyPatch.ShownButtonReporter = victim;
         Logger.Info($"{Player.Data.GetLogPlayerName()} が {victim.Data.GetLogPlayerName()} のボタンを押す権利を使った", "ButtonFanatic");
         UtilsGameLog.AddGameLog("ButtonFanatic", string.Format(GetString("ButtonFanatic.log"), UtilsName.GetPlayerColor(Player, true), UtilsName.GetPlayerColor(victim, true)));
 

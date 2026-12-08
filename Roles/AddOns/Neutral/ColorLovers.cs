@@ -31,12 +31,7 @@ class ColorLovers
 
     static readonly CustomRoles[] Loverremove =
     {
-        CustomRoles.Limiter,
-        CustomRoles.Madonna,
-        CustomRoles.King,
         CustomRoles.GM,
-        CustomRoles.Vega,
-        CustomRoles.Altair,
         CustomRoles.PureLover
     };
     public ColorLovers(CustomRoles role, int id)

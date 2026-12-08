@@ -199,13 +199,13 @@ class StandardIntro
                 var role = pc.GetCustomRole();
                 var roleType = role.GetRoleTypes();
 
-                if (role.GetRoleInfo()?.IsDesyncImpostor == true || role is CustomRoles.Amnesiac || role.IsMadmate() || (role.IsNeutral() && role is not CustomRoles.Egoist))
+                if (role.GetRoleInfo()?.IsDesyncImpostor == true || role.IsMadmate() || (role.IsNeutral()))
                 {
-                    roleType = role.IsCrewmate() ? RoleTypes.Crewmate : (role.IsMadmate() ? RoleTypes.Crewmate : ((role.IsNeutral() && role is not CustomRoles.Egoist) ? RoleTypes.Impostor : roleType));
+                    roleType = role.IsCrewmate() ? RoleTypes.Crewmate : (role.IsMadmate() ? RoleTypes.Crewmate : ((role.IsNeutral()) ? RoleTypes.Impostor : roleType));
                 }
                 if (pc.Is(CustomRoles.Amnesia) && Amnesia.dontcanUseability)
                 {
-                    roleType = role.IsImpostor() && !pc.Is(CustomRoles.Amnesiac) ? RoleTypes.Impostor : RoleTypes.Crewmate;
+                    roleType = role.IsImpostor() ? RoleTypes.Impostor : RoleTypes.Crewmate;
                 }
 
                 pc.RpcSetRoleDesync(roleType, pc.GetClientId(), SendOption.None);
@@ -214,8 +214,8 @@ class StandardIntro
                 foreach (var seen in PlayerCatch.AllPlayerControls)
                 {
                     if (seen.Is(CustomRoles.OneWolf)) continue;
-                    if ((role.GetCustomRoleTypes() is CustomRoleTypes.Impostor || role is CustomRoles.Egoist)
-                    && (seen.GetCustomRole().GetCustomRoleTypes() is CustomRoleTypes.Impostor || seen.GetCustomRole() is CustomRoles.Egoist))
+                    if ((role.GetCustomRoleTypes() is CustomRoleTypes.Impostor)
+                    && (seen.GetCustomRole().GetCustomRoleTypes() is CustomRoleTypes.Impostor))
                     {
                         _ = new LateTask(() =>
                         seen.RpcSetRoleDesync(RoleTypes.Impostor, pc.GetClientId(), SendOption.Reliable)
@@ -246,14 +246,14 @@ class StandardIntro
                     if (pc.GetClientId() == -1) continue;
                     var role = pc.GetCustomRole();
                     var roleType = role.GetRoleTypes();
-                    if (role.GetRoleInfo()?.IsDesyncImpostor == true || role is CustomRoles.Amnesiac || role.IsMadmate() || (role.IsNeutral() && role is not CustomRoles.Egoist))
+                    if (role.GetRoleInfo()?.IsDesyncImpostor == true || role.IsMadmate() || (role.IsNeutral()))
                     {
-                        roleType = role.IsCrewmate() ? RoleTypes.Crewmate : (role.IsMadmate() ? RoleTypes.Phantom : ((role.IsNeutral() && role is not CustomRoles.Egoist) ? RoleTypes.Crewmate : roleType));
+                        roleType = role.IsCrewmate() ? RoleTypes.Crewmate : (role.IsMadmate() ? RoleTypes.Phantom : ((role.IsNeutral()) ? RoleTypes.Crewmate : roleType));
                     }
 
                     if (pc.Is(CustomRoles.Amnesia) && Amnesia.dontcanUseability)
                     {
-                        roleType = role.IsImpostor() && !pc.Is(CustomRoles.Amnesiac) ? RoleTypes.Impostor : RoleTypes.Crewmate;
+                        roleType = role.IsImpostor() ? RoleTypes.Impostor : RoleTypes.Crewmate;
                     }
                     pc.RpcSetRoleDesync(roleType, pc.GetClientId(), SendOption.None);
                 }

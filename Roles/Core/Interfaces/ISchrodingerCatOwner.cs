@@ -49,29 +49,5 @@ public interface ISchrodingerCatOwner
         /// ジャッカル陣営に所属する状態
         /// </summary>
         Jackal = 50,
-        /// <summary>
-        /// エゴイスト陣営に所属する状態
-        /// </summary>
-        Egoist,
-        /// <summary>
-        /// カウントキラーに所属する状態
-        /// </summary>
-        CountKiller,
-        /// <summary>
-        /// リモートキラーに所属する状態
-        /// </summary>
-        Remotekiller,
-        /// <summary>
-        /// ドッペルゲンガーに所属する状態
-        /// </summary>
-        DoppelGanger,
-        /// <summary>
-        /// 天の川陣営に所属する状態
-        /// </summary>
-        MilkyWay,
-        /// <summary>
-        /// ベトレイヤーに所属する状態
-        /// </summary>
-        Betrayer,
     }
 }

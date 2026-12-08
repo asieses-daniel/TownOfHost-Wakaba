@@ -85,8 +85,8 @@ class ShowRandomSpawnOption
                     Mapimage.sprite = UtilsSprite.LoadSprite($"TownOfHost.Resources.AmongUs.Map_{map}.png");
                     Mapimage.gameObject.SetActive(true);
 
-                    // わかば村: TOH-K のピン画像の代わりに丸を描く(元画像と同じ大きさ)
-                    var pinsprite = UtilsSprite.CreateCircleSprite(128, 1f);
+                    // わかば村: わかば村のピン画像を使う(先端がスポーンの位置を指すようにする)
+                    var pinsprite = CreatePinSprite();
                     var id = 103000 + ((int)map * 100);
                     List<(ToggleButtonBehaviour button, OptionItem opt)> buttons = new();
                     var options = OptionItem.AllOptions.Where(option => option.Id < id + 100 && id < option.Id);
@@ -101,25 +101,26 @@ class ShowRandomSpawnOption
                         button.Text.text = "";
                         Object.Destroy(button.transform.GetChild(1).gameObject);
                         button.Background.sprite = pinsprite;
-                        button.Background.transform.localScale = new(0.1455f, 1.44f, 1);
-                        button.Background.color = option.CurrentValue is 0 ? Palette.DisabledGrey : Palette.EnabledColor;
+                        button.Background.transform.localScale = PinScale;
+                        FitColliderToPin(button);
+                        SetPinState(button, option.CurrentValue is not 0, false);
                         var passive = button.GetComponent<PassiveButton>();
                         passive.HeldButtonSprite = null;
                         passive.OnMouseOver.AddListener(new System.Action(() =>
                         {
-                            button.Background.color = Palette.AcceptedGreen;
+                            SetPinState(button, option.CurrentValue is not 0, true);
                             ToolTip.Show(passive, option.GetName() + (option.CurrentValue is 0 ? " (Off)" : " (ON)"), null, 0.1f);
                         }));
                         passive.OnMouseOut.AddListener(new System.Action(() =>
                         {
-                            button.Background.color = option.CurrentValue is 0 ? Palette.DisabledGrey : Palette.EnabledColor;
+                            SetPinState(button, option.CurrentValue is not 0, false);
                             ToolTip.Hide();
                         }));
                         passive.OnClick = new();
                         passive.OnClick.AddListener(new System.Action(() =>
                         {
                             option.SetValue(option.CurrentValue + 1);
-                            button.Background.color = option.CurrentValue is 0 ? Palette.DisabledGrey : Palette.EnabledColor;
+                            SetPinState(button, option.CurrentValue is not 0, true);
 
                             if (options.All(opt => opt.CurrentValue == 0))
                             {
@@ -147,10 +148,10 @@ class ShowRandomSpawnOption
                     {
                         foreach (var data in buttons)
                         {
-                            if (data.button.Background.color == Palette.DisabledGrey)
+                            if (data.opt.CurrentValue is 0)
                             {
                                 data.opt.SetValue(data.opt.CurrentValue + 1, false, false);
-                                data.button.Background.color = data.opt.CurrentValue is 0 ? Palette.DisabledGrey : Palette.EnabledColor;
+                                SetPinState(data.button, data.opt.CurrentValue is not 0, false);
                             }
                         }
                         OptionItem.AllOptions.First(opt => opt.Id == id).SetValue(1, false, false);
@@ -170,10 +171,10 @@ class ShowRandomSpawnOption
                     {
                         foreach (var data in buttons)
                         {
-                            if (data.button.Background.color == Palette.EnabledColor)
+                            if (data.opt.CurrentValue is not 0)
                             {
                                 data.opt.SetValue(0, false, false);
-                                data.button.Background.color = data.opt.CurrentValue is 0 ? Palette.DisabledGrey : Palette.EnabledColor;
+                                SetPinState(data.button, false, false);
                             }
                         }
                         OptionItem.AllOptions.First(opt => opt.Id == id).SetValue(0, false, false);
@@ -204,6 +205,62 @@ class ShowRandomSpawnOption
         Mapimage = null;
         CustomBackground = null;
         buttons = new();
+    }
+    /// <summary>ピンの大きさ(ボタンが縦横で違う倍率なので、見た目が正しい縦横比になるよう合わせてある)</summary>
+    static readonly Vector3 PinScale = new(0.1455f, 1.44f, 1f);
+    /// <summary>選ばれていないピンは小さくする</summary>
+    const float OffPinSize = 0.8f;
+    static readonly Color OnPinColor = Color.white;
+    static readonly Color OnPinHoverColor = new(0.85f, 1f, 0.85f, 1f);
+    static readonly Color OffPinColor = new(0.75f, 0.75f, 0.75f, 1f);
+    static readonly Color OffPinHoverColor = Color.white;
+    static Sprite OnPinSprite;
+    static Sprite OffPinSprite;
+
+    static Sprite CreatePinSprite()
+    {
+        var image = UtilsSprite.LoadSprite("TownOfHost.Resources.Wakaba.SpawnPin.png", 100f);
+        if (image == null)
+        {
+            OnPinSprite = OffPinSprite = UtilsSprite.CreateCircleSprite(128, 1f);
+            return OnPinSprite;
+        }
+        var texture = image.texture;
+        // 選ばれていないとき用に、色を抜いた灰色のピンも作る
+        var grayTexture = new Texture2D(texture.width, texture.height, TextureFormat.ARGB32, false);
+        var pixels = texture.GetPixels32();
+        for (var i = 0; i < pixels.Length; i++)
+        {
+            var p = pixels[i];
+            var gray = (byte)((p.r * 30 + p.g * 59 + p.b * 11) / 100);
+            pixels[i] = new Color32(gray, gray, gray, p.a);
+        }
+        grayTexture.SetPixels32(pixels);
+        grayTexture.Apply();
+        // 元の丸(幅128)より少し大きくし、下の先端を基準点にする
+        var ppu = texture.width / (128f * 1.3f);
+        OnPinSprite = Sprite.Create(texture, new(0, 0, texture.width, texture.height), new(0.5f, 0.01f), ppu);
+        OffPinSprite = Sprite.Create(grayTexture, new(0, 0, texture.width, texture.height), new(0.5f, 0.01f), ppu);
+        return OnPinSprite;
+    }
+    /// <summary>当たり判定をピンの見た目に合わせる</summary>
+    static void FitColliderToPin(ToggleButtonBehaviour button)
+    {
+        var collider = button.GetComponent<BoxCollider2D>();
+        if (collider == null) return;
+        var bounds = button.Background.bounds;
+        var center = button.transform.InverseTransformPoint(bounds.center);
+        var size = button.transform.InverseTransformVector(bounds.size);
+        collider.offset = new(center.x, center.y);
+        collider.size = new(Mathf.Abs(size.x), Mathf.Abs(size.y));
+    }
+    /// <summary>選ばれているピンは緑で大きく、選ばれていないピンは灰色で小さく、少し暗くする</summary>
+    static void SetPinState(ToggleButtonBehaviour button, bool on, bool hover)
+    {
+        var sprite = on ? OnPinSprite : OffPinSprite;
+        if (sprite != null) button.Background.sprite = sprite;
+        button.Background.color = on ? (hover ? OnPinHoverColor : OnPinColor) : (hover ? OffPinHoverColor : OffPinColor);
+        button.Background.transform.localScale = on ? PinScale : PinScale * OffPinSize;
     }
     static Vector2 GetMapposition(int id)
     {

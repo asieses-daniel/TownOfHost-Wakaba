@@ -33,7 +33,6 @@ namespace TownOfHost
             GameStates.InGame = false;
             Main.ForcedGameEndColl = 0;
             GameStates.canmusic = true;
-            MainMenuManagerPatch.DestroyButton();
             ErrorText.Instance.Clear();
             foreach (var pc in PlayerCatch.AllPlayerControls)
             {
@@ -81,8 +80,7 @@ namespace TownOfHost
                 roleData.ProtectionDurationSeconds = 9999999999;
                 foreach (var option in OptionItem.AllOptions)
                 {
-                    if ((Event.OptionLoad.Contains(option.Name) && !Event.Special) &&
-                    (Event.CheckRole(option.CustomRole) is false)) option.SetValue(0);
+                    if (Event.OptionLoad.Contains(option.Name) && !Event.Special) option.SetValue(0);
                 }
                 VanillaOptionHolder.SetVanillaValue();
 

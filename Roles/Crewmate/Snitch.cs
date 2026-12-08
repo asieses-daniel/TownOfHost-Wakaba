@@ -86,9 +86,7 @@ public class Snitch : RoleBase
     private static bool IsSnitchTarget(PlayerControl target)
     {
         return target.Is(CustomRoleTypes.Impostor)
-            || (CanFindNeutralKiller && target.IsNeutralKiller())
-            || (CanFindNeutralKiller && target.Is(CustomRoles.GrimReaper))
-            || target.Is(CustomRoles.WolfBoy);
+            || (CanFindNeutralKiller && target.IsNeutralKiller());
     }
 
     /// <summary>
@@ -151,7 +149,7 @@ public class Snitch : RoleBase
         foreach (var targetId in TargetList)
         {
             var arrow = TargetArrow.GetArrows(seer, targetId);
-            arrows += CanGetColoredArrow ? Utils.ColorString(PlayerCatch.GetPlayerById(targetId).Is(CustomRoles.WolfBoy) ? Palette.ImpostorRed : TargetColorlist[targetId], arrow) : arrow;
+            arrows += CanGetColoredArrow ? Utils.ColorString(TargetColorlist[targetId], arrow) : arrow;
         }
         return arrows;
     }
@@ -192,7 +190,7 @@ public class Snitch : RoleBase
             IsComplete = true;
             foreach (var targetId in TargetList)
             {
-                NameColorManager.Add(Player.PlayerId, targetId, PlayerCatch.GetPlayerById(targetId).Is(CustomRoles.WolfBoy) ? "#ff1919" : "");
+                NameColorManager.Add(Player.PlayerId, targetId, "");
 
                 if (EnableTargetArrow)
                     TargetArrow.Add(Player.PlayerId, targetId);

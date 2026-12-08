@@ -56,7 +56,6 @@ namespace TownOfHost
 
                 "ドライバーとブレイド" => GetString("Driver"),
 
-                "織姫と彦星" => GetString("Vega"),
                 _ => text,
             };
         }

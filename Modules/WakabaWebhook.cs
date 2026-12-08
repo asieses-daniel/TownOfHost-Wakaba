@@ -75,7 +75,7 @@ public static class WakabaWebhook
         if (Options.EnableGM.GetBool()) sb.Append("・").Append(GetRoleName(CustomRoles.GM).RemoveHtmlTags()).Append('\n');
 
         var roles = EnumHelper.GetAllValues<CustomRoles>()
-            .Where(role => role is not (CustomRoles.GM or CustomRoles.NotAssigned or CustomRoles.HASFox or CustomRoles.HASTroll))
+            .Where(role => role is not (CustomRoles.GM or CustomRoles.NotAssigned))
             .Where(role => !role.IsVanilla() && role.IsEnable())
             .ToArray();
         void AppendGroup(string title, IEnumerable<CustomRoles> group)

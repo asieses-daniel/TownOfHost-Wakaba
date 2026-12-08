@@ -412,7 +412,6 @@ namespace TownOfHost
                             sb.AppendFormat($"\n☆{GetString($"{rr}")}");
                         }
                     }
-                    if (role is CustomRoles.HASFox or CustomRoles.HASTroll) continue;
                     var mark = "〇";
                     switch (role.GetCustomRoleTypes())
                     {

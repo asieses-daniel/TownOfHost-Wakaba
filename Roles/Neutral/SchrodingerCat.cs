@@ -140,7 +140,7 @@ public sealed class SchrodingerCat : RoleBase, IAdditionalWinner, IDeathReasonSe
         if (CanSeeKillableTeammate)
         {
             var killerRoleId = killer.GetCustomRole();
-            var killerTeam = PlayerCatch.AllPlayerControls.Where(player => (AmMadmate && (player.Is(CustomRoleTypes.Impostor) || player.Is(CustomRoles.WolfBoy))) || player.Is(killerRoleId));
+            var killerTeam = PlayerCatch.AllPlayerControls.Where(player => (AmMadmate && (player.Is(CustomRoleTypes.Impostor))) || player.Is(killerRoleId));
             foreach (var member in killerTeam)
             {
                 if (member.GetCustomRole().IsMadmate()) continue;
@@ -185,7 +185,7 @@ public sealed class SchrodingerCat : RoleBase, IAdditionalWinner, IDeathReasonSe
             TeamType.Crew,
             TeamType.Mad,
         };
-        if (CustomRoles.Jackal.IsPresent() || CustomRoles.JackalMafia.IsPresent() || CustomRoles.JackalAlien.IsPresent() || CustomRoles.JackalWolf.IsPresent())
+        if (CustomRoles.Jackal.IsPresent())
         {
             candidates.Add(TeamType.Jackal);
         }
@@ -238,12 +238,6 @@ public sealed class SchrodingerCat : RoleBase, IAdditionalWinner, IDeathReasonSe
             TeamType.Mad => UtilsRoleText.GetRoleColor(CustomRoles.Madmate),
             TeamType.Crew => UtilsRoleText.GetRoleColor(CustomRoles.Crewmate),
             TeamType.Jackal => UtilsRoleText.GetRoleColor(CustomRoles.Jackal),
-            TeamType.Egoist => UtilsRoleText.GetRoleColor(CustomRoles.Egoist),
-            TeamType.Remotekiller => UtilsRoleText.GetRoleColor(CustomRoles.Remotekiller),
-            TeamType.CountKiller => UtilsRoleText.GetRoleColor(CustomRoles.CountKiller),
-            TeamType.DoppelGanger => UtilsRoleText.GetRoleColor(CustomRoles.DoppelGanger),
-            TeamType.MilkyWay => StringHelper.CodeColor("#f0e7a8"),
-            TeamType.Betrayer => UtilsRoleText.GetRoleColor(CustomRoles.MadBetrayer),
             _ => null,
         };
         if (!color.HasValue)
