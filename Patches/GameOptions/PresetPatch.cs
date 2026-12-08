@@ -31,19 +31,19 @@ class PresetMenu
         // わかば村6人レギュ: MAP POLUS / インポスター イビルハッカー
         var Wakaba6 = CreatePresetButton("わかば村6人レギュ\n<size=60%>イビルハッカー</size>", new Color32(143, 209, 79, byte.MaxValue), 1, () =>
         {
-            ApplyWakabaRegulation(1, [MapNames.Polus], CustomRoles.EvilHacker);
+            ApplyWakabaRegulation(1, MapNames.Polus, CustomRoles.EvilHacker);
         });
 
         // わかば村7人レギュ: MAP POLUS / インポスター イビルハッカー / クルー マッドスニッチ・メイヤー
         var Wakaba7 = CreatePresetButton("わかば村7人レギュ\n<size=60%>イビルハッカー・マッドスニッチ・メイヤー</size>", new Color32(110, 170, 60, byte.MaxValue), 2, () =>
         {
-            ApplyWakabaRegulation(1, [MapNames.Polus], CustomRoles.EvilHacker, CustomRoles.MadSnitch, CustomRoles.Mayor);
+            ApplyWakabaRegulation(1, MapNames.Polus, CustomRoles.EvilHacker, CustomRoles.MadSnitch, CustomRoles.Mayor);
         });
 
         // わかば村8人レギュ: MAP POLUS・AIRSHIP ランダム / インポスター2人 / 役職なし
-        var Wakaba8 = CreatePresetButton("わかば村8人レギュ\n<size=60%>インポスター2人・POLUS/AIRSHIP</size>", new Color32(80, 135, 45, byte.MaxValue), 3, () =>
+        var Wakaba8 = CreatePresetButton("わかば村8人レギュ\n<size=60%>インポスター2人</size>", new Color32(80, 135, 45, byte.MaxValue), 3, () =>
         {
-            ApplyWakabaRegulation(2, [MapNames.Polus, MapNames.Airship]);
+            ApplyWakabaRegulation(2, null);
         });
     }
 
@@ -66,9 +66,10 @@ class PresetMenu
 
     /// <summary>
     /// わかば村のレギュレーションを適用する(指定役職は100%・1人)。
-    /// マップが1つならそのマップに固定し、2つ以上ならその中からのランダムマップにする。
+    /// マップを指定したときはそのマップに固定する。null ならマップは変えない。
+    /// POLUS・AIRSHIP のランダムスポーンは ON にする。
     /// </summary>
-    private static void ApplyWakabaRegulation(int impostors, MapNames[] maps, params CustomRoles[] roles)
+    private static void ApplyWakabaRegulation(int impostors, MapNames? map, params CustomRoles[] roles)
     {
         ResetRoles();
         foreach (var role in roles)
@@ -80,28 +81,12 @@ class PresetMenu
         }
 
         Main.NormalOptions.NumImpostors = impostors;
-
-        // マップが1つなら固定(ランダムマップは切る)、2つ以上ならその中からランダム
-        var useRandomMap = maps.Length > 1;
-        Options.RandomMapsMode.SetValue(useRandomMap ? 1 : 0, false, false);
-        if (useRandomMap)
-        {
-            Options.AddedTheSkeld.SetValue(maps.Contains(MapNames.Skeld) ? 1 : 0, false, false);
-            Options.AddedMiraHQ.SetValue(maps.Contains(MapNames.MiraHQ) ? 1 : 0, false, false);
-            Options.AddedPolus.SetValue(maps.Contains(MapNames.Polus) ? 1 : 0, false, false);
-            Options.AddedTheAirShip.SetValue(maps.Contains(MapNames.Airship) ? 1 : 0, false, false);
-            Options.AddedTheFungle.SetValue(maps.Contains(MapNames.Fungle) ? 1 : 0, false, false);
-        }
-        Main.NormalOptions.MapId = (byte)maps[0];
+        if (map is MapNames fixedMap) Main.NormalOptions.MapId = (byte)fixedMap;
         GameManager.Instance?.LogicOptions?.SyncOptions();
 
-        // POLUS・AIRSHIPはランダムスポーンをONにする
-        if (maps.Any(map => map is MapNames.Polus or MapNames.Airship))
-        {
-            if (Options.EnableRandomSpawn.CurrentValue is 0) Options.EnableRandomSpawn.SetValue(1, false, false);
-            if (maps.Contains(MapNames.Polus) && Options.RandomSpawnPolus.CurrentValue is 0) Options.RandomSpawnPolus.SetValue(1, false, false);
-            if (maps.Contains(MapNames.Airship) && Options.RandomSpawnAirship.CurrentValue is 0) Options.RandomSpawnAirship.SetValue(1, false, false);
-        }
+        if (Options.EnableRandomSpawn.CurrentValue is 0) Options.EnableRandomSpawn.SetValue(1, false, false);
+        if (Options.RandomSpawnPolus.CurrentValue is 0) Options.RandomSpawnPolus.SetValue(1, false, false);
+        if (Options.RandomSpawnAirship.CurrentValue is 0) Options.RandomSpawnAirship.SetValue(1, false, false);
 
         OptionItem.SyncAllOptions();
         OptionSaver.Save();

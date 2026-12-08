@@ -178,14 +178,44 @@ namespace TownOfHost
 
         public const float RoleTextSize = 2f;
         public static Main Instance;
+        static string DataRootPath
+            => string.IsNullOrEmpty(BepInEx.Paths.BepInExRootPath) ? Application.persistentDataPath : BepInEx.Paths.BepInExRootPath;
+        // わかば村: データの保存先は TOH_WAKABA_DATA (TOH-K の TOHK_DATA とは分ける)
         public static string BaseDirectory
-            => Path.GetFullPath(Path.Combine(
-                string.IsNullOrEmpty(BepInEx.Paths.BepInExRootPath) ? Application.persistentDataPath : BepInEx.Paths.BepInExRootPath,
-                "../TOHK_DATA"));
+            => Path.GetFullPath(Path.Combine(DataRootPath, "../TOH_WAKABA_DATA"));
+        /// <summary>以前の保存先(TOHK_DATA)</summary>
+        static string OldBaseDirectory
+            => Path.GetFullPath(Path.Combine(DataRootPath, "../TOHK_DATA"));
+
+        /// <summary>
+        /// わかば村: TOH_WAKABA_DATA がまだなく、以前の TOHK_DATA があれば、中身を TOH_WAKABA_DATA へコピーする。
+        /// (TOH-K も使っている人がいるので、TOHK_DATA は消さずに残す)
+        /// </summary>
+        static void CopyOldDataDirectory()
+        {
+            try
+            {
+                if (Directory.Exists(BaseDirectory) || !Directory.Exists(OldBaseDirectory)) return;
+                foreach (var dir in Directory.GetDirectories(OldBaseDirectory, "*", SearchOption.AllDirectories))
+                    Directory.CreateDirectory(dir.Replace(OldBaseDirectory, BaseDirectory));
+                foreach (var file in Directory.GetFiles(OldBaseDirectory, "*", SearchOption.AllDirectories))
+                {
+                    var dest = file.Replace(OldBaseDirectory, BaseDirectory);
+                    Directory.CreateDirectory(Path.GetDirectoryName(dest));
+                    File.Copy(file, dest, false);
+                }
+                TownOfHost.Logger.Info("TOHK_DATA を TOH_WAKABA_DATA へコピーしました", "DataDirectory");
+            }
+            catch (Exception ex)
+            {
+                TownOfHost.Logger.Exception(ex, "DataDirectory");
+            }
+        }
         public override void Load()
         {
             GameCount = 0;
             Instance = this;
+            CopyOldDataDirectory();
 
             //Client Options
             HideName = Config.Bind("Client Options", "Hide Game Code Name", ModName);

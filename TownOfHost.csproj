@@ -15,6 +15,11 @@
     <Reference Include="$(AmongUs)\BepInEx\interop\*.dll" />
     <EmbeddedResource Include=".\Resources\**" />
   </ItemGroup>
+
+  <!-- わかば村: 役職名の切り替え用の名前(git の管理対象外)。ファイルがあるときだけ埋め込む -->
+  <ItemGroup Condition="Exists('Private\WakabaRoleNames.csv')">
+    <EmbeddedResource Include="Private\WakabaRoleNames.csv" LogicalName="TownOfHost.Private.WakabaRoleNames.csv" />
+  </ItemGroup>
     
   <ItemGroup>
     <PackageReference Include="Costura.Fody" Version="5.7.0">

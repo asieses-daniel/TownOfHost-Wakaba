@@ -30,7 +30,6 @@ namespace TownOfHost
             if (Options.DisableDevices.GetBool()) { SendMessage(GetString("DisableDevicesInfo"), PlayerId); }
             if (Options.SyncButtonMode.GetBool()) { SendMessage(GetString("SyncButtonModeInfo"), PlayerId); }
             if (Options.SabotageActivetimerControl.GetBool()) { SendMessage(GetString("SabotageActivetimerControlInfo"), PlayerId); }
-            if (Options.RandomMapsMode.GetBool()) { SendMessage(GetString("RandomMapsModeInfo"), PlayerId); }
             if (Options.InsiderMode.GetBool()) { SendMessage(GetString("InsiderModeInfo"), PlayerId); }
             if (Options.EnableGM.GetBool()) { SendMessage(GetRoleName(CustomRoles.GM) + GetString("GMInfoLong"), PlayerId); }
             foreach (var role in CustomRolesHelper.AllStandardRoles)

@@ -11,7 +11,7 @@ using TownOfHost.Roles.Core;
 
 namespace TownOfHost
 {
-    public static class Translator
+    public static partial class Translator
     {
         public static Dictionary<string, Dictionary<int, string>> translateMaps;
         public const string LANGUAGE_FOLDER_NAME = "Language";
@@ -53,6 +53,8 @@ namespace TownOfHost
                     Logger.Warn(ex.ToString(), "Translator");
                 }
             }
+            // わかば村: 役職名の切り替え用の名前を読み込む(Private/ がなければ何もしない)
+            LoadPrivateLangs();
 
             if (Main.IsAndroid()) return;
             // カスタム翻訳ファイルの読み込み
@@ -79,9 +81,21 @@ namespace TownOfHost
                 }
             return str;
         }
+        // わかば村: 役職名の切り替え(一般 / わかば村)。
+        // 中身は Private/WakabaRoleNames.cs にあり、git の管理対象外(身内の名前を公開しないため)。
+        // Private/ がなければ、これらのメソッドは何もしない。
+        /// <summary>WakabaRoleNames.csv を読み込んで、翻訳の一覧に足す</summary>
+        static partial void LoadPrivateLangs();
+        /// <summary>役職名をわかば村の名前にする。文の中の名前も置き換えるなら replaceText を true にする</summary>
+        static partial void ApplyWakabaRoleName(ref string str, ref bool replaceText);
+        /// <summary>文の中の役職名をわかば村の名前に置き換える</summary>
+        static partial void ReplaceWakabaRoleNameText(ref string res, SupportedLangs langId);
+
         public static List<string> NotString = new();
         public static string GetString(string str, SupportedLangs langId)
         {
+            var useWakabaText = false;
+            ApplyWakabaRoleName(ref str, ref useWakabaText);
             var res = $"<INVALID:{str}>";
             var ch = res;
             if (Event.OptionLoad.Contains(str) && !Event.Special) return res;
@@ -189,6 +203,7 @@ namespace TownOfHost
                 NotString.Add(res);
                 Logger.Warn($"未翻訳の関数 : {str}", "Translator");
             }
+            if (useWakabaText) ReplaceWakabaRoleNameText(ref res, langId);
             return res;
         }
         public static string GetString(StringNames stringName)

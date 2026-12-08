@@ -54,7 +54,7 @@ public static class MeetingHudPatch
             // わかば村: ゲッサーの自投票モード(自投票で切り替え、相手に投票すると一覧を送る)
             if (GuessManager.CheckVote(voter, suspectPlayerId))
             {
-                __instance.RpcClearVote(voter.PlayerId);
+                ClearVote(__instance, voter);
                 Logger.Info($"{voter.GetNameWithRole().RemoveHtmlTags()} ゲッサーの操作 => {suspectPlayerId}", nameof(CastVotePatch));
                 return false;
             }
@@ -70,14 +70,14 @@ public static class MeetingHudPatch
                     // マッドブレーカーの強制終了などで、この投票の中で会議が終わっていることがある。
                     // そのあとに投票を消すと、投票した人(ホストなら自分)の会議画面が「未投票」に戻って会議が進まなくなる
                     if (__instance.state is not (MeetingHud.MeetingStates.Results or MeetingHud.MeetingStates.Proceeding))
-                        __instance.RpcClearVote(voter.PlayerId);
+                        ClearVote(__instance, voter);
                     Logger.Info($"{voter.GetNameWithRole().RemoveHtmlTags()} は投票しない！ => {suspectPlayerId}", nameof(CastVotePatch));
                     return false;
                 }
                 else if (voter.Is(CustomRoles.Elector) && suspectPlayerId == 253 || (RoleAddAddons.GetRoleAddon(voter.GetCustomRole(), out var da, voter, subrole: CustomRoles.Elector) && da.GiveElector.GetBool() && suspectPlayerId == 253))
                 {
                     Utils.SendMessage(GetString("ElectorCancelMessage"), voter.PlayerId);
-                    __instance.RpcClearVote(voter.PlayerId);
+                    ClearVote(__instance, voter);
                     Logger.Info($"{voter.GetNameWithRole().RemoveHtmlTags()} イレクター発動 => {suspectPlayerId}", nameof(CastVotePatch));
                     return false;
                 }
@@ -94,6 +94,19 @@ public static class MeetingHudPatch
             }
             MeetingVoteManager.Instance?.SetVote(srcPlayerId, suspectPlayerId);
             return true;
+        }
+
+        /// <summary>
+        /// わかば村: 投票を取り消す。
+        /// RpcClearVote は投票した人へ送るだけなので、ホストが投票したときはホストの画面の投票(投票済みの表示)が残ってしまう。
+        /// そのため、ホスト自身の投票はこの場で消す。
+        /// </summary>
+        static void ClearVote(MeetingHud meetingHud, PlayerControl voter)
+        {
+            meetingHud.RpcClearVote(voter.PlayerId);
+            if (voter.PlayerId != PlayerControl.LocalPlayer.PlayerId) return;
+            meetingHud.ClearVote(voter.PlayerId, true);
+            meetingHud.playerStates.FirstOrDefault(area => area.PlayerId == voter.PlayerId)?.UnsetVote();
         }
     }
     [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.SetJudgeOverrule))]
@@ -294,7 +307,6 @@ public static class MeetingHudPatch
                 if (Send.RemoveHtmlTags() != "") Send += "\n";
                 Send += "<size=120%>【" + GetString("LastMeetingre") + "】\n</size>" + MeetingVoteManager.Voteresult;
             }
-            Send += $"\n<size=50%>{GetString("MeetingHelp")}</size>";
             TemplateManager.SendTemplate("OnMeeting", noErr: true);
             if (MeetingStates.FirstMeeting) TemplateManager.SendTemplate("OnFirstMeeting", noErr: true);
             if (Send != "")

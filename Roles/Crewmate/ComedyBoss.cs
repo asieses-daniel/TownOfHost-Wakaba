@@ -64,6 +64,8 @@ public sealed class ComedyBoss : RoleBase, IKiller, IUsePhantomButton
     static readonly Dictionary<byte, float> Stunned = new();
     /// <summary>ツッコミを入れられて動揺しているか(動けない・通報/キル/能力が使えない)</summary>
     public static bool IsStunned(byte playerId) => Stunned.ContainsKey(playerId);
+    /// <summary>動揺の残り秒数(動揺していなければ0)</summary>
+    public static float StunRemaining(byte playerId) => Stunned.TryGetValue(playerId, out var remaining) ? remaining : 0f;
     public static bool IsStunned(PlayerControl player) => player != null && IsStunned(player.PlayerId);
 
     /// <summary>「なんでやねん！」を名前の下に出している秒数</summary>

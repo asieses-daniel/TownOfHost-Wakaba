@@ -945,6 +945,7 @@ public enum CustomRoles
     PartyHost,
     ComedyBoss,
     ButtonFanatic,
+    Pragmatist,
     // Sub-roll after 500
     NotAssigned = 500,
     LastImpostor,

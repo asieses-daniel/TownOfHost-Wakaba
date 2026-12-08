@@ -32,6 +32,9 @@ namespace TownOfHost
             {
                 // キル失敗
                 __instance.RpcMurderPlayer(target, false);
+                // わかば村: 動揺中のキル失敗でキルクールが最初からになるので、動揺が明けたらすぐキルできるように戻す
+                if (TownOfHost.Roles.Crewmate.ComedyBoss.IsStunned(__instance))
+                    __instance.SetKillCooldown(UnityEngine.Mathf.Max(TownOfHost.Roles.Crewmate.ComedyBoss.StunRemaining(__instance.PlayerId), 0.1f));
             }
 
             return false;

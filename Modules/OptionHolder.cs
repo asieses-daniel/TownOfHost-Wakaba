@@ -34,7 +34,7 @@ namespace TownOfHost
     }
 
     [HarmonyPatch]
-    public static class Options
+    public static partial class Options
     {
         public static bool LoadError;
         [HarmonyPatch(typeof(TranslationController), nameof(TranslationController.Initialize)), HarmonyPostfix]
@@ -83,11 +83,11 @@ namespace TownOfHost
         };
 
         // MapActive
-        public static bool IsActiveSkeld => AddedTheSkeld.GetBool() || Main.NormalOptions?.MapId is 0 or null;
-        public static bool IsActiveMiraHQ => AddedMiraHQ.GetBool() || Main.NormalOptions?.MapId is 1 or null;
-        public static bool IsActivePolus => AddedPolus.GetBool() || Main.NormalOptions?.MapId is 2 or null;
-        public static bool IsActiveAirship => AddedTheAirShip.GetBool() || Main.NormalOptions?.MapId is 4 or null;
-        public static bool IsActiveFungle => AddedTheFungle.GetBool() || Main.NormalOptions?.MapId is 5 or null;
+        public static bool IsActiveSkeld => Main.NormalOptions?.MapId is 0 or null;
+        public static bool IsActiveMiraHQ => Main.NormalOptions?.MapId is 1 or null;
+        public static bool IsActivePolus => Main.NormalOptions?.MapId is 2 or null;
+        public static bool IsActiveAirship => Main.NormalOptions?.MapId is 4 or null;
+        public static bool IsActiveFungle => Main.NormalOptions?.MapId is 5 or null;
 
         // 役職数・確率
         public static Dictionary<CustomRoles, OptionItem> CustomRoleCounts;
@@ -100,6 +100,23 @@ namespace TownOfHost
 
         // 各役職の詳細設定
         public static OptionItem EnableGM;
+        /// <summary>わかば村: 押すと、参加者と配役の設定をウェブフックへ送る(ボタンとして使う)</summary>
+        public static OptionItem SendWebhookSettings;
+
+        // わかば村: 役職名の切り替え(一般 / わかば村)の設定。
+        // 中身は Private/WakabaRoleNames.cs にあり、git の管理対象外。Private/ がなければ設定は出ない。
+        static partial void SetupWakabaRoleNameOption();
+        static partial void GetUseWakabaRoleName(ref bool use);
+        /// <summary>わかば村: 役職名を「わかば村」の名前で表示するか</summary>
+        public static bool UseWakabaRoleName
+        {
+            get
+            {
+                var use = false;
+                GetUseWakabaRoleName(ref use);
+                return use;
+            }
+        }
         public static float DefaultKillCooldown = Main.NormalOptions?.KillCooldown ?? 20;
         public static OptionItem DoubleTriggerThreshold;
         public static OptionItem DefaultShapeshiftCooldown;
@@ -236,12 +253,6 @@ namespace TownOfHost
         public static OptionItem TurnTimeLimitVital;
 
         // ランダムマップ
-        public static OptionItem RandomMapsMode;
-        public static OptionItem AddedTheSkeld;
-        public static OptionItem AddedMiraHQ;
-        public static OptionItem AddedPolus;
-        public static OptionItem AddedTheAirShip;
-        public static OptionItem AddedTheFungle;
         // ランダムプリセット
         public static OptionItem RandomPreset;
         public static OptionItem AddedPreset1;
@@ -920,20 +931,7 @@ namespace TownOfHost
             AllowCloseDoors = BooleanOptionItem.Create(108114, "AllowCloseDoors", false, TabGroup.MainSettings, false)
                 .SetParent(Sabotage);
             AfterTurnCantCloseDoor = FloatOptionItem.Create(108115, "AfterTurnCantCloseDoor", new(0, 300, 1), 0f, TabGroup.MainSettings, false).SetParent(Sabotage).SetZeroNotation(OptionZeroNotation.Off).SetValueFormat(OptionFormat.Seconds);
-            // ランダムマップ
-            RandomMapsMode = BooleanOptionItem.Create(108700, "RandomMapsMode", false, TabGroup.MainSettings, false)
-                .SetHeader(true)
-                .SetColorcode("#ffcc66");
-            AddedTheSkeld = BooleanOptionItem.Create(108701, "AddedTheSkeld", false, TabGroup.MainSettings, false).SetParent(RandomMapsMode)
-                .SetColorcode("#666666");
-            AddedMiraHQ = BooleanOptionItem.Create(108702, "AddedMIRAHQ", false, TabGroup.MainSettings, false).SetParent(RandomMapsMode)
-                .SetColorcode("#ff6633");
-            AddedPolus = BooleanOptionItem.Create(108703, "AddedPolus", false, TabGroup.MainSettings, false).SetParent(RandomMapsMode)
-                .SetColorcode("#980098");
-            AddedTheAirShip = BooleanOptionItem.Create(108704, "AddedTheAirShip", false, TabGroup.MainSettings, false).SetParent(RandomMapsMode)
-                .SetColorcode("#ff3300");
-            AddedTheFungle = BooleanOptionItem.Create(108705, "AddedTheFungle", false, TabGroup.MainSettings, false).SetParent(RandomMapsMode)
-                .SetColorcode("#ff9900");
+            // わかば村: ランダムマップは削除した
 
             // ランダムスポーン
             EnableRandomSpawn = BooleanOptionItem.Create(101300, "RandomSpawn", false, TabGroup.MainSettings, false)
@@ -1094,6 +1092,20 @@ namespace TownOfHost
                 .SetColorcode("#ff1919");
 
             ObjectOptionitem.Create(1_000_112, "OtherOption", true, null, TabGroup.MainSettings).SetOptionName(() => "Other").SetColorcode("#4f9bffff");
+            // わかば村: 役職名の表示を切り替える(一般 / わかば村)。Private/ がなければ何もしない
+            SetupWakabaRoleNameOption();
+            // わかば村: 押すと、参加者と配役の設定をウェブフックへ送る(YouTube の概要欄用)
+            // 設定としては ON/OFF だが、ON にした瞬間に送って、すぐ OFF に戻す(ボタンとして使う)
+            SendWebhookSettings = BooleanOptionItem.Create(111, "SendWebhookSettings", false, TabGroup.MainSettings, true)
+                .SetColorcode("#8fd14f")
+                .SetInfo(Translator.GetString("SendWebhookSettingsInfo"))
+                .RegisterUpdateValueEvent((object obj, OptionItem.UpdateValueEventArgs args) =>
+                {
+                    if (args.CurrentValue != 1) return;
+                    _ = new LateTask(() => SendWebhookSettings.SetValue(0, true), 0.3f, "SendWebhookSettings Reset", true);
+                    if (AmongUsClient.Instance?.AmHost == true && GameStates.IsLobby)
+                        TownOfHost.Modules.WakabaWebhook.SendGameSettings();
+                });
             // プリセット対象外
             AutoDisplayLastResult = BooleanOptionItem.Create(1_000_000, "AutoDisplayLastResult", true, TabGroup.MainSettings, true)
                 .SetHeader(true)
@@ -1187,7 +1199,7 @@ namespace TownOfHost
             }
             assignCountRule ??= new(1, 15, 1);
             // わかば村: 元ネタ表示がない役職は TOH-K 由来なので、そう分かるようにする(わかば村で作った役職と仕様を変えた役職は除く)
-            if (fromtext.RemoveHtmlTags().Trim() == "" && !role.IsVanilla() && role is not (CustomRoles.HazyDetective or CustomRoles.HardWorker or CustomRoles.OddityHunter or CustomRoles.MadBreaker or CustomRoles.Electrician or CustomRoles.Sleeper or CustomRoles.PartyHost or CustomRoles.ComedyBoss or CustomRoles.ButtonFanatic or CustomRoles.Berserker or CustomRoles.PureLover or CustomRoles.EvilHacker))
+            if (fromtext.RemoveHtmlTags().Trim() == "" && !role.IsVanilla() && role is not (CustomRoles.HazyDetective or CustomRoles.HardWorker or CustomRoles.OddityHunter or CustomRoles.MadBreaker or CustomRoles.Electrician or CustomRoles.Sleeper or CustomRoles.PartyHost or CustomRoles.ComedyBoss or CustomRoles.ButtonFanatic or CustomRoles.Pragmatist or CustomRoles.Berserker or CustomRoles.PureLover or CustomRoles.EvilHacker))
                 fromtext = UtilsOption.GetFrom(From.TownOfHost_K, role);
             var from = "<line-height=25%><size=25%>\n</size><size=60%><pos=10%></color> <b>" + fromtext + "</b></size>";
 
