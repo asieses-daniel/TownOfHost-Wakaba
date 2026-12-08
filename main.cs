@@ -32,6 +32,8 @@ namespace TownOfHost
         public static readonly string ModName = "Town Of Host-Wakaba";
         // modの色 / Mod Color (Default: #00bfff)
         public static readonly string ModColor = "#8fd14f";
+        /// <summary>部屋の案内チャットの送り主名。名前が長く2行になると本文に重なるので、小さくして1行に収める</summary>
+        public static string RoomUseTitle => $"<size=70%><{ModColor}>【This Room Use \"{ModName}\"】</color></size>";
         // 公開ルームを許可する / Allow Public Room (Default: true)
         // プライベートフォークのため公開ルームは不可 / Private fork: public rooms are not allowed
         public static readonly bool AllowPublicRoom = false;

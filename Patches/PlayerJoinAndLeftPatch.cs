@@ -332,7 +332,7 @@ namespace TownOfHost
                 var text = $"<size=70%>この部屋では\n<{Main.ModColor}><size=180%><b>{Main.ModName}</color></b></size> v.{varsion}\nを導入しております。<size=40%>\n\n</size>";
                 var text2 = "これは <b>Town Of Host-K の非公式フォーク</b>です。Town Of Host-K 本体ではありません。\n<size=80%>不具合や質問を Town Of Host・Town Of Host-K・Innersloth へ送らないでください。</size>\n\n";
                 var text3 = "現在AmongUsでは、<#fc8803>公開ルームでのMod利用はできません</color>。\n<#ff1919>公開ルームからMod部屋へ勧誘/誘導をするのは<b>禁止</b>です</color>。";
-                Utils.SendMessage($"{text}{text2}{text3}", Sendto, $"<{Main.ModColor}>【This Room Use \"{Main.ModName}\"】</color>");
+                Utils.SendMessage($"{text}{text2}{text3}", Sendto, Main.RoomUseTitle);
             }
             else
             {
@@ -340,7 +340,7 @@ namespace TownOfHost
                 var text = $"<size=70%>This Room Use \n<{Main.ModColor}><size=180%><b>{Main.ModName}</color></b></size> v.{varsion}\n<size=40%>\n\n</size>";
                 var text2 = "This is an <b>unofficial fork of Town Of Host-K</b>, not Town Of Host-K itself.\n<size=80%>Do not send bug reports or questions to Town Of Host, Town Of Host-K or Innersloth.</size>\n\n";
                 var text3 = "Mods are currently not available in <#fc8803>public rooms in AmongUs</color>.\n<#ff1919>Solicitation or inducement from a public room to a mod room is <b>forbidden</b></color>.";
-                Utils.SendMessage($"{text}{text2}{text3}", Sendto, $"<{Main.ModColor}>【This Room Use \"{Main.ModName}\"】</color>");
+                Utils.SendMessage($"{text}{text2}{text3}", Sendto, Main.RoomUseTitle);
             }
 
             if (Options.AutoDisplayLastResult.GetBool() && PlayerState.AllPlayerStates.Count != 0 && (Sendto == byte.MaxValue || Main.clientIdList.Contains(Sendto.GetPlayerControl()?.GetClientId() ?? -1)))

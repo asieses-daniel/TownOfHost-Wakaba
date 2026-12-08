@@ -15,7 +15,7 @@ namespace TownOfHost.Roles.Impostor;
 /// 普通のベント移動ができる。ベントの中で設定した秒数のあいだ移動しなかったら、決まったベントへワープする。<br/>
 /// エアシップ・ポーラス・スケルド・ファングルは <see cref="MapWarps"/> の表のとおり(表にないベントではワープしない)。
 /// ほかのマップは、今いるベントとつながっていない(矢印でたどり着けない)ベントのうち、番号が次のベントへワープする。<br/>
-/// ワープした先のベントでも、普通に移動できる。
+/// ワープした先のベントでも、普通に移動できる(Modなしの人はワープ先で矢印が出ないので、出て入り直す)。
 /// </summary>
 public sealed class VentWalker : RoleBase, IImpostor
 {
@@ -117,6 +117,16 @@ public sealed class VentWalker : RoleBase, IImpostor
 
     /// <summary>ベントの中で移動しないでいる時間</summary>
     float IdleTimer;
+    /// <summary>Modなしの人を最後にワープさせた位置と時刻。ワープの瞬間にベントから出たときの置き直しに使う [ホストのみ]</summary>
+    Vector2? LastWarpPosition;
+    float LastWarpTime;
+    /// <summary>ワープの直後にベントから出たら、ワープ先へ置き直す時間(秒)</summary>
+    const float ExitFixWindow = 1f;
+    /// <summary>
+    /// 位置を移す通信の番号をどれだけ先へ進めるか。
+    /// 本人の画面は、自分がすでに送った番号より古い位置の移動を無視するので、十分に先へ進めておく
+    /// </summary>
+    const ushort SnapSequenceStep = 100;
 
     static void SetupOptionItem()
     {
@@ -144,7 +154,24 @@ public sealed class VentWalker : RoleBase, IImpostor
     public override void OnFixedUpdate(PlayerControl player)
     {
         if (!AmongUsClient.Instance.AmHost || !GameStates.IsInTask) return;
-        if (!Player.IsAlive() || !Player.inVent)
+
+        // ワープの瞬間にベントから出ると、本人の画面とほかの人の画面で位置が食い違うことがあるので、ワープ先へ置き直してそろえる
+        if (LastWarpPosition is Vector2 warpPosition)
+        {
+            if (Time.time - LastWarpTime > ExitFixWindow) LastWarpPosition = null;
+            else if (!Player.inVent)
+            {
+                LastWarpPosition = null;
+                if (Player.IsAlive() && !GameStates.CalledMeeting && !GameStates.IsMeeting)
+                {
+                    Logger.Info($"{Player.GetNameWithRole().RemoveHtmlTags()}: ワープ直後にベントから出たので、ワープ先へ置き直す", "VentWalker");
+                    SnapTo(warpPosition);
+                }
+            }
+        }
+
+        // 会議が呼ばれてから始まるまでの間にワープすると、Modなしの人の画面が暗転することがあるので止める
+        if (GameStates.CalledMeeting || GameStates.IsMeeting || !Player.IsAlive() || !Player.inVent)
         {
             IdleTimer = 0f;
             return;
@@ -212,17 +239,55 @@ public sealed class VentWalker : RoleBase, IImpostor
             return;
         }
 
-        // ほかの人: 位置を移してから、その人の画面でだけ「前のベントから出て、ワープ先のベントに入る」を行わせる。
-        // こうしないと、その人の画面ではワープ先のベントの矢印が出ない
-        // ベントの矢印で移動したときと同じ位置(ベントの位置から当たり判定の分ずらす)に置く
-        Player.RpcSnapToForced((Vector2)to.transform.position - Player.Collider.offset);
-        var clientId = Player.GetClientId();
-        var sender = CustomRpcSender.Create("VentWalker Warp", SendOption.Reliable);
-        sender.AutoStartRpc(Player.MyPhysics.NetId, RpcCalls.BootFromVent, clientId)
-            .Write(from.Id).EndRpc();
-        sender.AutoStartRpc(Player.MyPhysics.NetId, RpcCalls.EnterVent, clientId)
-            .Write(to.Id).EndRpc();
-        sender.EndMessage();
-        sender.SendMessage();
+        if (Player.IsModClient())
+        {
+            // Modを入れた人: その人の画面で、ベントの矢印を押したときと同じ処理を行わせる(矢印もワープ先のものになる)
+            using var sender = CreateSender();
+            sender.Writer.Write(from.Id);
+            sender.Writer.Write(to.Id);
+            return;
+        }
+
+        // Modなしの人: ベントの中にいるまま、位置だけワープ先へ移す(モグラと同じやり方)。
+        // ベントの矢印は本人がベントボタンを押したときにしか出ないので、ワープ先の矢印は出せない。
+        // ワープ先ではベントボタンで外に出られる(ベントから出し入れする命令を送ると、ほかの人に姿が見えてしまうので使わない)
+        var position = (Vector2)to.transform.position - Player.Collider.offset;
+        SnapTo(position);
+        LastWarpPosition = position;
+        LastWarpTime = Time.time;
+    }
+
+    /// <summary>
+    /// 全員の画面で同じ位置へ移す [ホストのみ]。
+    /// 通信の番号を十分に先へ進めて、本人の画面でも無視されないようにする
+    /// </summary>
+    void SnapTo(Vector2 position)
+    {
+        var netTransform = Player.NetTransform;
+        var sequenceId = (ushort)(netTransform.lastSequenceId + SnapSequenceStep);
+        netTransform.SnapTo(position, sequenceId);
+        var writer = AmongUsClient.Instance.StartRpcImmediately(netTransform.NetId, (byte)RpcCalls.SnapTo, SendOption.Reliable);
+        NetHelpers.WriteVector2(position, writer);
+        writer.Write(sequenceId);
+        AmongUsClient.Instance.FinishRpcImmediately(writer);
+    }
+
+    public override void ReceiveRPC(MessageReader reader)
+    {
+        var fromId = reader.ReadInt32();
+        var toId = reader.ReadInt32();
+        // ワープするのはベントウォーカー本人の画面だけ
+        if (Player.PlayerId != PlayerControl.LocalPlayer.PlayerId || !Player.inVent) return;
+        var from = ShipStatus.Instance.AllVents.FirstOrDefault(vent => vent.Id == fromId);
+        var to = ShipStatus.Instance.AllVents.FirstOrDefault(vent => vent.Id == toId);
+        if (from == null || to == null) return;
+        if (!from.TryMoveToVent(to, out var error))
+            Logger.Warn($"ワープできなかった: {error}", "VentWalker");
+    }
+
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
+    {
+        IdleTimer = 0f;
+        LastWarpPosition = null;
     }
 }
