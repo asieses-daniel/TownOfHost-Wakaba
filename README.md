@@ -108,6 +108,12 @@ Town Of Host-K のボタン・ラベル・タブなどの画像は使用して�
 [Town Of Host](https://github.com/tukasa0001/TownOfHost)<br>
 　Town Of Host-K のフォーク元（本家）です。
 
+### TOHW で移植した Mod
+TOHW で新しく移植した役職です（詳しくは [Credits.md](./Credits.md)）。
+
+- [Town Of Host-Pko](https://github.com/satokazoku/TownOfHost-Pko): 波動砲、波動砲ジャッカル、弾（元ネタ: [SuperNewRoles](https://github.com/SuperNewRoles/SuperNewRoles)）
+- [EndlessHostRoles](https://github.com/Gurge44/EndlessHostRoles): 自爆魔
+
 ### Town Of Host-K のクレジット
 Town Of Host-K が参考・移植した Mod です（詳しくは [Credits.md](./Credits.md)）。
 

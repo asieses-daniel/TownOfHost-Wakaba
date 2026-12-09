@@ -29,7 +29,8 @@ public enum From
     Speyrp,
     RevolutionaryHostRoles,
     Love_Couple_Mod,
-    TownOfHost_K
+    TownOfHost_K,
+    EndlessHostRoles
 }
 public class SimpleRoleInfo
 {

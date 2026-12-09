@@ -688,6 +688,7 @@ namespace TownOfHost
                 case From.RevolutionaryHostRoles: Fromtext += $"<#3cb371>RevolutionaryHostRoles</color>"; break;
                 case From.Love_Couple_Mod: Fromtext += "<#ff6be4>Love Couple Mod</color>"; break;
                 case From.TownOfHost_K: Fromtext += "<#0099cc>TownOfHost-K</color>"; break;
+                case From.EndlessHostRoles: Fromtext += "<#a383ff>EndlessHostRoles</color>"; break;
             }
             return Fromtext;
         }

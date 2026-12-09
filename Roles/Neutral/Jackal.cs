@@ -117,7 +117,7 @@ namespace TownOfHost.Roles.Neutral
                 return;
             }
             var targetrole = target.GetCustomRole();
-            if ((targetrole is CustomRoles.Jackal or CustomRoles.Jackaldoll)
+            if ((targetrole is CustomRoles.Jackal or CustomRoles.Jackaldoll or CustomRoles.JackalHadouHo or CustomRoles.Tama)
             || ((targetrole.IsImpostor()) && !OptionImpostorCanSidekick.GetBool()))
             {
                 ResetCooldown = false;

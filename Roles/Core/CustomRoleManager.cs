@@ -755,7 +755,6 @@ public enum CustomRoles
     Mole,
     ConnectSaver,
     EvilMaker,
-    Ballooner,
     EvilBlender,
     //DEBUG only Impostor
     //Madmate
@@ -829,6 +828,10 @@ public enum CustomRoles
     Pragmatist,
     VentWalker,
     Scaredy,
+    HadouHo,
+    JackalHadouHo,
+    Tama,
+    SelfBomber,
     // Sub-roll after 500
     NotAssigned = 500,
     LastImpostor,

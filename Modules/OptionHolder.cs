@@ -1121,7 +1121,8 @@ namespace TownOfHost
                 {
                     foreach (var info in roles.Where(role => role.OptionSort.TabNumber == tabNum).OrderBy(role => role.OptionSort.SortNumber))
                     {
-                        SetupRoleOptions(info);
+                        // わかば村: 弾は波動砲ジャッカルのサイドキックでしかなれないので、配役設定を作らない
+                        if (info.RoleName is not CustomRoles.Tama) SetupRoleOptions(info);
                         info.OptionCreator?.Invoke();
                     }
                 }

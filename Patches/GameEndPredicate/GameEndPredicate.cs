@@ -49,9 +49,12 @@ public abstract class GameEndPredicate
                 switch (role)
                 {
                     case CustomRoles.Jackal:
+                    case CustomRoles.JackalHadouHo:
                         CustomWinnerHolder.ResetAndSetAndChWinner(CustomWinner.Jackal, byte.MaxValue);
                         CustomWinnerHolder.WinnerRoles.Add(CustomRoles.Jackal);
                         CustomWinnerHolder.WinnerRoles.Add(CustomRoles.Jackaldoll);
+                        CustomWinnerHolder.WinnerRoles.Add(CustomRoles.JackalHadouHo);
+                        CustomWinnerHolder.WinnerRoles.Add(CustomRoles.Tama);
                         if (Options.OptionSabotageFinAllKill.GetBool())
                             PlayerCatch.AllAlivePlayerControls.Do(pc =>
                             {
@@ -105,9 +108,12 @@ public abstract class GameEndPredicate
                 switch (role)
                 {
                     case CustomRoles.Jackal:
+                    case CustomRoles.JackalHadouHo:
                         CustomWinnerHolder.ResetAndSetAndChWinner(CustomWinner.Jackal, byte.MaxValue);
                         CustomWinnerHolder.WinnerRoles.Add(CustomRoles.Jackal);
                         CustomWinnerHolder.WinnerRoles.Add(CustomRoles.Jackaldoll);
+                        CustomWinnerHolder.WinnerRoles.Add(CustomRoles.JackalHadouHo);
+                        CustomWinnerHolder.WinnerRoles.Add(CustomRoles.Tama);
                         if (Options.OptionSabotageFinAllKill.GetBool())
                             PlayerCatch.AllAlivePlayerControls.Do(pc =>
                             {

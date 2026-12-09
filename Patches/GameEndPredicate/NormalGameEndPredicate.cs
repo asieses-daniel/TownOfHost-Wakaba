@@ -71,6 +71,8 @@ namespace TownOfHost
                 CustomWinnerHolder.ResetAndSetAndChWinner(CustomWinner.Jackal, byte.MaxValue);
                 CustomWinnerHolder.WinnerRoles.Add(CustomRoles.Jackal);
                 CustomWinnerHolder.WinnerRoles.Add(CustomRoles.Jackaldoll);
+                CustomWinnerHolder.WinnerRoles.Add(CustomRoles.JackalHadouHo);
+                CustomWinnerHolder.WinnerRoles.Add(CustomRoles.Tama);
             }
             else if (Jackal == 0 && Remotekiller == 0 && MadBetrayer == 0 && Imp == 0) //クルー勝利
             {

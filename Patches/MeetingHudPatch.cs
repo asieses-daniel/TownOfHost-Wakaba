@@ -314,6 +314,8 @@ public static class MeetingHudPatch
                 Utils.SendMessage(Send, title: Title);
                 meetingsends.Add((byte.MaxValue, Title, Send));
             }
+            // ベントウォーカーが配役設定されていれば、移動するベントの順番を知らせる
+            Roles.Impostor.VentWalker.SendMoveOrder();
             if (Options.CanSeeTimeLimit.GetBool())
             {
                 string limittext = "";

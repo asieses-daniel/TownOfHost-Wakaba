@@ -127,7 +127,6 @@ namespace TownOfHost
                         "BomberInfo" => "僕からもプレゼントがあるよ",
                         "WorkaholicInfo" => "今日も仕事だよっ!!!",
                         "MonochromerInfo" => "綺麗だね...うん...",
-                        "BalloonerInfo" => "風船と一緒に破裂しちゃえ",
                         _ => res
                     };
                 }

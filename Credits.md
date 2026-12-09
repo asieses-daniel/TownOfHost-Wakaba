@@ -103,6 +103,20 @@ TOHW は [Town Of Host-K](https://github.com/KYMario/TownOfHost-K) のフォー�
 マッドメイト（au.libhalt.net）<br>
 ラバーズ（Love Couple Mod）<br>
 
+## [Town Of Host-Pko](https://github.com/satokazoku/TownOfHost-Pko)
+TOHW で移植しました。ペットボタンを使わない形に作り直しています。
+
+### 移植
+波動砲（元ネタ: SuperNewRoles の WaveCannon）<br>
+波動砲ジャッカル（元ネタ: SuperNewRoles の WaveCannonJackal）<br>
+弾（波動砲ジャッカルのサイドキック）<br>
+
+## [EndlessHostRoles](https://github.com/Gurge44/EndlessHostRoles)
+TOHW で移植しました。
+
+### 移植
+自爆魔（EHR の Bomber）<br>
+
 ## [Town Of Host-H](https://github.com/Hyz-sui/TownOfHost-H)
 
 ### 参考
@@ -123,6 +137,8 @@ TOHW で追加した役職です。
 お笑い番長<br>
 ボタン狂信者<br>
 割り切り職人<br>
+ベントウォーカー<br>
+怖がり<br>
 
 ## TOHW の開発者へ
 他の Mod の役職や機能を移植・参考にした場合は、ここに記載してください。<br>
