@@ -832,6 +832,7 @@ public enum CustomRoles
     JackalHadouHo,
     Tama,
     SelfBomber,
+    NikuUdon,
     // Sub-roll after 500
     NotAssigned = 500,
     LastImpostor,

@@ -53,6 +53,8 @@ partial class PresetMenu
     static readonly List<GameObject> presetObjects = new();
     /// <summary>わかば村: プリセットの代わりに Discord の紐づけパネルを出しているか</summary>
     internal static bool DiscordMode;
+    /// <summary>内側のボタンの文字の状態を、一度だけログに出したか(文字が見えないときの調査用)</summary>
+    static bool loggedInnerText;
 
     [HarmonyPatch(nameof(GamePresetsTab.Start)), HarmonyPostfix]
     public static void StartPostfixPatch(GamePresetsTab __instance)
@@ -94,15 +96,8 @@ partial class PresetMenu
             WakabaPresetStore.Reload();
             RebuildList();
         });
-        // わかば村: Discord の紐づけパネルへ切り替えるボタン(ホストだけ)
-        var discord = CreateButton(GetString("DiscordLinkPanel"), DiscordColor, new(-3.6f, fileButtonY), 0.6f, 1.2f, () =>
-        {
-            if (!CheckHost()) return;
-            SetDiscordMode(true);
-        });
         presetObjects.Add(openFile.gameObject);
         presetObjects.Add(reload.gameObject);
-        presetObjects.Add(discord.gameObject);
 
         // ファイルを差し替えたときのため、開くたびに読み直す
         WakabaPresetStore.Reload();
@@ -302,7 +297,19 @@ partial class PresetMenu
         innerText.alignment = TextAlignmentOptions.Center;
         var textPos = innerText.transform.position;
         var textCenter = innerText.rectTransform.TransformPoint(innerText.rectTransform.rect.center);
-        innerText.transform.position = new Vector3(textPos.x + innerSprite.bounds.center.x - textCenter.x, textPos.y, textPos.z);
+        // 文字はボタンの背景より手前(z を小さく)に置く
+        innerText.transform.position = new Vector3(textPos.x + innerSprite.bounds.center.x - textCenter.x, textPos.y, innerSprite.transform.position.z - 0.1f);
+        // 背景と文字の描く層が違うと、描画順を上げても背景の後ろに隠れるので、背景と同じ層にそろえる
+        innerText.sortingLayerID = innerSprite.sortingLayerID;
+        innerText.sortingOrder = order + 1;
+        innerText.enabled = true;
+        if (!loggedInnerText)
+        {
+            loggedInnerText = true;
+            Logger.Info($"内側のボタンの文字: \"{innerText.text}\" active={innerText.gameObject.activeInHierarchy} alpha={innerText.color.a} "
+                + $"size={innerText.fontSize} layer={innerText.sortingLayerID}/{innerText.sortingOrder} sprite={innerSprite.sortingLayerID}/{innerSprite.sortingOrder} "
+                + $"textBounds={innerText.bounds} spriteBounds={innerSprite.bounds}", "PresetMenu");
+        }
 
         // 外側の当たり判定から内側の部分を外す(重なっていると両方押されてしまう)
         var cut = innerSprite.bounds.max.x + margin * 0.5f;

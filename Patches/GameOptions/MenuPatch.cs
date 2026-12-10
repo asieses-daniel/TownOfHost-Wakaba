@@ -206,6 +206,9 @@ namespace TownOfHost
                 GamePresetButton.OnClick.AddListener((Action)(() =>
                 {
                     IsClick = true;
+                    // わかば村: このボタンでは Discord パネルを閉じ、通常のプリセット画面にする
+                    // (Discord紐づけボタンは、このあと Discord パネルに切り替え直す)
+                    PresetMenu.SetDiscordMode(false);
                     __instance.ChangeTab(0, false);
                 }));
 

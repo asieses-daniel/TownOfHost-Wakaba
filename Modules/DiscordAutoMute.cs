@@ -8,6 +8,7 @@ using System.Net.Http;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 using HarmonyLib;
@@ -40,8 +41,12 @@ public static class DiscordAutoMute
     class Config
     {
         public string BotToken { get; set; } = "";
+        /// <summary>2 個目以降の Bot のトークン(増やすと、ミュートを切り替える人を Bot ごとに分けて同時に送る)</summary>
+        public List<string> BotTokens { get; set; } = new();
         public string GuildId { get; set; } = "";
         public string VoiceChannelId { get; set; } = "";
+        /// <summary>使う Bot のトークン(BotToken と BotTokens をまとめたもの。1 個目で VC の一覧を取る)</summary>
+        [JsonIgnore] public List<string> Tokens { get; set; } = new();
     }
 
     /// <summary>ボイスチャンネルにいる人</summary>
@@ -83,8 +88,6 @@ public static class DiscordAutoMute
     /// <summary>別のスレッドから、メインスレッドでしてほしいこと</summary>
     static readonly ConcurrentQueue<Action> mainThread = new();
 
-    static readonly SemaphoreSlim wake = new(0);
-    static Task worker;
     static Config config;
     static bool warnedNoLinks;
     /// <summary>
@@ -122,8 +125,10 @@ public static class DiscordAutoMute
         {
             if (!File.Exists(ConfigPath)) return null;
             var c = JsonSerializer.Deserialize<Config>(File.ReadAllText(ConfigPath));
-            if (c == null || string.IsNullOrWhiteSpace(c.BotToken) || string.IsNullOrWhiteSpace(c.GuildId)) return null;
-            c.BotToken = c.BotToken.Trim();
+            if (c == null || string.IsNullOrWhiteSpace(c.GuildId)) return null;
+            c.Tokens = new[] { c.BotToken }.Concat(c.BotTokens ?? new())
+                .Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => t.Trim()).Distinct().ToList();
+            if (c.Tokens.Count == 0) return null;
             c.GuildId = c.GuildId.Trim();
             c.VoiceChannelId = (c.VoiceChannelId ?? "").Trim();
             return c;
@@ -150,7 +155,7 @@ public static class DiscordAutoMute
 
                 timer -= UnityEngine.Time.deltaTime;
                 if (timer > 0f) return;
-                timer = 0.2f;
+                timer = 0.1f;
                 if (AmongUsClient.Instance == null || !AmongUsClient.Instance.AmHost) return;
                 Tick();
             }
@@ -198,7 +203,11 @@ public static class DiscordAutoMute
             warnedNoLinks = true;
             return;
         }
-        config ??= LoadConfig();
+        if (config == null)
+        {
+            config = LoadConfig();
+            UpdateBots(config);
+        }
         if (config == null) return;
 
         foreach (var (playerId, link) in Links)
@@ -256,11 +265,34 @@ public static class DiscordAutoMute
             present.Add(pc.PlayerId);
             lobbyNames[pc.PlayerId] = pc.Data.PlayerName;
         }
-        foreach (var id in Links.Keys.ToArray())
+        // 紐づけはここでは外さない(試合のあと、ほかの人はホストより遅れてロビーに戻ってくるため)。
+        // 部屋を抜けたときに OnPlayerLeftPatch で外す
+    }
+
+    /// <summary>部屋を抜けた人の紐づけを外す(同じ PlayerId に別の人が入ることがあるため)</summary>
+    [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnPlayerLeft))]
+    static class OnPlayerLeftPatch
+    {
+        public static void Prefix([HarmonyArgument(0)] InnerNet.ClientData data)
         {
-            if (present.Contains(id) && lobbyNames.TryGetValue(id, out var name) && name == Links[id].PlayerName) continue;
-            Links.Remove(id);
-            Version++;
+            try
+            {
+                if (AmongUsClient.Instance == null || !AmongUsClient.Instance.AmHost) return;
+                var pc = data?.Character;
+                if (pc == null) return;
+                if (Links.TryGetValue(pc.PlayerId, out var link))
+                {
+                    Links.Remove(pc.PlayerId);
+                    // その人の Discord のミュートは解除しておく
+                    SetDesired(link.UserId, (false, false));
+                    Version++;
+                }
+                lobbyNames.Remove(pc.PlayerId);
+            }
+            catch (Exception ex)
+            {
+                Logger.Exception(ex, LogTag);
+            }
         }
     }
 
@@ -327,6 +359,7 @@ public static class DiscordAutoMute
     {
         if (Refreshing) return;
         config = LoadConfig();
+        UpdateBots(config);
         if (config == null)
         {
             Logger.seeingame(Translator.GetString("DiscordAutoMuteNoConfig"));
@@ -371,50 +404,111 @@ public static class DiscordAutoMute
     {
         if (desired.TryGetValue(userId, out var cur) && cur == state) return;
         desired[userId] = state;
-        EnsureWorker();
-        wake.Release();
+        var bot = BotFor(userId);
+        if (bot == null) return;
+        EnsureWorker(bot);
+        bot.Wake.Release();
     }
 
-    static void EnsureWorker()
+    /// <summary>ミュートを切り替える Bot 1 個分</summary>
+    sealed class Bot
     {
-        if (worker != null && !worker.IsCompleted) return;
-        worker = Task.Run(WorkerLoop);
+        public string Token;
+        public int Index;
+        public readonly SemaphoreSlim Wake = new(0);
+        public Task Worker;
+        /// <summary>Discord の回数制限で、次に送ってよい時刻</summary>
+        public DateTime NextAllowedUtc;
+    }
+    static List<Bot> bots = new();
+    /// <summary>Discord のユーザー ID → 担当の Bot の番号(一度決めたら変えない。同じ人の操作が入れ違わないように)</summary>
+    static readonly ConcurrentDictionary<string, int> botOf = new();
+    static int nextBot;
+
+    /// <summary>設定のトークンに合わせて Bot を作り直す(トークンが変わっていなければそのまま)</summary>
+    static void UpdateBots(Config cfg)
+    {
+        if (cfg == null) return;
+        if (bots.Select(b => b.Token).SequenceEqual(cfg.Tokens)) return;
+        bots = cfg.Tokens.Select((t, i) => new Bot { Token = t, Index = i }).ToList();
+        botOf.Clear();
+        nextBot = 0;
+        Logger.Info($"Bot の数: {bots.Count}", LogTag);
     }
 
-    /// <summary>別のスレッドで、望む状態と反映済みの状態が違う人を 1 人ずつ切り替える</summary>
-    static async Task WorkerLoop()
+    static Bot BotFor(string userId)
+    {
+        var list = bots;
+        if (list.Count == 0) return null;
+        var index = botOf.GetOrAdd(userId, _ => Interlocked.Increment(ref nextBot) - 1);
+        return list[index % list.Count];
+    }
+
+    static void EnsureWorker(Bot bot)
+    {
+        if (bot.Worker != null && !bot.Worker.IsCompleted) return;
+        bot.Worker = Task.Run(() => WorkerLoop(bot));
+    }
+
+    /// <summary>
+    /// 別のスレッドで、その Bot が担当する人のうち、望む状態と反映済みの状態が違う人をまとめて同時に切り替える
+    /// </summary>
+    static async Task WorkerLoop(Bot bot)
     {
         while (true)
         {
-            await wake.WaitAsync();
+            await bot.Wake.WaitAsync();
+            // トークンが変わって使われなくなった Bot は止める
+            if (!bots.Contains(bot)) return;
             while (true)
             {
                 var cfg = config;
-                var pending = desired.FirstOrDefault(kv => (applied.TryGetValue(kv.Key, out var a) ? a : (false, false)) != kv.Value);
-                if (pending.Key == null || cfg == null) break;
-                await ApplyState(cfg, pending.Key, pending.Value);
-                // 失敗しても同じ人を何度も送り続けないよう、反映済みとして扱う(次に状態が変わったら、また送る)
-                applied[pending.Key] = pending.Value;
+                if (cfg == null) break;
+                var pending = desired
+                    .Where(kv => BotFor(kv.Key) == bot && (applied.TryGetValue(kv.Key, out var a) ? a : (false, false)) != kv.Value)
+                    .ToList();
+                if (pending.Count == 0) break;
+                var sw = Stopwatch.StartNew();
+                await Task.WhenAll(pending.Select(async kv =>
+                {
+                    await ApplyState(bot, cfg, kv.Key, kv.Value);
+                    // 失敗しても同じ人を何度も送り続けないよう、反映済みとして扱う(次に状態が変わったら、また送る)
+                    applied[kv.Key] = kv.Value;
+                }));
+                Logger.Info($"Bot{bot.Index + 1}: {pending.Count}人を {sw.ElapsedMilliseconds}ms で切り替え", LogTag);
             }
         }
     }
 
     /// <summary>1 人のミュート・スピーカーミュートを切り替える。混みあっていたら待ってからやり直す</summary>
-    static async Task<bool> ApplyState(Config cfg, string userId, (bool mute, bool deaf) state)
+    static async Task<bool> ApplyState(Bot bot, Config cfg, string userId, (bool mute, bool deaf) state)
     {
         for (int attempt = 0; attempt < 5; attempt++)
         {
             try
             {
+                var wait = bot.NextAllowedUtc - DateTime.UtcNow;
+                if (wait > TimeSpan.Zero) await Task.Delay(wait);
                 using var req = new HttpRequestMessage(new HttpMethod("PATCH"), $"{ApiBase}/guilds/{cfg.GuildId}/members/{userId}");
-                req.Headers.TryAddWithoutValidation("Authorization", $"Bot {cfg.BotToken}");
+                req.Headers.TryAddWithoutValidation("Authorization", $"Bot {bot.Token}");
                 req.Content = new StringContent($"{{\"mute\":{(state.mute ? "true" : "false")},\"deaf\":{(state.deaf ? "true" : "false")}}}", Encoding.UTF8, "application/json");
                 using var res = await httpClient.SendAsync(req);
+                // 回数制限の残りが 0 なら、制限が戻るまで次を送らない
+                if (res.Headers.TryGetValues("X-RateLimit-Remaining", out var remaining) && remaining.FirstOrDefault() == "0"
+                    && res.Headers.TryGetValues("X-RateLimit-Reset-After", out var resetAfter)
+                    && double.TryParse(resetAfter.FirstOrDefault(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var sec))
+                {
+                    var next = DateTime.UtcNow.AddSeconds(sec);
+                    if (next > bot.NextAllowedUtc) bot.NextAllowedUtc = next;
+                }
                 if (res.IsSuccessStatusCode) return true;
                 var body = await res.Content.ReadAsStringAsync();
                 if ((int)res.StatusCode == 429)
                 {
-                    await Task.Delay(RetryAfterMs(body));
+                    var ms = RetryAfterMs(body);
+                    Logger.Info($"Bot{bot.Index + 1}: 回数制限で {ms}ms 待つ", LogTag);
+                    var next = DateTime.UtcNow.AddMilliseconds(ms);
+                    if (next > bot.NextAllowedUtc) bot.NextAllowedUtc = next;
                     continue;
                 }
                 // 40032: ボイスチャンネルにいない人。抜けた人などなので、何もしない
@@ -474,7 +568,7 @@ public static class DiscordAutoMute
                         op = 2,
                         d = new
                         {
-                            token = cfg.BotToken,
+                            token = cfg.Tokens[0],
                             intents = 1 | 128,
                             properties = new Dictionary<string, string> { ["os"] = "windows", ["browser"] = "TownOfHost-Wakaba", ["device"] = "TownOfHost-Wakaba" },
                         },
@@ -532,7 +626,7 @@ public static class DiscordAutoMute
         for (int attempt = 0; attempt < 5; attempt++)
         {
             using var req = new HttpRequestMessage(HttpMethod.Get, $"{ApiBase}/guilds/{cfg.GuildId}/members/{userId}");
-            req.Headers.TryAddWithoutValidation("Authorization", $"Bot {cfg.BotToken}");
+            req.Headers.TryAddWithoutValidation("Authorization", $"Bot {cfg.Tokens[0]}");
             using var res = await httpClient.SendAsync(req);
             var body = await res.Content.ReadAsStringAsync();
             if ((int)res.StatusCode == 429) { await Task.Delay(RetryAfterMs(body)); continue; }
