@@ -303,6 +303,13 @@ partial class PresetMenu
         innerText.sortingLayerID = innerSprite.sortingLayerID;
         innerText.sortingOrder = order + 1;
         innerText.enabled = true;
+        // 枠に収まらないと TextMeshPro は何も描かないので、枠に合わせて縮め、はみ出しても描くようにする
+        innerText.enableWordWrapping = false;
+        innerText.overflowMode = TextOverflowModes.Overflow;
+        innerText.enableAutoSizing = true;
+        innerText.fontSizeMin = 0.5f;
+        innerText.fontSizeMax = Math.Max(innerText.fontSize, 1f);
+        innerText.ForceMeshUpdate();
         if (!loggedInnerText)
         {
             loggedInnerText = true;
