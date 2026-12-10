@@ -51,6 +51,14 @@ namespace TownOfHost
                     webhookButton.gameObject.SetActive((ModSettingsButton?.selected ?? false) && AmongUsClient.Instance.AmHost);
                     CenterButtonText(webhookButton);
                 }
+                if (discordButton)
+                {
+                    // わかば村: 配役設定の送信ボタンの右隣に置く。開けるのはホストだけ
+                    discordButton.transform.localPosition = new Vector3(-2.05f - 2.15f + 2.15f * 2, 3.3f);
+                    discordButton.transform.localScale = new Vector3(0.6f, 0.6f, 0f);
+                    discordButton.gameObject.SetActive((ModSettingsButton?.selected ?? false) && AmongUsClient.Instance.AmHost);
+                    CenterButtonText(discordButton);
+                }
 
                 var isOnline = AmongUsClient.Instance.NetworkMode == NetworkModes.OnlineGame;
                 var localString = DestroyableSingleton<TranslationController>.Instance.GetString(StringNames.LocalButton);

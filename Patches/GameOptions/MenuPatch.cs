@@ -36,6 +36,8 @@ namespace TownOfHost
             ModSettingsTab = null;
             activeonly = null;
             webhookButton = null;
+            discordButton = null;
+            PresetMenu.DiscordMode = false;
             ActiveOnlyMode = false;
             list = null;
             scOptions = null;
@@ -85,6 +87,8 @@ namespace TownOfHost
         public static PassiveButton activeonly;
         /// <summary>わかば村: 「有効なMap設定/役職のみ表示する」の隣に置く、配役設定をウェブフックへ送るボタン</summary>
         public static PassiveButton webhookButton;
+        /// <summary>わかば村: Discord の自動ミュートの紐づけパネル(ゲーム・プリセット画面)を開くボタン</summary>
+        public static PassiveButton discordButton;
         public static bool ActiveOnlyMode;
 
         /// <summary>
@@ -109,6 +113,29 @@ namespace TownOfHost
                     TownOfHost.Modules.WakabaWebhook.SendGameSettings();
             }));
             webhookButton.gameObject.SetActive(false);
+        }
+
+        /// <summary>わかば村: Discord の自動ミュートの紐づけパネルを開くボタンを作る</summary>
+        static void CreateDiscordButton(PassiveButton template, Transform parent)
+        {
+            discordButton = Object.Instantiate(template, parent);
+            discordButton.gameObject.name = "OpenDiscordAutoMuteConfig";
+            discordButton.buttonText.DestroyTranslator();
+            discordButton.buttonText.text = GetString("DiscordLinkPanel");
+            var color = StringHelper.CodeColor("#5865f2");
+            discordButton.inactiveSprites.GetComponent<SpriteRenderer>().color =
+            discordButton.activeSprites.GetComponent<SpriteRenderer>().color = color;
+            discordButton.selectedSprites.GetComponent<SpriteRenderer>().color = color.ShadeColor(-0.2f);
+            discordButton.OnClick = new();
+            discordButton.OnClick.AddListener((Action)(() =>
+            {
+                discordButton.selected = false;
+                if (AmongUsClient.Instance?.AmHost != true) return;
+                // 「ゲーム・プリセット」画面へ移り、Discord パネルに切り替える
+                GameSettingMenu.Instance.GamePresetsButton.OnClick.Invoke();
+                PresetMenu.SetDiscordMode(true);
+            }));
+            discordButton.gameObject.SetActive(false);
         }
         public static Il2CppSystem.Collections.Generic.List<PassiveButton> tabButtons;
         public static CustomRoles NowRoleTab;
@@ -158,6 +185,7 @@ namespace TownOfHost
                 ModSettingsButton = Object.Instantiate(RoleSettingsButton, RoleSettingsButton.transform.parent);
                 activeonly = Object.Instantiate(GamePresetButton, __instance.RoleSettingsTab.transform.parent);
                 CreateWebhookButton(GamePresetButton, __instance.RoleSettingsTab.transform.parent);
+                CreateDiscordButton(GamePresetButton, __instance.RoleSettingsTab.transform.parent);
 
                 ErrorNumber = 1;
                 if (activeonly)

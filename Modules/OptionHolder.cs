@@ -168,6 +168,8 @@ namespace TownOfHost
         //幽霊役職
 
         public static OptionItem KillFlashDuration;
+        /// <summary>わかば村: 生死と会議に合わせて Discord のミュートを切り替える</summary>
+        public static OptionItem DiscordAutoMute;
 
         // HideAndSeek
         public static OptionItem AllowCloseDoors;
@@ -710,6 +712,10 @@ namespace TownOfHost
 
             #endregion
 
+            // わかば村: Bot のトークンなどは TOH_WAKABA_DATA/DiscordAutoMute.json に書く(設定画面の「Discord設定」ボタンで開ける)
+            DiscordAutoMute = BooleanOptionItem.Create(110500, "DiscordAutoMute", false, TabGroup.MainSettings, false)
+                .SetHeader(true)
+                .SetColorcode("#5865f2");
             KillFlashDuration = FloatOptionItem.Create(90000, "KillFlashDuration", new(0.1f, 0.45f, 0.05f), 0.3f, TabGroup.MainSettings, false)
                 .SetHeader(true)
                 .SetValueFormat(OptionFormat.Seconds)

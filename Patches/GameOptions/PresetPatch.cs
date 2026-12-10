@@ -16,7 +16,7 @@ namespace TownOfHost;
 /// プリセットを押すとその設定になる。「編集」から名前の変更・今の設定での上書き・削除ができる
 /// </summary>
 [HarmonyPatch(typeof(GamePresetsTab))]
-class PresetMenu
+partial class PresetMenu
 {
     // 右側の列
     const float ColumnX = 5.561f;
@@ -49,6 +49,10 @@ class PresetMenu
     static readonly List<GameObject> editObjects = new();
     static int editingIndex = -1;
     static bool deleteConfirm;
+    /// <summary>プリセットの画面にだけ出すボタン(Discord パネルのときは隠す)</summary>
+    static readonly List<GameObject> presetObjects = new();
+    /// <summary>わかば村: プリセットの代わりに Discord の紐づけパネルを出しているか</summary>
+    internal static bool DiscordMode;
 
     [HarmonyPatch(nameof(GamePresetsTab.Start)), HarmonyPostfix]
     public static void StartPostfixPatch(GamePresetsTab __instance)
@@ -66,32 +70,43 @@ class PresetMenu
         StandardRules.transform.localScale = new(0.6f, 0.6f);
         StandardRules.transform.localPosition = new(-2.38f, 0.8f, 0);
 
-        CreateButton(GetString("RoleReset"), new Color32(255, 100, 255, byte.MaxValue), new(ColumnCenterX, ColumnTopY), RowScale, ColumnWidth, () =>
+        presetObjects.Clear();
+        var roleReset = CreateButton(GetString("RoleReset"), new Color32(255, 100, 255, byte.MaxValue), new(ColumnCenterX, ColumnTopY), RowScale, ColumnWidth, () =>
         {
             if (!CheckHost()) return;
             ResetRoles();
             OptionItem.SyncAllOptions();
             OptionSaver.Save();
         });
+        presetObjects.Add(roleReset.gameObject);
 
         // 一覧の下に、プリセットのファイルを扱う小さいボタン
         const float fileButtonY = ColumnTopY - RowSpacing * (WakabaPresetStore.MaxPresets + 1) - 0.05f;
-        CreateButton("ファイルの場所を開く", AddColor, new(ColumnCenterX - 1.55f, fileButtonY), 0.6f, 1.2f, () =>
+        var openFile = CreateButton("ファイルの場所を開く", AddColor, new(ColumnCenterX - 1.55f, fileButtonY), 0.6f, 1.2f, () =>
         {
             if (Main.IsAndroid()) return;
             var path = WakabaPresetStore.FilePath;
             UtilsOutputLog.OpenDirectory(File.Exists(path) ? path : Path.GetDirectoryName(path));
         });
-        CreateButton("ファイルを読み直す", AddColor, new(ColumnCenterX + 0.95f, fileButtonY), 0.6f, 1.2f, () =>
+        var reload = CreateButton("ファイルを読み直す", AddColor, new(ColumnCenterX + 0.95f, fileButtonY), 0.6f, 1.2f, () =>
         {
             CloseEditor(false);
             WakabaPresetStore.Reload();
             RebuildList();
         });
+        // わかば村: Discord の紐づけパネルへ切り替えるボタン(ホストだけ)
+        var discord = CreateButton(GetString("DiscordLinkPanel"), DiscordColor, new(-3.6f, fileButtonY), 0.6f, 1.2f, () =>
+        {
+            if (!CheckHost()) return;
+            SetDiscordMode(true);
+        });
+        presetObjects.Add(openFile.gameObject);
+        presetObjects.Add(reload.gameObject);
+        presetObjects.Add(discord.gameObject);
 
         // ファイルを差し替えたときのため、開くたびに読み直す
         WakabaPresetStore.Reload();
-        RebuildList();
+        ApplyMode();
     }
 
     static bool CheckHost()
@@ -106,6 +121,7 @@ class PresetMenu
     {
         foreach (var obj in listObjects) if (obj) UnityEngine.Object.Destroy(obj);
         listObjects.Clear();
+        if (DiscordMode) return;
 
         var presets = WakabaPresetStore.Presets;
         for (var i = 0; i < presets.Count; i++)

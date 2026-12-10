@@ -192,7 +192,8 @@ public sealed class JackalHadouHo : RoleBase, ILNKiller, IUsePhantomButton, IDou
         OptionCanSabotage = BooleanOptionItem.Create(RoleInfo, 19, GeneralOption.CanUseSabotage, false, false);
         OptionHasImpostorVision = BooleanOptionItem.Create(RoleInfo, 20, GeneralOption.ImpostorVision, true, false);
         OptionKillFlash = BooleanOptionItem.Create(RoleInfo, 36, OptionName.HadouHoHitKillFlash, true, false);
-        OptionResetOnKill = BooleanOptionItem.Create(RoleInfo, 39, OptionName.HadouHoResetOnKill, false, false);
+        // 38 から先は付属役職の設定(RoleAddAddons)が自動で番号を使うので、離れた番号にしている
+        OptionResetOnKill = BooleanOptionItem.Create(RoleInfo, 90, OptionName.HadouHoResetOnKill, false, false);
         OptionCanMakeSidekick = BooleanOptionItem.Create(RoleInfo, 21, GeneralOption.CanCreateSideKick, true, false);
         // 22 は Pko の「サイドキックのクールダウン」(会議でのサイドキック用)が使っていた番号なので空けておく
         OptionImpostorCanSidekick = BooleanOptionItem.Create(RoleInfo, 23, OptionName.JackalHadouHoImpostorCanSidekick, false, false, OptionCanMakeSidekick);
