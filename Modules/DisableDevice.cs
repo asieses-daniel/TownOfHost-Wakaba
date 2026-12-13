@@ -74,6 +74,9 @@ namespace TownOfHost
             AdminPoss.Clear();
             LogPoss.Clear();
             VitalPoss.Clear();
+            AdminStill.Clear();
+            LogStill.Clear();
+            VitalStill.Clear();
             GameAdminTimer = 0;
             GameLogAndCamTimer = 0;
             GameVitalTimer = 0;
@@ -89,6 +92,9 @@ namespace TownOfHost
             AdminPoss.Clear();
             LogPoss.Clear();
             VitalPoss.Clear();
+            AdminStill.Clear();
+            LogStill.Clear();
+            VitalStill.Clear();
             UseCount = 0;
 
             if (optTimeLimitDevices)
@@ -228,68 +234,80 @@ namespace TownOfHost
 
             return (bool)(i != null ? i : false);
         }
+        /// <summary>
+        /// わかば村: その場に止まっている時間 [ホストのみ]。<br/>
+        /// Mod なしの人が機器を開いたかはホストに分からないので、機器の前で止まっているあいだを「使っている」とみなす。
+        /// ほかの人の位置は 0.1 秒ほどおきにしか届かず、歩いていても届く合間は同じ位置に見えるので、
+        /// 少しのあいだ(StillTime)止まり続けてから数え始める(待った分もまとめて足す)。
+        /// </summary>
+        private static readonly Dictionary<byte, float> AdminStill = new();
+        private static readonly Dictionary<byte, float> LogStill = new();
+        private static readonly Dictionary<byte, float> VitalStill = new();
+        const float StillTime = 0.6f;
+        /// <summary>今回のフレームで使った時間に足す秒数(まだ止まり続けていないなら 0)</summary>
+        static float StillAmount(Dictionary<byte, Vector2> poss, Dictionary<byte, float> still, PlayerControl pc, Vector2 pos)
+        {
+            if (!poss.TryGetValue(pc.PlayerId, out var p) || p != pos)
+            {
+                poss[pc.PlayerId] = pos;
+                still.Remove(pc.PlayerId);
+                return 0f;
+            }
+            if (!still.TryGetValue(pc.PlayerId, out var since))
+            {
+                still[pc.PlayerId] = Time.time;
+                return 0f;
+            }
+            var elapsed = Time.time - since;
+            if (elapsed < StillTime) return 0f;
+            // 数え始めのフレームは、止まって待った分もまとめて足す
+            if (elapsed - Time.fixedDeltaTime < StillTime) return elapsed;
+            return Time.fixedDeltaTime;
+        }
         public static void AdminTimer(PlayerControl pc, Vector2 pos)
         {
-            if (AdminPoss.TryGetValue(pc.PlayerId, out var p))
-            {
-                if (p == pos)
-                {
-                    var oldgametimer = GameAdminTimer;
-                    var oldturntimer = TurnAdminTimer;
-                    if (optTimeLimitDevices) GameAdminTimer += Time.fixedDeltaTime;
-                    if (optTurnTimeLimitDevice) TurnAdminTimer += Time.fixedDeltaTime;
+            var add = StillAmount(AdminPoss, AdminStill, pc, pos);
+            if (add <= 0f) return;
+            var oldgametimer = GameAdminTimer;
+            var oldturntimer = TurnAdminTimer;
+            if (optTimeLimitDevices) GameAdminTimer += add;
+            if (optTurnTimeLimitDevice) TurnAdminTimer += add;
 
-                    if ((optTimeLimitAdmin <= GameAdminTimer && optTimeLimitAdmin > oldgametimer) ||
-                        (optTurnTimeLimitAdmin <= TurnAdminTimer && optTurnTimeLimitAdmin > oldturntimer))
-                    {//使用不可 && 前の奴が超えてないだとRpcを送る。
-                        SendMessage();
-                    }
-                }
-                else AdminPoss[pc.PlayerId] = pos;
+            if ((optTimeLimitAdmin <= GameAdminTimer && optTimeLimitAdmin > oldgametimer) ||
+                (optTurnTimeLimitAdmin <= TurnAdminTimer && optTurnTimeLimitAdmin > oldturntimer))
+            {//使用不可 && 前の奴が超えてないだとRpcを送る。
+                SendMessage();
             }
-            else AdminPoss.TryAdd(pc.PlayerId, pos);
         }
         public static void LogTimer(PlayerControl pc, Vector2 pos)
         {
-            if (LogPoss.TryGetValue(pc.PlayerId, out var p))
-            {
-                if (p == pos)
-                {
-                    var oldgametimer = GameLogAndCamTimer;
-                    var oldturntimer = TurnLogAndCamTimer;
-                    if (optTimeLimitDevices) GameLogAndCamTimer += Time.fixedDeltaTime;
-                    if (optTurnTimeLimitDevice) TurnLogAndCamTimer += Time.fixedDeltaTime;
+            var add = StillAmount(LogPoss, LogStill, pc, pos);
+            if (add <= 0f) return;
+            var oldgametimer = GameLogAndCamTimer;
+            var oldturntimer = TurnLogAndCamTimer;
+            if (optTimeLimitDevices) GameLogAndCamTimer += add;
+            if (optTurnTimeLimitDevice) TurnLogAndCamTimer += add;
 
-                    if ((optTimeLimitCamAndLog <= GameLogAndCamTimer && optTimeLimitCamAndLog > oldgametimer) ||
-                        (optTurnTimeLimitCamAndLog <= TurnLogAndCamTimer && optTurnTimeLimitCamAndLog > oldturntimer))
-                    {
-                        SendMessage();
-                    }
-                }
-                else LogPoss[pc.PlayerId] = pos;
+            if ((optTimeLimitCamAndLog <= GameLogAndCamTimer && optTimeLimitCamAndLog > oldgametimer) ||
+                (optTurnTimeLimitCamAndLog <= TurnLogAndCamTimer && optTurnTimeLimitCamAndLog > oldturntimer))
+            {//使用不可 && 前の奴が超えてないだとRpcを送る。
+                SendMessage();
             }
-            else LogPoss.TryAdd(pc.PlayerId, pos);
         }
         public static void VitalTimer(PlayerControl pc, Vector2 pos)
         {
-            if (VitalPoss.TryGetValue(pc.PlayerId, out var p))
-            {
-                if (p == pos)
-                {
-                    var oldgametimer = GameVitalTimer;
-                    var oldturntimer = TurnVitalTimer;
-                    if (optTimeLimitDevices) GameVitalTimer += Time.fixedDeltaTime;
-                    if (optTurnTimeLimitDevice) TurnVitalTimer += Time.fixedDeltaTime;
+            var add = StillAmount(VitalPoss, VitalStill, pc, pos);
+            if (add <= 0f) return;
+            var oldgametimer = GameVitalTimer;
+            var oldturntimer = TurnVitalTimer;
+            if (optTimeLimitDevices) GameVitalTimer += add;
+            if (optTurnTimeLimitDevice) TurnVitalTimer += add;
 
-                    if ((optTimeLimitVital <= GameVitalTimer && optTimeLimitVital > oldgametimer) ||
-                        (optTurnTimeLimitVital <= TurnVitalTimer && optTurnTimeLimitVital > oldturntimer))
-                    {
-                        SendMessage();
-                    }
-                }
-                else VitalPoss[pc.PlayerId] = pos;
+            if ((optTimeLimitVital <= GameVitalTimer && optTimeLimitVital > oldgametimer) ||
+                (optTurnTimeLimitVital <= TurnVitalTimer && optTurnTimeLimitVital > oldturntimer))
+            {//使用不可 && 前の奴が超えてないだとRpcを送る。
+                SendMessage();
             }
-            else VitalPoss.TryAdd(pc.PlayerId, pos);
         }
         public static void FixedUpdate()
         {
@@ -541,7 +559,10 @@ namespace TownOfHost
                         if ((Options.DisableAirshipRecordsAdmin.GetBool() || AdminUsecheck(player) || forceSync) && x.name == "records_admin_map")
                         {
                             var reignore = ignore && DisableForceRecordsAdomin is false;
-                            x.gameObject.GetComponent<BoxCollider2D>().enabled = AdminUsecheck(player, reignore);
+                            var usable = AdminUsecheck(player, reignore);
+                            x.gameObject.GetComponent<BoxCollider2D>().enabled = usable;
+                            // わかば村: クライアントMOD表示なら、使えないアーカイブのアドミンは絵ごと消す
+                            ClientModRecordsAdminView.Apply(x, usable);
                         }
                     });
                     if (Options.DisableAirshipCamera.GetBool() || LogAndCamUsecheck(player) || forceSync)

@@ -131,6 +131,8 @@ namespace TownOfHost
                         if (DisableDevice.DoDisable)
                         {
                             DisableDevice.FixedUpdate();
+                            // わかば村: 機器の前にいる人だけに残り時間を出す
+                            DeviceTimeDisplay.HostUpdate();
                             //情報機器制限
                             if (DisableDevice.optTimeLimitDevices || DisableDevice.optTurnTimeLimitDevice)
                             {

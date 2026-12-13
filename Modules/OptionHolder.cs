@@ -244,6 +244,7 @@ namespace TownOfHost
         public static OptionItem TimeLimitCamAndLog;
         public static OptionItem TimeLimitVital;
         public static OptionItem CanSeeTimeLimit;
+        public static OptionItem OnlyUserSeeTimeLimit;
         public static OptionItem CanseeImpTimeLimit;
         public static OptionItem CanseeMadTimeLimit;
         public static OptionItem CanseeCrewTimeLimit;
@@ -858,6 +859,9 @@ namespace TownOfHost
             .SetColor(ModColors.CrewMateBlue).SetParent(CanSeeTimeLimit);
             CanseeNeuTimeLimit = BooleanOptionItem.Create(104208, "CanseeNeuTimeLimit", false, TabGroup.MainSettings, false)
             .SetColor(Palette.DisabledGrey).SetParent(CanSeeTimeLimit);
+            // わかば村: 機器の前にいる人だけに、その機器の残り時間を出す
+            OnlyUserSeeTimeLimit = BooleanOptionItem.Create(104209, "OnlyUserSeeTimeLimit", false, TabGroup.MainSettings, false)
+                .SetColorcode("#cc8b60").SetParent(TimeLimitDevices);
             ReviveTimelimitplayercount = IntegerOptionItem.Create(104210, "ReviveTimelimitplayercount", new(0, 15, 1), 0, TabGroup.MainSettings, false)
                 .SetParent(TimeLimitDevices).SetValueFormat(OptionFormat.Players).SetZeroNotation(OptionZeroNotation.Off).SetColor(ModColors.Tan).SetTooltip(() => Translator.GetString("ReviveTimelimitplayercount_Info"));
             ReviveAddAdmin = FloatOptionItem.Create(104211, "ReviveAddAdmin", new(-100, 100, 1), 20, TabGroup.MainSettings, false).SetColorcode("#00ff99").SetValueFormat(OptionFormat.Seconds).SetParent(ReviveTimelimitplayercount);

@@ -713,6 +713,7 @@
 "TimeLimitCamAndLog","Camera and DoorLog Time Limit","カメラ・ドアログの制限時間"
 "TimeLimitVital","Vital Time Limit","バイタルの制限時間"
 "CanSeeTimeLimit","Can See Device TimeLimit","会議で残り時間を見ることができる"
+"OnlyUserSeeTimeLimit","Show Remaining Time to the Player at the Device","機器の前にいる人に残り時間を表示"
 "CanseeImpTimeLimit","Can See Impostor","インポスターが見れる"
 "CanseeMadTimeLimit","Can See Madmate","マッドメイトが見れる"
 "CanseeCrewTimeLimit","Can See CrewMate","クルーが見れる"

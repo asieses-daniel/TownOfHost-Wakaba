@@ -203,6 +203,13 @@ namespace TownOfHost
                 LowerInfoText.text = player.GetRoleClass()?.GetLowerText(player, isForMeeting: GameStates.IsMeeting, isForHud: true) ?? "";
                 if (player.Is(CustomRoles.Amnesia)) LowerInfoText.text = "";
                 if (player.GetMisidentify(out _)) LowerInfoText.text = "";
+                // わかば村: 機器の前にいるあいだ、その機器の残り時間(Mod なしの人には名前の下に出している)
+                if (DeviceTimeDisplay.Enabled && GameStates.IsInTask && !GameStates.IsMeeting)
+                {
+                    // MOD を入れた人の画面なので、小数点までリアルタイムに減らす
+                    var deviceTime = ClientModDeviceTimePatch.LiveText(DeviceTimeDisplay.NearKind(player));
+                    if (deviceTime != "") LowerInfoText.text += (LowerInfoText.text == "" ? "" : "\n") + deviceTime;
+                }
 
                 if (TaskBattle.IsRTAMode && GameStates.IsInTask)
                 {

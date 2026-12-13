@@ -20,7 +20,8 @@ namespace TownOfHost
         public static bool IsEligible()
         {
             var pc = PlayerControl.LocalPlayer;
-            if (pc == null || !GameStates.IsInGame || GameStates.IsMeeting) return false;
+            // 会議中にマップを開いたときもアドミン表示にする
+            if (pc == null || !GameStates.IsInGame) return false;
             if (GameStates.IsFreePlay && CustomSpawnEditor.ActiveEditMode) return false;
             if (!Options.UseClientModUI(pc)) return false;
             if (!pc.IsAlive() || !pc.Is(CustomRoles.EvilHacker)) return false;
@@ -69,10 +70,14 @@ namespace TownOfHost
                 CountOverlayUpdatePatch.RecountNow();
                 // 開いたままでも歩ける(IsOpenStopped にならない)ようにする
                 __instance.countOverlayAllowsMovement = true;
-                // アドミンと同じく部屋ごとの人数だけを出す(プレイヤーの位置は動かして見せない)
+                // アドミンと同じく部屋ごとの人数だけを出す(プレイヤーの位置は動かして見せない)。
+                // 人数表示を出すとマップの色がアドミンの色に変わって見づらいので、開いたときの色(通常・サボタージュマップの色)に戻す
+                var mapColor = __instance.ColorControl != null ? __instance.ColorControl.baseColor : (Color?)null;
                 __instance.countOverlay.gameObject.SetActive(true);
                 __instance.countOverlay.SetOptions(false, true);
-                // サボタージュのボタン(infectedOverlay)と task 表示は Show が出したまま残す
+                if (mapColor is Color color) __instance.ColorControl.SetColor(color);
+                // タスクの表示は消す。サボタージュのボタン(infectedOverlay)は Show が出したまま残す
+                __instance.taskOverlay?.Hide();
             }
         }
 
@@ -147,7 +152,7 @@ namespace TownOfHost
                         {
                             if (icon == null) continue;
                             var renderer = icon.GetComponent<SpriteRenderer>() ?? icon.GetComponentInChildren<SpriteRenderer>();
-                            if (renderer != null && originalColors.ContainsKey(renderer.GetInstanceID())) Paint(renderer, false);
+                            if (renderer != null && originalColors.ContainsKey(renderer.GetInstanceID())) Paint(renderer, IconColor.Original);
                         }
                     }
                     // プールに戻っている人型もあるので、プールの中も戻す
@@ -158,7 +163,7 @@ namespace TownOfHost
                         {
                             if (icon == null) continue;
                             var renderer = icon.GetComponent<SpriteRenderer>() ?? icon.GetComponentInChildren<SpriteRenderer>(true);
-                            if (renderer != null && originalColors.ContainsKey(renderer.GetInstanceID())) Paint(renderer, false);
+                            if (renderer != null && originalColors.ContainsKey(renderer.GetInstanceID())) Paint(renderer, IconColor.Original);
                         }
                     }
                 }
@@ -168,7 +173,7 @@ namespace TownOfHost
                 }
             }
             /// <summary>
-            /// インポスターがいる部屋は、インポスターの人数ぶんの人型を赤くする(残りはクルーとして白のまま)。
+            /// インポスターがいる部屋は、インポスターの人数ぶんの人型を赤くする(残りはクルーとして黄色)。
             /// 人数の数え直しはバニラが行うので、色だけを 0.1 秒ごとに付け直す
             /// </summary>
             private static void ColorImpostors(MapCountOverlay overlay)
@@ -196,7 +201,7 @@ namespace TownOfHost
                             if (icon == null) continue;
                             var renderer = icon.GetComponent<SpriteRenderer>() ?? icon.GetComponentInChildren<SpriteRenderer>();
                             if (renderer == null) continue;
-                            Paint(renderer, i < impostors);
+                            Paint(renderer, i < impostors ? IconColor.Red : IconColor.Yellow);
                         }
                     }
                 }
@@ -208,11 +213,12 @@ namespace TownOfHost
 
             /// <summary>人型ごとの元の体の色(使い回される人型を元の色に戻すため)</summary>
             private static readonly System.Collections.Generic.Dictionary<int, (Color body, Color back)> originalColors = new();
+            public enum IconColor { Original, Red, Yellow }
             /// <summary>
-            /// 人型の体の部分だけを赤にする(目の部分はそのまま)。赤でない人型は元の色に戻す。
-            /// 全体の色(SpriteRenderer.color)を変えると目まで赤くなるので、プレイヤーの色と同じ仕組みで体の色を変える
+            /// 人型の体の部分だけを塗る(目の部分はそのまま)。インポスターは赤、クルーは黄色、本物のアドミンに戻すときは元の色。
+            /// 全体の色(SpriteRenderer.color)を変えると目まで塗られるので、プレイヤーの色と同じ仕組みで体の色を変える
             /// </summary>
-            private static void Paint(SpriteRenderer renderer, bool red)
+            private static void Paint(SpriteRenderer renderer, IconColor color)
             {
                 renderer.color = Color.white;
                 var material = renderer.material;
@@ -222,9 +228,13 @@ namespace TownOfHost
                     original = (material.GetColor(PlayerMaterial.BodyColor), material.GetColor(PlayerMaterial.BackColor));
                     originalColors[id] = original;
                 }
-                if (red)
+                if (color == IconColor.Red)
                 {
                     PlayerMaterial.SetColors(0, renderer); // 0 = 赤
+                }
+                else if (color == IconColor.Yellow)
+                {
+                    PlayerMaterial.SetColors(5, renderer); // 5 = 黄色
                 }
                 else
                 {

@@ -149,6 +149,13 @@ namespace TownOfHost
                         SelfSuffix.Append(seerRole?.GetLowerText(seer, isForMeeting: false) ?? "");
                     //seerに関わらず発動するLowerText
                     SelfSuffix.Append(CustomRoleManager.GetLowerTextOthers(seer, isForMeeting: false));
+                    // わかば村: 機器の前にいる人だけに、その機器の残り時間
+                    var deviceTime = DeviceTimeDisplay.GetNameText(seer);
+                    if (deviceTime != "")
+                    {
+                        if (SelfSuffix.Length > 0) SelfSuffix.Append('\n');
+                        SelfSuffix.Append(deviceTime);
+                    }
                     //追放者
                     if (Options.CanseeVoteresult.GetBool() && MeetingVoteManager.Voteresult != "")
                     {

@@ -328,6 +328,6 @@ public sealed class NikuUdon : RoleBase, ISelfVoter
         else
             mes = GetString("NikuUdonLowerReady");
         mes = $"<{RoleInfo.RoleColorCode}>{mes}</color>";
-        return isForHud ? mes : $"<size=40%>{mes}</size>";
+        return isForHud ? $"<size=130%>{mes}</size>" : $"<size=80%>{mes}</size>";
     }
 }

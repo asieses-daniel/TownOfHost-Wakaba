@@ -189,7 +189,7 @@ public sealed class VentWalker : RoleBase, IImpostor
         displayVentId = ventId;
         if (Player.AmOwner)
         {
-            if (moved) Modules.VentMoveHelper.SetLocalCurrentVent(Player, ventId);
+            if (moved) Modules.VentMoveHelper.SetLocalCurrentVent(Player, ventId, showArrows: false);
         }
         else SendDisplayState(moved);
         UtilsNotifyRoles.NotifyRoles(SpecifySeer: Player);
@@ -234,7 +234,7 @@ public sealed class VentWalker : RoleBase, IImpostor
         if (next == null) return "";
         var afterNext = NextVent(next.Id);
         var text = Utils.ColorString(Palette.ImpostorRed, string.Format(GetString("VentWalkerNextVents"), VentName(next), afterNext == null ? "-" : VentName(afterNext)));
-        return isForHud ? text : $"<size=60%>{text}</size>";
+        return isForHud ? $"<size=130%>{text}</size>" : $"<size=100%>{text}</size>";
     }
 
     public override void OnFixedUpdate(PlayerControl player)
@@ -456,7 +456,7 @@ public sealed class VentWalker : RoleBase, IImpostor
         displayVentId = reader.ReadInt32();
         var moved = reader.ReadBoolean();
         nearVentId = reader.ReadInt32();
-        if (moved && displayVentId >= 0) Modules.VentMoveHelper.SetLocalCurrentVent(Player, displayVentId);
+        if (moved && displayVentId >= 0) Modules.VentMoveHelper.SetLocalCurrentVent(Player, displayVentId, showArrows: false);
     }
 
     /// <summary>

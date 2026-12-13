@@ -9,7 +9,8 @@ namespace TownOfHost.Modules;
 /// </summary>
 public static class VentMoveHelper
 {
-    public static void SetLocalCurrentVent(PlayerControl player, int ventId)
+    /// <param name="showArrows">移動先のベントの矢印を出すか。矢印での移動ができない役職(ベントウォーカー)は false にする</param>
+    public static void SetLocalCurrentVent(PlayerControl player, int ventId, bool showArrows = true)
     {
         if (player == null || !player.AmOwner || !player.inVent || ShipStatus.Instance == null) return;
         var vent = ShipStatus.Instance.AllVents.FirstOrDefault(v => v != null && v.Id == ventId);
@@ -17,6 +18,6 @@ public static class VentMoveHelper
         var current = Vent.currentVent;
         if (current != null && current != vent) current.SetButtons(false);
         Vent.currentVent = vent;
-        vent.SetButtons(true);
+        if (showArrows) vent.SetButtons(true);
     }
 }

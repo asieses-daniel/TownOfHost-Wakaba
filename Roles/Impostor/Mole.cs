@@ -66,7 +66,7 @@ namespace TownOfHost.Roles.Impostor
                     Patches.ISystemType.VentilationSystemUpdateSystemPatch.NowVentId[Player.PlayerId] = (byte)ShipStatus.Instance.AllVents[chance].Id;
                 }
                 // ホスト本人と MOD を入れた本人の画面でも「今いるベント」を移動先にする
-                if (AmongUsClient.Instance.AmHost && Player.AmOwner) Modules.VentMoveHelper.SetLocalCurrentVent(Player, to.Id);
+                if (AmongUsClient.Instance.AmHost && Player.AmOwner) Modules.VentMoveHelper.SetLocalCurrentVent(Player, to.Id, showArrows: false);
                 else if (AmongUsClient.Instance.AmHost && Player.IsModClient())
                 {
                     using var moved = CreateSender();
@@ -77,7 +77,7 @@ namespace TownOfHost.Roles.Impostor
         }
         public override void ReceiveRPC(MessageReader reader)
         {
-            Modules.VentMoveHelper.SetLocalCurrentVent(Player, reader.ReadInt32());
+            Modules.VentMoveHelper.SetLocalCurrentVent(Player, reader.ReadInt32(), showArrows: false);
         }
         public bool OverrideImpVentButton(out string text)
         {
