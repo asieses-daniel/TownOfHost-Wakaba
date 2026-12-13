@@ -61,7 +61,7 @@ public static class DiscordAutoMute
     {
         public string UserId;
         public string DisplayName;
-        /// <summary>紐づけたときの Among Us の名前(同じ PlayerId に別の人が入ったら外すため)</summary>
+        /// <summary>紐づけたときの Among Us の名前</summary>
         public string PlayerName;
         public bool Auto;
     }
@@ -78,6 +78,41 @@ public static class DiscordAutoMute
 
     /// <summary>PlayerId → 紐づけ(ホストのメインスレッドだけで触る)</summary>
     public static readonly Dictionary<byte, Link> Links = new();
+    /// <summary>
+    /// 紐づけの本体。接続ごとの番号(ClientId)で覚える。<br/>
+    /// PlayerId は試合のあとロビーに戻ったときに振り直されることがあるので、紐づけには使わない。
+    /// Links は、今の PlayerId から引けるように毎回作り直す表
+    /// </summary>
+    static readonly Dictionary<int, Link> linksByClient = new();
+
+    /// <summary>その人の接続ごとの番号。分からなければ null</summary>
+    static int? ClientOf(byte playerId)
+    {
+        var pc = PlayerCatch.GetPlayerById(playerId);
+        if (pc == null || pc.isDummy) return null;
+        var client = pc.GetClient();
+        return client?.Id;
+    }
+
+    /// <summary>今の PlayerId → 紐づけ の表(Links)を作り直す。変わったら Version を上げる</summary>
+    static void RebuildLinks()
+    {
+        var next = new Dictionary<byte, Link>();
+        if (linksByClient.Count > 0)
+        {
+            foreach (var pc in PlayerCatch.AllPlayerControls)
+            {
+                if (pc == null || pc.isDummy || pc.Data == null || pc.Data.Disconnected) continue;
+                var client = pc.GetClient();
+                if (client != null && linksByClient.TryGetValue(client.Id, out var link)) next[pc.PlayerId] = link;
+            }
+        }
+        var changed = next.Count != Links.Count || next.Any(kv => !Links.TryGetValue(kv.Key, out var l) || l != kv.Value);
+        if (!changed) return;
+        Links.Clear();
+        foreach (var (id, link) in next) Links[id] = link;
+        Version++;
+    }
     /// <summary>ロビーにいたときの Among Us の名前(ゲーム中は色の名前などに変わることがあるため)</summary>
     static readonly Dictionary<byte, string> lobbyNames = new();
 
@@ -171,12 +206,14 @@ public static class DiscordAutoMute
         if (GameStates.IsNotJoined)
         {
             // 部屋を出たら、紐づけを忘れて全員のミュートを解除する
+            linksByClient.Clear();
             if (Links.Count > 0) { Links.Clear(); Version++; }
             lobbyNames.Clear();
             UnmuteAll();
             return;
         }
 
+        RebuildLinks();
         bool inGame = GameStates.IsInGame && !GameStates.IsLobby;
         if (!inGame)
         {
@@ -278,16 +315,17 @@ public static class DiscordAutoMute
             try
             {
                 if (AmongUsClient.Instance == null || !AmongUsClient.Instance.AmHost) return;
-                var pc = data?.Character;
-                if (pc == null) return;
-                if (Links.TryGetValue(pc.PlayerId, out var link))
+                if (data == null) return;
+                if (linksByClient.TryGetValue(data.Id, out var link))
                 {
-                    Links.Remove(pc.PlayerId);
+                    linksByClient.Remove(data.Id);
                     // その人の Discord のミュートは解除しておく
                     SetDesired(link.UserId, (false, false));
                     Version++;
                 }
-                lobbyNames.Remove(pc.PlayerId);
+                var pc = data.Character;
+                if (pc != null) lobbyNames.Remove(pc.PlayerId);
+                RebuildLinks();
             }
             catch (Exception ex)
             {
@@ -309,14 +347,16 @@ public static class DiscordAutoMute
     /// <summary>手動で紐づける(member が null なら解除)</summary>
     public static void SetLink(byte playerId, string playerName, VcMember member)
     {
-        if (member == null) Links.Remove(playerId);
+        if (ClientOf(playerId) is not { } clientId) return;
+        if (member == null) linksByClient.Remove(clientId);
         else
         {
             // 同じ Discord の人がほかの人に紐づいていたら、そちらは外す
-            foreach (var other in Links.Where(kv => kv.Value.UserId == member.Id && kv.Key != playerId).Select(kv => kv.Key).ToArray())
-                Links.Remove(other);
-            Links[playerId] = new Link { UserId = member.Id, DisplayName = member.DisplayName, PlayerName = playerName, Auto = false };
+            foreach (var other in linksByClient.Where(kv => kv.Value.UserId == member.Id && kv.Key != clientId).Select(kv => kv.Key).ToArray())
+                linksByClient.Remove(other);
+            linksByClient[clientId] = new Link { UserId = member.Id, DisplayName = member.DisplayName, PlayerName = playerName, Auto = false };
         }
+        RebuildLinks();
         Version++;
     }
 
@@ -331,17 +371,19 @@ public static class DiscordAutoMute
             Logger.seeingame(Translator.GetString("DiscordLinkNeedRefresh"));
             return;
         }
-        int before = Links.Count;
+        int before = linksByClient.Count;
         foreach (var (playerId, name) in LobbyPlayers())
         {
-            if (Links.ContainsKey(playerId)) continue;
+            if (ClientOf(playerId) is not { } clientId) continue;
+            if (linksByClient.ContainsKey(clientId)) continue;
             var key = Normalize(name);
             if (key.Length == 0) continue;
-            var matches = vcMembers.Where(m => m.Names.Contains(key) && !Links.Values.Any(l => l.UserId == m.Id)).ToList();
+            var matches = vcMembers.Where(m => m.Names.Contains(key) && !linksByClient.Values.Any(l => l.UserId == m.Id)).ToList();
             if (matches.Count != 1) continue;
-            Links[playerId] = new Link { UserId = matches[0].Id, DisplayName = matches[0].DisplayName, PlayerName = name, Auto = true };
+            linksByClient[clientId] = new Link { UserId = matches[0].Id, DisplayName = matches[0].DisplayName, PlayerName = name, Auto = true };
         }
-        Logger.seeingame(string.Format(Translator.GetString("DiscordLinkByNameResult"), Links.Count - before));
+        Logger.seeingame(string.Format(Translator.GetString("DiscordLinkByNameResult"), linksByClient.Count - before));
+        RebuildLinks();
         Version++;
     }
 
@@ -368,11 +410,13 @@ public static class DiscordAutoMute
         Refreshing = true;
         Version++;
         var cfg = config;
+        var botList = bots;
         _ = Task.Run(async () =>
         {
             List<VcMember> result = null;
             try
             {
+                await CheckBots(cfg, botList);
                 result = await FetchVcMembers(cfg);
             }
             catch (Exception ex)
@@ -393,6 +437,62 @@ public static class DiscordAutoMute
                 Version++;
             });
         });
+    }
+
+    /// <summary>失敗したときの返事から、パネルに出す理由を作る</summary>
+    static string BotProblem(int code, string body)
+    {
+        if (code == 401) return Translator.GetString("DiscordBotBadToken");
+        if (body.Contains("50013")) return Translator.GetString("DiscordBotNoPermission");
+        if (code == 403 || code == 404) return Translator.GetString("DiscordBotNotInGuild");
+        return $"{code}";
+    }
+
+    /// <summary>
+    /// Bot ごとに、トークンが正しいか・サーバーに入っているかを確かめる(「VCの一覧を更新」のたびに呼ぶ)。<br/>
+    /// ミュートの権限は、実際に切り替えたときに分かる
+    /// </summary>
+    static async Task CheckBots(Config cfg, List<Bot> list)
+    {
+        await Task.WhenAll(list.Select(async bot =>
+        {
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Get, $"{ApiBase}/guilds/{cfg.GuildId}");
+                req.Headers.TryAddWithoutValidation("Authorization", $"Bot {bot.Token}");
+                using var res = await httpClient.SendAsync(req);
+                var body = await res.Content.ReadAsStringAsync();
+                if (res.IsSuccessStatusCode)
+                {
+                    bot.Broken = false;
+                    bot.CheckResult = "";
+                }
+                else if ((int)res.StatusCode != 429)
+                {
+                    bot.Broken = true;
+                    bot.CheckResult = BotProblem((int)res.StatusCode, body);
+                    Logger.Warn($"Bot{bot.Index + 1} が使えない: {(int)res.StatusCode} {body}", LogTag);
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn($"Bot{bot.Index + 1} を確かめられなかった: {ex.Message}", LogTag);
+            }
+        }));
+    }
+
+    /// <summary>パネルに出す Bot の状態(例: 「Bot: 1○ 2×(権限がない)」)</summary>
+    public static string BotStatusText
+    {
+        get
+        {
+            var list = bots;
+            if (list.Count == 0) return "";
+            return "Bot: " + string.Join(" ", list.Select(b =>
+                b.CheckResult == null ? $"{b.Index + 1}?"
+                : b.Broken ? $"<#ff6060>{b.Index + 1}×({b.CheckResult})</color>"
+                : $"<#60ff60>{b.Index + 1}○</color>"));
+        }
     }
 
     static void UnmuteAll()
@@ -417,6 +517,10 @@ public static class DiscordAutoMute
         public int Index;
         public readonly SemaphoreSlim Wake = new(0);
         public Task Worker;
+        /// <summary>トークンが違う・サーバーにいない・権限がないなどで使えない(ほかの Bot が代わりに送る)</summary>
+        public volatile bool Broken;
+        /// <summary>確かめた結果(パネルに出す)。null はまだ確かめていない</summary>
+        public volatile string CheckResult;
         /// <summary>Discord の回数制限で、次に送ってよい時刻</summary>
         public DateTime NextAllowedUtc;
     }
@@ -441,6 +545,12 @@ public static class DiscordAutoMute
         var list = bots;
         if (list.Count == 0) return null;
         var index = botOf.GetOrAdd(userId, _ => Interlocked.Increment(ref nextBot) - 1);
+        // 担当の Bot が使えないときは、次の使える Bot が代わりに送る(全部使えなければ担当のまま)
+        for (var i = 0; i < list.Count; i++)
+        {
+            var bot = list[(index + i) % list.Count];
+            if (!bot.Broken) return bot;
+        }
         return list[index % list.Count];
     }
 
@@ -472,10 +582,22 @@ public static class DiscordAutoMute
                 await Task.WhenAll(pending.Select(async kv =>
                 {
                     await ApplyState(bot, cfg, kv.Key, kv.Value);
+                    // この Bot が使えないと分かったら、反映済みにしない(ほかの Bot が送り直す)
+                    if (bot.Broken) return;
                     // 失敗しても同じ人を何度も送り続けないよう、反映済みとして扱う(次に状態が変わったら、また送る)
                     applied[kv.Key] = kv.Value;
                 }));
                 Logger.Info($"Bot{bot.Index + 1}: {pending.Count}人を {sw.ElapsedMilliseconds}ms で切り替え", LogTag);
+                if (bot.Broken)
+                {
+                    // 代わりの Bot を起こす
+                    foreach (var other in bots.Where(b => !b.Broken))
+                    {
+                        EnsureWorker(other);
+                        other.Wake.Release();
+                    }
+                    break;
+                }
             }
         }
     }
@@ -510,6 +632,18 @@ public static class DiscordAutoMute
                     var next = DateTime.UtcNow.AddMilliseconds(ms);
                     if (next > bot.NextAllowedUtc) bot.NextAllowedUtc = next;
                     continue;
+                }
+                // 401: トークンが違う / 403: 権限がない(50013)・サーバーにいない / 10004: サーバーが見つからない
+                var code = (int)res.StatusCode;
+                if (code == 401 || (code == 403 && !body.Contains("40032")) || body.Contains("10004"))
+                {
+                    if (!bot.Broken)
+                    {
+                        bot.Broken = true;
+                        bot.CheckResult = BotProblem(code, body);
+                        Logger.Warn($"Bot{bot.Index + 1} が使えないので、ほかの Bot で送る: {code} {body}", LogTag);
+                    }
+                    return false;
                 }
                 // 40032: ボイスチャンネルにいない人。抜けた人などなので、何もしない
                 if (!body.Contains("40032"))

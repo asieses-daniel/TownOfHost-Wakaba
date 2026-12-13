@@ -113,6 +113,8 @@ public sealed class PonkotuTeller : RoleBase, ISelfVoter
     }
     private void SendRPC(byte targetId, CustomRoles role)
     {
+        // ホストでも占い結果を保持する(送るだけだとホスト視点で名前の下に出ない)
+        Divination[targetId] = role;
         using var sender = CreateSender();
         sender.Writer.Write(count);
         sender.Writer.Write(targetId);

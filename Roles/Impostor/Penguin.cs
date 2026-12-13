@@ -252,7 +252,7 @@ class Penguin : RoleBase, IImpostor
                 if (state % div == 0)
                 {
                     var position = Player.transform.position;
-                    if (Player.PlayerId != 0)
+                    if (!Player.AmOwner) // ペンギンがホスト本人のときは下で遅らせて移す
                     {
                         AbductVictim.RpcSnapToForced(position, SendOption.None);
                     }

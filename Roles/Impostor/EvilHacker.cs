@@ -18,6 +18,7 @@ namespace TownOfHost.Roles.Impostor;
 /// Modを入れている場合は、画面下の情報欄に表示される。
 /// 会議が始まると、その時点のアドミン情報がチャットでも届く。
 /// 一番上には、誰もいなくても会議ボタンのある部屋を◎付きで出す。
+/// クライアントMOD表示でModを入れている場合は文字を出さず、マップを開くとアドミンの人数表示が重なる(ClientModAdminMapPatch)。
 /// </summary>
 public sealed class EvilHacker : RoleBase, IImpostor, IKillFlashSeeable
 {
@@ -205,7 +206,8 @@ public sealed class EvilHacker : RoleBase, IImpostor, IKillFlashSeeable
         if (Time.time < nextLiveAdminUpdate) return;
         nextLiveAdminUpdate = Time.time + LiveAdminInterval;
 
-        var text = Player.IsAlive() && !AddOns.Common.Amnesia.CheckAbilityreturn(Player) ? BuildLiveAdminText() : "";
+        // クライアントMOD表示で MOD を入れているイビルハッカーは、文字ではなくマップのアドミン表示で見る(ClientModAdminMapPatch)
+        var text = Player.IsAlive() && !AddOns.Common.Amnesia.CheckAbilityreturn(Player) && !Options.UseClientModUI(Player) ? BuildLiveAdminText() : "";
         if (text == liveAdminText) return;
         liveAdminText = text;
 
@@ -291,7 +293,8 @@ public sealed class EvilHacker : RoleBase, IImpostor, IKillFlashSeeable
     public override string GetLowerText(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)
     {
         seen ??= seer;
-        if (isForMeeting || seer != Player || seen != Player || liveAdminText == "")
+        // クライアントMOD表示の MOD 入りの本人には文字のアドミンを出さない(マップで見る)
+        if (isForMeeting || seer != Player || seen != Player || liveAdminText == "" || Options.UseClientModUI(seer))
         {
             return "";
         }

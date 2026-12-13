@@ -83,7 +83,7 @@ public sealed class EvilMaker : RoleBase, IImpostor, IUsePhantomButton
     public override string GetLowerText(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)
     {
         seen ??= seer;
-        if (seen.PlayerId != seer.PlayerId || isForMeeting || !Used || Options.CanMakeMadmateCount.GetInt() <= PlayerCatch.SKMadmateNowCount || !Player.IsAlive()) return "";
+        if (seen.PlayerId != seer.PlayerId || isForMeeting || Used || Options.CanMakeMadmateCount.GetInt() <= PlayerCatch.SKMadmateNowCount || !Player.IsAlive()) return "";
 
         if (isForHud) return GetString("PhantomButtonSideKick");
         return $"<size=50%>{GetString("PhantomButtonSideKick")}</size>";

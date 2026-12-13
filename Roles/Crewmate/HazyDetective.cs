@@ -80,11 +80,14 @@ public sealed class HazyDetective : RoleBase, ISelfVoter
     {
         using var sender = CreateSender();
         sender.Writer.Write(RemainingUses);
+        // この会議で使ったかどうかもModクライアントに送る(使った後も「自投票で使える」と出ないように)
+        sender.Writer.Write(UsedThisMeeting);
     }
 
     public override void ReceiveRPC(MessageReader reader)
     {
         RemainingUses = reader.ReadInt32();
+        UsedThisMeeting = reader.ReadBoolean();
     }
 
     bool ISelfVoter.CanUseVoted() => CanUseAbility;

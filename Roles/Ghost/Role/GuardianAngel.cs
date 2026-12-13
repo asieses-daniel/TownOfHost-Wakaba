@@ -16,6 +16,7 @@ namespace TownOfHost.Roles.Ghost
         public static bool MeetingNotify;
         public static Dictionary<byte, (float timer, byte owner)> GuardianAngelGuarding = new();
         static OptionItem AssingMadmate;
+        static float lastFixedTime = -1f;
         public static void SetupCustomOption()
         {
             SetupRoleOptions(Id, TabGroup.GhostRoles, CustomRoles.GuardianAngel, fromtext: UtilsOption.GetFrom(From.AmongUs));
@@ -33,6 +34,7 @@ namespace TownOfHost.Roles.Ghost
             playerIdList = new();
             MeetingNotify = false;
             GuardianAngelGuarding.Clear();
+            lastFixedTime = -1f;
             CustomRoleManager.OnFixedUpdateOthers.Add(FixUpdata);
             Data.SubRoleType = AssingMadmate.GetBool() ? CustomRoleTypes.Madmate : CustomRoleTypes.Crewmate;
         }
@@ -42,22 +44,22 @@ namespace TownOfHost.Roles.Ghost
         }
         public static void FixUpdata(PlayerControl player)
         {
-            if (player.PlayerId != 0) return;//ホストだけに処理させる
+            if (!AmongUsClient.Instance.AmHost) return;//ホストだけに処理させる
+            //プレイヤーごとに呼ばれるので、1フレームに1回だけ進める
+            if (lastFixedTime == Time.fixedTime) return;
+            lastFixedTime = Time.fixedTime;
             if (GuardianAngelGuarding.Count == 0) return;
-            List<byte> dellist = new();
-            foreach (var guardingdata in GuardianAngelGuarding)
+            foreach (var key in new List<byte>(GuardianAngelGuarding.Keys))
             {
-                if (GuardTime.GetFloat() < guardingdata.Value.timer)
+                var data = GuardianAngelGuarding[key];
+                if (GuardTime.GetFloat() < data.timer)
                 {
-                    Logger.Info($"{guardingdata.Key}ガードの削除", "GuardianAngel");
-                    dellist.Add(guardingdata.Key);
+                    Logger.Info($"{key}ガードの削除", "GuardianAngel");
+                    GuardianAngelGuarding.Remove(key);
                     continue;
                 }
-                var timer = guardingdata.Value.timer;
-                timer += Time.fixedDeltaTime;
-                GuardianAngelGuarding[guardingdata.Key] = (timer, guardingdata.Value.owner);
+                GuardianAngelGuarding[key] = (data.timer + Time.fixedDeltaTime, data.owner);
             }
-            dellist.ForEach(task => GuardianAngelGuarding.Remove(task));
         }
         public static void UseAbility(PlayerControl pc, PlayerControl target)
         {

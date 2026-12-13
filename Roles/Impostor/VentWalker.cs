@@ -12,8 +12,8 @@ namespace TownOfHost.Roles.Impostor;
 
 /// <summary>
 /// わかば村オリジナル: ベントウォーカー<br/>
-/// 普通のベント移動(矢印での移動)はできない。ベントの中にいると、設定した秒数ごとに番号が次のベントへ移動する
-/// (最後の番号の次は最初の番号に戻る)。<br/>
+/// 普通のベント移動(矢印での移動)はできない。ベントの中にいると、設定した秒数ごとに、ベントのつながりに沿って次のベントへ移動する
+/// (つながりをたどり終えたら次のつながりへ移り、すべてめぐったら最初に戻る)。<br/>
 /// ベントウォーカーが配役設定されていれば、実際に配られたか・生きているかにかかわらず、
 /// 会議のたびに全員へ移動するベントの順番を「→」でつないで知らせる。
 /// </summary>
@@ -94,15 +94,160 @@ public sealed class VentWalker : RoleBase, IImpostor
     /// <summary>矢印でのベント移動はできない(矢印を出さない)</summary>
     public override bool CanVentMoving(PlayerPhysics physics, int ventId) => false;
 
+
     public override bool OnEnterVent(PlayerPhysics physics, int ventId)
     {
         MoveTimer = 0f;
+        EnterTime = Time.time;
+        loggedStop = false;
+        if (AmongUsClient.Instance.AmHost) SetDisplayVent(ventId, false);
         return true;
+    }
+
+    /// <summary>最後にベントに入った時刻 [ホストのみ]</summary>
+    float EnterTime;
+    /// <summary>Mod なしの本人の画面から、最後に「ベントに入った」が届いた時刻 [ホストのみ]</summary>
+    float LastClientEnterTime = -1f;
+    bool loggedStop;
+    /// <summary>
+    /// 入った直後は、矢印を消すためにホストが本人をいったん出して入れ直す(出た・入ったの知らせが来る)ので、ずれとみなさない時間(秒)
+    /// </summary>
+    const float EnterGraceTime = 0.6f;
+
+    /// <summary>
+    /// Mod なしの本人の画面とホストの記録のずれを見つけて直す [ホストのみ]。<br/>
+    /// Mod なしの人の画面は、ベントに入った・出たをホストに知らせてくる(ベントの仕組みの更新)。
+    /// ホストの記録と食い違っていたら、ホストの記録(=ほかの人の画面)に合わせる
+    /// </summary>
+    public override void OnVentilationSystemUpdate(PlayerControl user, VentilationSystem.Operation operation, int ventId)
+    {
+        if (!AmongUsClient.Instance.AmHost || user != Player || Player.AmOwner || Player.IsModClient()) return;
+        if (!GameStates.IsInTask || GameStates.CalledMeeting || GameStates.IsMeeting || !Player.IsAlive()) return;
+        var hostInVent = CoEnterVentPatch.VentPlayers.ContainsKey(Player.PlayerId);
+        if (operation == VentilationSystem.Operation.Enter) LastClientEnterTime = Time.time;
+
+        if (operation == VentilationSystem.Operation.Enter && !hostInVent)
+        {
+            // ホストでは外にいるのに、本人の画面ではベントの中にいる(出たあとに、移動の「ベントに入る」が届いたなど)。
+            // 少し待ってもまだ食い違っていたら、本人だけベントから出して、そのベントの前に立たせる
+            _ = new LateTask(() =>
+            {
+                if (Player == null || !Player.IsAlive() || CoEnterVentPatch.VentPlayers.ContainsKey(Player.PlayerId)) return;
+                if (!GameStates.IsInTask || GameStates.CalledMeeting || GameStates.IsMeeting) return;
+                var vent = ShipStatus.Instance?.AllVents.FirstOrDefault(v => v != null && v.Id == ventId);
+                if (vent == null) return;
+                Logger.Info($"{Player.GetNameWithRole().RemoveHtmlTags()}: ホストでは外にいるのに本人の画面ではベント{ventId}の中にいるので、本人をベントから出す", "VentWalker");
+                var writer = AmongUsClient.Instance.StartRpcImmediately(Player.MyPhysics.NetId, (byte)RpcCalls.BootFromVent, SendOption.Reliable, Player.GetClientId());
+                writer.WritePacked(ventId);
+                AmongUsClient.Instance.FinishRpcImmediately(writer);
+                SnapTo(VentStandPosition(vent) + StandFixFor(vent.Id));
+            }, 0.3f, "VentWalker FixInVent", true);
+            return;
+        }
+
+        if (operation == VentilationSystem.Operation.Exit && hostInVent && Time.time - EnterTime > EnterGraceTime)
+        {
+            var exitReportTime = Time.time;
+            // 本人の画面では出たのに、ホストではまだベントの中(ベントから出る知らせが届いていない)。
+            // そのままだと移動の「ベントに入る」でまた中に戻してしまうので、ホストとほかの人の画面でもベントから出す
+            _ = new LateTask(() =>
+            {
+                if (Player == null || !Player.IsAlive() || !CoEnterVentPatch.VentPlayers.ContainsKey(Player.PlayerId)) return;
+                if (!GameStates.IsInTask || GameStates.CalledMeeting || GameStates.IsMeeting) return;
+                // 「出た」のあとに「入った」も届いていれば、本人はまたベントの中にいる(入った直後の入れ直しが遅れて届いたなど)ので、何もしない
+                if (LastClientEnterTime >= exitReportTime) return;
+                Logger.Info($"{Player.GetNameWithRole().RemoveHtmlTags()}: 本人の画面ではベント{ventId}から出たのにホストでは中にいるので、ほかの人の画面でも出す", "VentWalker");
+                MoveTimer = 0f;
+                // ホストの画面(出る処理でベントの記録も消える)
+                Player.MyPhysics.BootFromVent(ventId);
+                // 本人とホスト以外の画面
+                foreach (var pc in PlayerCatch.AllPlayerControls)
+                {
+                    if (pc == null || pc == Player || pc.AmOwner) continue;
+                    var writer = AmongUsClient.Instance.StartRpcImmediately(Player.MyPhysics.NetId, (byte)RpcCalls.BootFromVent, SendOption.Reliable, pc.GetClientId());
+                    writer.WritePacked(ventId);
+                    AmongUsClient.Instance.FinishRpcImmediately(writer);
+                }
+            }, 0.3f, "VentWalker FixOutVent", true);
+        }
+    }
+
+    /// <summary>本人の画面に出す「次に移るベント」の基準にする、今いるベントの番号(ベントの外では -1)</summary>
+    int displayVentId = -1;
+    /// <summary>
+    /// ベントの外で、すぐそばにあるベントの番号(なければ -1)。
+    /// Mod なしの人はベントの中だと自分の名前が見えないので、入る前に「このベントに入ると次はどこへ移るか」を見せる
+    /// </summary>
+    int nearVentId = -1;
+    /// <summary>
+    /// 今いるベントを本人の画面の表示用に記録し、本人へ届ける [ホストのみ]。
+    /// MOD を入れた本人には役職の RPC で、Mod なしの本人には名前の下の文字で届く
+    /// </summary>
+    void SetDisplayVent(int ventId, bool moved)
+    {
+        if (!AmongUsClient.Instance.AmHost) return;
+        displayVentId = ventId;
+        if (Player.AmOwner)
+        {
+            if (moved) Modules.VentMoveHelper.SetLocalCurrentVent(Player, ventId);
+        }
+        else SendDisplayState(moved);
+        UtilsNotifyRoles.NotifyRoles(SpecifySeer: Player);
+    }
+    /// <summary>すぐそばのベントを記録し、本人へ届ける [ホストのみ]</summary>
+    void SetNearVent(int ventId)
+    {
+        if (!AmongUsClient.Instance.AmHost || nearVentId == ventId) return;
+        nearVentId = ventId;
+        if (!Player.AmOwner) SendDisplayState(false);
+        UtilsNotifyRoles.NotifyRoles(SpecifySeer: Player);
+    }
+    void SendDisplayState(bool moved)
+    {
+        if (!Player.IsModClient()) return;
+        using var sender = CreateSender();
+        sender.Writer.Write(displayVentId);
+        sender.Writer.Write(moved);
+        sender.Writer.Write(nearVentId);
+    }
+    /// <summary>すぐそば(ベントを使える距離)にあるベントの番号。なければ -1</summary>
+    int FindNearVent()
+    {
+        var pos = Player.GetTruePosition();
+        foreach (var vent in ShipStatus.Instance.AllVents)
+        {
+            if (vent != null && Vector2.Distance(pos, vent.transform.position) <= vent.UsableDistance) return vent.Id;
+        }
+        return -1;
+    }
+
+    /// <summary>
+    /// ベントのすぐそばに立っているあいだ、本人の画面に「そのベントに入ったら次とその次に移るベント」を出す。<br/>
+    /// Mod なしの人はベントの中だと自分の名前(ここに出す文字)が見えないので、ホスト・Mod ありの人も同じく、ベントの外でだけ出す
+    /// </summary>
+    public override string GetLowerText(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)
+    {
+        seen ??= seer;
+        if (isForMeeting || seer != Player || seen != Player || ShipStatus.Instance == null) return "";
+        if (Player.inVent || nearVentId < 0) return "";
+        var next = NextVent(nearVentId);
+        if (next == null) return "";
+        var afterNext = NextVent(next.Id);
+        var text = Utils.ColorString(Palette.ImpostorRed, string.Format(GetString("VentWalkerNextVents"), VentName(next), afterNext == null ? "-" : VentName(afterNext)));
+        return isForHud ? text : $"<size=60%>{text}</size>";
     }
 
     public override void OnFixedUpdate(PlayerControl player)
     {
         if (!AmongUsClient.Instance.AmHost || !GameStates.IsInTask) return;
+
+        FixHostInVent();
+        CheckStandFix();
+
+        // ベントから出たら、次のベントの表示を消す
+        if (displayVentId >= 0 && !Player.inVent) SetDisplayVent(-1, false);
+        // ベントの外では、すぐそばのベントを見る(入る前に次の移動先を見せる)
+        SetNearVent(!Player.inVent && Player.IsAlive() && !GameStates.CalledMeeting && !GameStates.IsMeeting ? FindNearVent() : -1);
 
         // 移動の瞬間にベントから出ると、本人の画面とほかの人の画面で位置が食い違うことがあるので、移動先へ置き直してそろえる
         if (LastMovePosition is Vector2 movePosition)
@@ -120,8 +265,17 @@ public sealed class VentWalker : RoleBase, IImpostor
         }
 
         // 会議が呼ばれてから始まるまでの間に動かすと、Modなしの人の画面が暗転することがあるので止める
-        if (GameStates.CalledMeeting || GameStates.IsMeeting || !Player.IsAlive() || !Player.inVent)
+        // ベントから出る操作が始まったら(出る動きの途中でまだ inVent のままでも)動かさない。
+        // 出ている途中に移すと、本人の画面へ送る「ベントに入る」で、出たはずの人がまたベントに入ってしまう
+        var exiting = !CoEnterVentPatch.VentPlayers.ContainsKey(Player.PlayerId);
+        if (GameStates.CalledMeeting || GameStates.IsMeeting || !Player.IsAlive() || !Player.inVent || exiting)
         {
+            // 止まっている理由を1回だけログに出す(ベントの中にいるはずなのに動かないときの調査用)
+            if (Player.inVent && exiting && !loggedStop && Time.time - EnterTime > 1f)
+            {
+                loggedStop = true;
+                Logger.Info($"{Player.GetNameWithRole().RemoveHtmlTags()}: ホストの画面ではベントの中だが、ベントに入った記録がないので動かさない", "VentWalker");
+            }
             MoveTimer = 0f;
             return;
         }
@@ -136,30 +290,173 @@ public sealed class VentWalker : RoleBase, IImpostor
         MoveTo(nowId, to);
     }
 
-    /// <summary>全ベントを番号順に並べたもの</summary>
-    static Vent[] OrderedVents() => ShipStatus.Instance.AllVents.OrderBy(vent => vent.Id).ToArray();
+    /// <summary>
+    /// ベントごとの、立つ位置の直し(ゲームが歩いていく位置との差) [ホストのみ]。<br/>
+    /// Mod なしの人の画面は「ベントに入る」を受け取ると決まった位置まで歩くので、移したあとに落ち着いた位置との差を覚えて、次からその位置へ移す。
+    /// まだそのベントの差を知らなければ、最後に分かった差を使う
+    /// </summary>
+    static readonly Dictionary<int, Vector2> standFixes = new();
+    static Vector2? lastStandFix;
+    static Vector2 StandFix(int ventId)
+        => standFixes.TryGetValue(ventId, out var fix) ? fix : lastStandFix ?? Vector2.zero;
+    /// <summary>
+    /// この人を移すときに使う立つ位置の直し。歩くのは Mod なしの人の画面だけなので、ホスト本人と MOD を入れた人には使わない
+    /// </summary>
+    Vector2 StandFixFor(int ventId)
+        => Player.AmOwner || Player.IsModClient() ? Vector2.zero : StandFix(ventId);
+    /// <summary>移したあとに、落ち着いた位置を確かめるベント(-1: なし) [ホストのみ]</summary>
+    int PendingFixVentId = -1;
+    Vector2 PendingFixPosition;
+    float PendingFixTime;
+    /// <summary>移してから落ち着いた位置を確かめるまでの時間(秒)。次の移動より前にする</summary>
+    float FixCheckDelay => Mathf.Min(1f, MoveInterval * 0.7f);
 
-    /// <summary>番号が次のベント(最後の番号の次は最初の番号)</summary>
+    /// <summary>
+    /// ホストの画面の「ベントの中にいる」をそろえる [ホストのみ]。<br/>
+    /// キルの直後にベントに入ると、ホストの画面ではキルの動きが「ベントに入る」動きを途中で止めてしまい、
+    /// ベントの中にいるのに「中にいない」のままになる(移動が止まり、入り直すまで動かない)。
+    /// ベントに入った記録があって、出た記録がないのに「中にいない」が続いていたら、中にいることにする
+    /// </summary>
+    void FixHostInVent()
+    {
+        if (Player.inVent || Player.walkingToVent || !Player.IsAlive()) return;
+        if (!CoEnterVentPatch.VentPlayers.ContainsKey(Player.PlayerId)) return;
+        if (GameStates.CalledMeeting || GameStates.IsMeeting || Time.time - EnterTime < 1f) return;
+        Logger.Info($"{Player.GetNameWithRole().RemoveHtmlTags()}: ベントに入ったのにホストの画面では中にいないままなので、中にいることにする", "VentWalker");
+        Player.inVent = true;
+        Player.Visible = false;
+    }
+
+    /// <summary>移したあとに本人が歩いた分を、立つ位置の直しとして覚える [ホストのみ]</summary>
+    void CheckStandFix()
+    {
+        if (PendingFixVentId < 0 || Time.time - PendingFixTime < FixCheckDelay) return;
+        var ventId = PendingFixVentId;
+        PendingFixVentId = -1;
+        if (!Player.inVent) return;
+        var moved = (Vector2)Player.transform.position - PendingFixPosition;
+        // 少しも歩いていない・遠すぎる(別の理由で動いた)ときは覚えない
+        if (moved.magnitude < 0.02f || moved.magnitude > 1.5f) return;
+        var fix = StandFix(ventId) + moved;
+        standFixes[ventId] = fix;
+        lastStandFix = fix;
+        Logger.Info($"ベント{ventId}: 本人の画面で ({moved.x:F2}, {moved.y:F2}) 歩いたので、次からは立つ位置を ({fix.x:F2}, {fix.y:F2}) ずらす", "VentWalker");
+    }
+
+    static Vent[] route;
+
+    static ShipStatus routeShip;
+    /// <summary>
+    /// 移動する順番。ベントの矢印のつながりに沿って並べる。<br/>
+    /// つながっているベントのまとまりごとに、端(つながりの少ないベント、同じなら番号の小さいほう)からたどり、
+    /// 分かれ道では番号の小さいほうを先にたどる。まとまりは、いちばん小さい番号の順に並べる。
+    /// ホストもクライアントも同じマップから同じ順番を作る
+    /// </summary>
+    static Vent[] Route()
+    {
+        if (route != null && routeShip == ShipStatus.Instance) return route;
+        var all = ShipStatus.Instance.AllVents.Where(vent => vent != null).OrderBy(vent => vent.Id).ToList();
+        // つながりは片方向のこともあるので、両方向にしておく
+        var links = all.ToDictionary(vent => vent.Id, _ => new HashSet<int>());
+        foreach (var vent in all)
+        {
+            foreach (var other in new[] { vent.Left, vent.Right, vent.Center })
+            {
+                if (other == null || other.Id == vent.Id || !links.ContainsKey(other.Id)) continue;
+                links[vent.Id].Add(other.Id);
+                links[other.Id].Add(vent.Id);
+            }
+        }
+        var byId = all.ToDictionary(vent => vent.Id);
+        var visited = new HashSet<int>();
+        var list = new List<Vent>();
+        foreach (var vent in all)
+        {
+            if (visited.Contains(vent.Id)) continue;
+            // まとまりを集める
+            var group = new List<int>();
+            var queue = new Queue<int>();
+            var seen = new HashSet<int> { vent.Id };
+            queue.Enqueue(vent.Id);
+            while (queue.Count > 0)
+            {
+                var id = queue.Dequeue();
+                group.Add(id);
+                foreach (var next in links[id]) if (seen.Add(next)) queue.Enqueue(next);
+            }
+            // 端からたどる
+            var start = group.OrderBy(id => links[id].Count).ThenBy(id => id).First();
+            var stack = new Stack<int>();
+            stack.Push(start);
+            while (stack.Count > 0)
+            {
+                var id = stack.Pop();
+                if (!visited.Add(id)) continue;
+                list.Add(byId[id]);
+                foreach (var next in links[id].OrderByDescending(n => n)) if (!visited.Contains(next)) stack.Push(next);
+            }
+        }
+        route = list.ToArray();
+        routeShip = ShipStatus.Instance;
+        standFixes.Clear();
+        lastStandFix = null;
+        return route;
+    }
+
+    /// <summary>移動する順番で次のベント(最後の次は最初)</summary>
     static Vent NextVent(int nowId)
     {
-        var vents = OrderedVents();
+        var vents = Route();
         if (vents.Length <= 1) return null;
-        return vents.FirstOrDefault(vent => vent.Id > nowId) ?? vents[0];
+        var index = System.Array.FindIndex(vents, vent => vent.Id == nowId);
+        return vents[(index + 1) % vents.Length];
     }
 
     /// <summary>
+    /// ベントに立つ位置。ゲームがベントに入るときに歩いていく位置(ベントの位置 + ベントごとのずらし - 当たり判定のずれ)と同じにする。
+    /// ずれていると、Mod なしの人の画面で、移動のたびにその位置まで歩こうとして、壁に引っかかると画面が勝手に動き続ける
+    /// </summary>
+    Vector2 VentStandPosition(Vent vent)
+        => (Vector2)vent.transform.position + (Vector2)vent.Offset - Player.Collider.offset;
+
+    /// <summary>
     /// ベントの中にいるまま、位置だけ次のベントへ移す(モグラと同じやり方)。
-    /// 矢印は出さない役職なので、Modのありなしにかかわらず同じ処理でよい
+    /// Mod なしの人には、本人の画面の「今いるベント」も移動先に変える
     /// </summary>
     void MoveTo(int fromId, Vent to)
     {
         Logger.Info($"{Player.GetNameWithRole().RemoveHtmlTags()}: ベント{fromId} → ベント{to.Id} へ移動", "VentWalker");
         VentilationSystemUpdateSystemPatch.NowVentId[Player.PlayerId] = (byte)to.Id;
 
-        var position = (Vector2)to.transform.position - Player.Collider.offset;
+        var position = VentStandPosition(to) + StandFixFor(to.Id);
+        // Mod なしの人の画面では「今いるベント」が移動前のままなので、離れたベントにいるとみなされてすぐ外に出されてしまう。
+        // 本人の画面にだけ「移動先のベントに入る」を送り、今いるベントを移動先にする(ほかの人には送らないので、姿は見えない)
+        // 先に位置を移してから送る。逆だと、本人の画面がベントに入る動きで今の場所から移動先まで歩こうとして、
+        // 壁に当たって動けなくなる(画面だけが勝手に動く)
         SnapTo(position);
+        if (!Player.AmOwner && !Player.IsModClient())
+        {
+            var sender = CustomRpcSender.Create("VentWalker Move", SendOption.Reliable);
+            sender.AutoStartRpc(Player.MyPhysics.NetId, RpcCalls.EnterVent, Player.GetClientId())
+                .Write(w => w.WritePacked(to.Id)).EndRpc();
+            sender.EndMessage();
+            sender.SendMessage();
+            // 本人の画面が歩いて落ち着いた位置を、あとで確かめる
+            PendingFixVentId = to.Id;
+            PendingFixPosition = position;
+            PendingFixTime = Time.time;
+        }
         LastMovePosition = position;
         LastMoveTime = Time.time;
+        // ホスト本人と MOD を入れた本人の画面でも「今いるベント」を移動先にし、次のベントの表示も進める
+        SetDisplayVent(to.Id, true);
+    }
+    public override void ReceiveRPC(MessageReader reader)
+    {
+        displayVentId = reader.ReadInt32();
+        var moved = reader.ReadBoolean();
+        nearVentId = reader.ReadInt32();
+        if (moved && displayVentId >= 0) Modules.VentMoveHelper.SetLocalCurrentVent(Player, displayVentId);
     }
 
     /// <summary>
@@ -181,6 +478,8 @@ public sealed class VentWalker : RoleBase, IImpostor
     {
         MoveTimer = 0f;
         LastMovePosition = null;
+        displayVentId = -1;
+        nearVentId = -1;
     }
 
     /// <summary>
@@ -190,7 +489,7 @@ public sealed class VentWalker : RoleBase, IImpostor
     public static void SendMoveOrder()
     {
         if (!AmongUsClient.Instance.AmHost || !CustomRoles.VentWalker.IsEnable() || ShipStatus.Instance == null) return;
-        var vents = OrderedVents();
+        var vents = Route();
         if (vents.Length == 0) return;
 
         var names = vents.Select(VentName).ToList();

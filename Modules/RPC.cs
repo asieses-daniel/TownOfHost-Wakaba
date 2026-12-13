@@ -37,7 +37,9 @@ namespace TownOfHost
         SyncModSystem,
         SyncAssassinState,
         GetAchievement, // [未使用] わかば村: 実績は削除した(番号がずれないように残している)
-        PublicRoleSync
+        PublicRoleSync,
+        SyncGuesserCount, // わかば村: ゲッサーの推測回数
+        GuessFromUI // わかば村: クライアントMOD表示の画面からの推測(MOD入りのクライアント → ホスト)
     }
     public enum Sounds
     {
@@ -87,9 +89,9 @@ namespace TownOfHost
                     if (PlayerControlPhantomPatch.CheckVanish(__instance) is false) return false;
                     break;
             }
-            if (__instance.PlayerId != 0
+            if (__instance.OwnerId != AmongUsClient.Instance.HostId
                 && Enum.IsDefined(typeof(CustomRPC), (int)callId)
-                && !(callId is (byte)CustomRPC.VersionCheck or (byte)CustomRPC.RequestRetryVersionCheck or (byte)CustomRPC.ModUnload or (byte)CustomRPC.ClientSendHideMessage)) //ホストではなく、CustomRPCで、VersionCheckではない
+                && !(callId is (byte)CustomRPC.VersionCheck or (byte)CustomRPC.RequestRetryVersionCheck or (byte)CustomRPC.ModUnload or (byte)CustomRPC.ClientSendHideMessage or (byte)CustomRPC.GuessFromUI)) //ホストではなく、CustomRPCで、VersionCheckではない
             {
                 Logger.Warn($"{__instance?.Data?.GetLogPlayerName()}:{callId}({RPC.GetRpcName(callId)}) ホスト以外から送信されたためキャンセルしました。", "CustomRPC");
                 if (AmongUsClient.Instance.AmHost)
@@ -248,6 +250,12 @@ namespace TownOfHost
                     RPC.RpcModSetting(reader);
                     break;
                 case CustomRPC.SyncAssassinState:
+                    break;
+                case CustomRPC.SyncGuesserCount:
+                    GuessManager.ReceiveRpc(reader);
+                    break;
+                case CustomRPC.GuessFromUI:
+                    GuessManager.ReceiveGuessFromUI(__instance, reader);
                     break;
                 case CustomRPC.PublicRoleSync:
                     {

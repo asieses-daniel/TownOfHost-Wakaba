@@ -67,6 +67,8 @@ namespace TownOfHost.Roles.AddOns.Common
         ///</summary>
         public static void AssignAddOnsFromList()
         {
+            //抽選と付与はホストのみ。クライアントはSetCustomRoleのRPCで受け取る
+            if (!AmongUsClient.Instance.AmHost) return;
             foreach (var kvp in AllData)
             {
                 var (role, data) = kvp;

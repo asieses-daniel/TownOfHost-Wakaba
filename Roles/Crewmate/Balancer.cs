@@ -282,13 +282,13 @@ public sealed class Balancer : RoleBase, ISelfVoter
             _ = new LateTask(() =>
             {
                 //ホストなら別の処理
-                if (exileId is 0)
+                if (exileId == PlayerControl.LocalPlayer.PlayerId)
                 {
                     nickname = Main.nickName;
                     Main.nickName = GetString("Balancer.Executad") + "<size=0>";
                 }
                 else
-                    ex.RpcSetName(GetString("Balancer.Executad") + "<size=0>");
+                    ex?.RpcSetName(GetString("Balancer.Executad") + "<size=0>");
             }, 4f, "dotiramotuihou☆");
             var toExile = data.Keys.ToArray();
             bool winnoyatu = false;
@@ -310,7 +310,13 @@ public sealed class Balancer : RoleBase, ISelfVoter
 
     public void BalancerAfterMeetingTasks()
     {
-        if (!AmongUsClient.Instance.AmHost) return;
+        if (!AmongUsClient.Instance.AmHost)
+        {
+            // Modクライアントもホストと同じタイミングで天秤会議の状態にする(Ω表示用)
+            if (Id == 255 && Target1 != 255 && Target2 != 255)
+                Id = Player.PlayerId;
+            return;
+        }
         //天秤会議になってない状態なら
         if (Id == 255 && Target1 != 255 && Target2 != 255)
         {
@@ -401,9 +407,12 @@ public sealed class Balancer : RoleBase, ISelfVoter
 
     public override void ReceiveRPC(MessageReader reader)
     {
+        // Idはここでは入れない(入れると通常会議の終わりにリセットされてしまう)
+        // ホストと同じく、会議後のBalancerAfterMeetingTasksで天秤会議にする
         used = true;
-        Id = Player.PlayerId;
         target1 = reader.ReadByte();
         target2 = reader.ReadByte();
+        Target1 = target1;
+        Target2 = target2;
     }
 }

@@ -129,6 +129,7 @@ public sealed class EvilBlender : RoleBase, IImpostor, IUsePhantomButton
         // サボタージュ発生!!
         UseingId = Player.PlayerId;
         IsUsed = true;
+        SendRPC();
         Main.IsActiveSabotage = true;
         Main.SabotageType = SystemTypes.Hallway;
         Main.LastSab = Player.PlayerId;
@@ -285,6 +286,17 @@ public sealed class EvilBlender : RoleBase, IImpostor, IUsePhantomButton
         return "";
     }
 
+    // 使用済みかをMODクライアントへ伝える(能力ボタンの表示用)
+    void SendRPC()
+    {
+        using var sender = CreateSender();
+        sender.Writer.Write(IsUsed);
+    }
+    public override void ReceiveRPC(MessageReader reader)
+    {
+        IsUsed = reader.ReadBoolean();
+    }
+
     //flug 1 : playerroomの追加　2 : playerroomの削除
     void SendPublicRpc(byte playerid, int flug, SystemTypes? room)
     {
@@ -308,6 +320,8 @@ public sealed class EvilBlender : RoleBase, IImpostor, IUsePhantomButton
         {
             case 0:
                 UseingId = reader.ReadByte();
+                // 使用開始/終了のたびに前回の部屋を消す(開始時は直後に flug 1 が届く)
+                PlayerRooms.Clear();
                 if (UseingId == byte.MaxValue) break;
                 if (UseingId.GetPlayerControl()?.GetRoleClass() is EvilBlender EvilBlender)
                 {
@@ -316,7 +330,7 @@ public sealed class EvilBlender : RoleBase, IImpostor, IUsePhantomButton
                 break;
             case 1:
                 var roombyte = reader.ReadByte();
-                PlayerRooms.Add(PlayerControl.LocalPlayer.PlayerId, (SystemTypes)roombyte);
+                PlayerRooms[PlayerControl.LocalPlayer.PlayerId] = (SystemTypes)roombyte;
                 break;
             case 2:
                 PlayerRooms.Remove(PlayerControl.LocalPlayer.PlayerId);

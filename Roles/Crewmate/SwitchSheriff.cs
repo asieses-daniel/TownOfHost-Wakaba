@@ -307,15 +307,20 @@ public sealed class SwitchSheriff : RoleBase, IKiller, ISchrodingerCatOwner
     }
     public override void OnFixedUpdate(PlayerControl player)
     {
-        if (!AmongUsClient.Instance.AmHost) return;
         if (GameStates.CalledMeeting || GameStates.Intro) return;
 
         if (!player.IsAlive()) return;
 
+        // 残り時間の表示用にModクライアントでも同じように数える(nowcoolの起点はRPCとAfterMeetingTasksで揃う)
         if (nowcool > 0)
             nowcool -= Time.fixedDeltaTime;
         else nowcool = 0;
         var now = (int)nowcool;
+        if (!AmongUsClient.Instance.AmHost)
+        {
+            LastCooltime = now;
+            return;
+        }
         if (now != LastCooltime)
         {
             if (now <= 0) player.SetKillCooldown(0.5f);//相互性が取れないので～

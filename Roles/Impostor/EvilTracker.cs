@@ -307,7 +307,7 @@ public sealed class EvilTracker : RoleBase, IImpostor, IKillFlashSeeable, ISidek
             {
                 // 生きてる間に相方のキルでキルフラが鳴った場合に通知を出す
                 if (!evilTracker.Player.IsAlive() || !(CanSeeKillFlash && !info.IsSuicide && !info.IsAccident && info.AttemptKiller.Is(CustomRoleTypes.Impostor)) || info.AttemptKiller == evilTracker.Player)
-                    return;
+                    continue;
 
                 evilTracker.RpcCreateMurderNotify(info.AttemptTarget.GetPlainShipRoom()?.RoomId ?? SystemTypes.Hallway);
             }

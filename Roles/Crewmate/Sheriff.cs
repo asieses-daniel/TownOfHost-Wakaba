@@ -38,6 +38,10 @@ public sealed class Sheriff : RoleBase, IKiller, ISchrodingerCatOwner
         () => HasTask.False
     )
     {
+        // わかば村: クライアントMOD表示で MOD を入れているシェリフは、クルーと同じように本物のタスクを持つ。
+        // ゲーム開始(役職を作った時)に決めて、その試合中は変えない。ホストとクライアントで同じ判定になる。
+        HasRealTasks = Options.UseClientModUI(player);
+        hasTasks = () => HasRealTasks ? HasTask.True : HasTask.False;
         ShotLimit = ShotLimitOpt.GetInt();
         CurrentKillCooldown = KillCooldown.GetFloat();
     }
@@ -60,6 +64,8 @@ public sealed class Sheriff : RoleBase, IKiller, ISchrodingerCatOwner
     }
     public static Dictionary<CustomRoles, OptionItem> KillTargetOptions = new();
     public static Dictionary<ISchrodingerCatOwner.TeamType, OptionItem> SchrodingerCatKillTargetOptions = new();
+    /// <summary>わかば村: クライアントMOD表示で MOD を入れているので、本物のタスクを持つか(ゲーム開始時に決まる)</summary>
+    public bool HasRealTasks { get; private set; }
     public int ShotLimit = 0;
     public float CurrentKillCooldown = 30;
     public static readonly string[] KillOption =
@@ -134,15 +140,26 @@ public sealed class Sheriff : RoleBase, IKiller, ISchrodingerCatOwner
 
         ShotLimit = ShotLimitOpt.GetInt();
         Logger.Info($"{PlayerCatch.GetPlayerById(playerId)?.GetNameWithRole().RemoveHtmlTags()} : 残り{ShotLimit}発", "Sheriff");
+        // わかば村: タスクを持つかはホストの判定に揃える(全員の役職ができた後に送る)
+        if (AmongUsClient.Instance.AmHost)
+            _ = new LateTask(() => { if (Player != null) SendRPC(); }, 1f, "Sheriff SyncTasks", true);
     }
     private void SendRPC()
     {
         using var sender = CreateSender();
         sender.Writer.Write(ShotLimit);
+        sender.Writer.Write(HasRealTasks);
     }
     public override void ReceiveRPC(MessageReader reader)
     {
         ShotLimit = reader.ReadInt32();
+        if (reader.BytesRemaining <= 0) return;
+        var hasRealTasks = reader.ReadBoolean();
+        if (hasRealTasks != HasRealTasks)
+        {
+            HasRealTasks = hasRealTasks;
+            MyTaskState.Init(Player);
+        }
     }
     public float CalculateKillCooldown() => CanUseKillButton() ? CurrentKillCooldown : 0f;
     public bool CanUseKillButton()

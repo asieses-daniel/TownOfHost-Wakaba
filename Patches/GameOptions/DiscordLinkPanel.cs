@@ -163,6 +163,7 @@ partial class PresetMenu
         var status = DiscordAutoMute.LastRefresh is { } t
             ? string.Format(GetString("DiscordLinkStatus"), DiscordAutoMute.VcMembers.Count, linked, players.Count, t.ToString("HH:mm:ss"))
             : string.Format(GetString("DiscordLinkStatusNoRefresh"), linked, players.Count);
+        if (DiscordAutoMute.BotStatusText is { Length: > 0 } botStatus) status += "\n" + botStatus;
         PanelLabel(status, new(4.9f, 1.15f), 2.2f);
         PanelLabel(GetString("DiscordLinkLegend"), new(1.1f, -4.05f), 1.8f);
 

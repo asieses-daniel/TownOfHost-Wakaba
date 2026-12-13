@@ -163,6 +163,8 @@ namespace TownOfHost
             Main.DontGameSet = Options.NoGameEnd.GetBool();
             IRandom.SetInstanceById(Options.RoleAssigningAlgorithm.GetValue());
             CustomRoleManager.MarkOthers.Add(ReportDeadBodyPatch.GetDontReportMark);
+            //徒党のマークは全員の画面で出すので、ここで登録する (ホストのみの割り当て処理では登録しない)
+            CustomRoleManager.MarkOthers.Add(Faction.GetMarkOthers);
 
             Logger.Info($"==============　{Main.GameCount}試合目　==============", "OnGamStarted");
             Main.MeetingTime = (Main.NormalOptions?.DiscussionTime ?? 0, Main.NormalOptions?.VotingTime ?? 180);

@@ -85,7 +85,7 @@ namespace TownOfHost
                 }
                 return;
             }
-            if ((Isclient && !player.IsModClient()) || (!Isclient && player.IsModClient())) return;
+            // わかば村: Mod ありの人のチャットも、ほかの人と同じく SendChat で届く(Mod ありの人専用の受け口はない)ので、ここで分けない
 
             if (text.IsSystemMessage() || player.Data.PlayerName.IsSystemMessage()) return;//システムメッセージなら処理しない
             // わかば村: ゲッサーの番号の入力
@@ -94,7 +94,8 @@ namespace TownOfHost
                 canceled = true;
                 return;
             }
-            if (player.PlayerId != 0)
+            // ホスト以外の発言 (PlayerId 0 がホストとは限らない)
+            if (player.OwnerId != AmongUsClient.Instance.HostId)
             {
                 ChatManager.SendMessage(player, text);
             }

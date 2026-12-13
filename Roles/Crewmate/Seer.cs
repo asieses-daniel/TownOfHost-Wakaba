@@ -166,4 +166,16 @@ public sealed class Seer : RoleBase, IKillFlashSeeable
         lateTaskdatas.Clear();
     }
     public override CustomRoles Misidentify() => Awakened ? CustomRoles.NotAssigned : CustomRoles.Crewmate;
+    public override bool OnCompleteTask(uint taskid)
+    {
+        // 能力覚醒: 設定したタスク数を終えたら役職が分かるようにする(占い師と同じ)
+        if (MyTaskState.HasCompletedEnoughCountOfTasks(cantaskcount))
+        {
+            if (Awakened == false)
+                if (!Utils.RoleSendList.Contains(Player.PlayerId))
+                    Utils.RoleSendList.Add(Player.PlayerId);
+            Awakened = true;
+        }
+        return true;
+    }
 }

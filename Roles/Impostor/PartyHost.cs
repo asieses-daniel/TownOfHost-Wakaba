@@ -117,6 +117,7 @@ public sealed class PartyHost : RoleBase, IImpostor, IUsePhantomButton, ISelfVot
         sender.Writer.Write(RemainingUses);
         sender.Writer.Write(IsPartying);
         sender.Writer.Write(PartyTimer);
+        sender.Writer.Write(SelectedThisMeeting);
         sender.Writer.Write(Targets.Count);
         foreach (var id in Targets) sender.Writer.Write(id);
         sender.Writer.Write(Drinkers.Count);
@@ -132,6 +133,7 @@ public sealed class PartyHost : RoleBase, IImpostor, IUsePhantomButton, ISelfVot
         RemainingUses = reader.ReadInt32();
         IsPartying = reader.ReadBoolean();
         PartyTimer = reader.ReadSingle();
+        SelectedThisMeeting = reader.ReadInt32();
         Targets.Clear();
         var count = reader.ReadInt32();
         for (var i = 0; i < count; i++) Targets.Add(reader.ReadByte());

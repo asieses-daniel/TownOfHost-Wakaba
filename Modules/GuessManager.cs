@@ -57,7 +57,8 @@ public static class GuessManager
         seen ??= seer;
         if (!isForMeeting || seer.PlayerId != seen.PlayerId || role.Player?.PlayerId != seer.PlayerId) return "";
         if (!seer.IsAlive() || !SelfVoteManager.Canuseability() || RemainingCount(role.Player) <= 0) return "";
-        var mes = $"<color={role.Player.GetRoleColorCode()}>{GetString("SelfVoteRoleInfoMeg")}</color>";
+        // わかば村: クライアントMOD表示で MOD を入れている人には、投票欄のボタンの説明を出す
+        var mes = $"<color={role.Player.GetRoleColorCode()}>{GetString(Options.UseClientModUI(seer) ? "GuessUIInfo" : "SelfVoteRoleInfoMeg")}</color>";
         return isForHud ? mes : $"<size=40%>{mes}</size>";
     }
 
@@ -70,6 +71,36 @@ public static class GuessManager
         if (pc?.GetRoleClass() is not IGuesser guesser) return 0;
         GuesserGuessed.TryGetValue(pc.PlayerId, out var used);
         return Math.Max(0, guesser.GuessLimit - used);
+    }
+
+    /// <summary>
+    /// わかば村: この会議でまだ推測できるか(1試合・1会議の回数の両方を見る。メッセージは送らない)。
+    /// クライアントMOD表示の投票欄のボタンを出すかの判定に使う
+    /// </summary>
+    public static bool CanGuessNow(PlayerControl pc)
+    {
+        if (pc == null || !GameStates.IsMeeting || !pc.IsAlive() || !IsGuesser(pc) || !SelfVoteManager.Canuseability()) return false;
+        if (pc.GetRoleClass() is not IGuesser guesser) return false;
+        GuesserGuessed.TryGetValue(pc.PlayerId, out var used);
+        OneMeetingGuessed.TryGetValue(pc.PlayerId, out var meetingUsed);
+        return used < guesser.GuessLimit && meetingUsed < guesser.MeetingGuessLimit;
+    }
+
+    /// <summary>推測回数をMod入りのクライアントへ送る [ホストのみ]</summary>
+    static void SendRpc(byte playerId)
+    {
+        if (!AmongUsClient.Instance.AmHost || !PlayerCatch.AnyModClient()) return;
+        var writer = AmongUsClient.Instance.StartRpcImmediately(PlayerControl.LocalPlayer.NetId, (byte)CustomRPC.SyncGuesserCount, Hazel.SendOption.Reliable, -1);
+        writer.Write(playerId);
+        writer.Write(GuesserGuessed.TryGetValue(playerId, out var all) ? all : 0);
+        writer.Write(OneMeetingGuessed.TryGetValue(playerId, out var meeting) ? meeting : 0);
+        AmongUsClient.Instance.FinishRpcImmediately(writer);
+    }
+    public static void ReceiveRpc(Hazel.MessageReader reader)
+    {
+        var playerId = reader.ReadByte();
+        GuesserGuessed[playerId] = reader.ReadInt32();
+        OneMeetingGuessed[playerId] = reader.ReadInt32();
     }
 
     static string Title(string key) => Utils.ColorString(UtilsRoleText.GetRoleColor(CustomRoles.Guesser), GetString(key));
@@ -204,8 +235,62 @@ public static class GuessManager
         return true;
     }
 
+    /// <summary>
+    /// わかば村: クライアントMOD表示の画面から推測する。チャットで番号を送ったときと同じ確認をしてから推測する。[ホストのみ]
+    /// </summary>
+    public static void GuessFromUI(PlayerControl pc, byte targetId, CustomRoles role)
+    {
+        if (!AmongUsClient.Instance.AmHost || pc == null || !GameStates.IsMeeting) return;
+        if (!Options.UseClientModUI(pc)) return;
+        if (!pc.IsAlive() || !IsGuesser(pc) || !SelfVoteManager.Canuseability()) return;
+        // 一覧にない役職(不正な値)は受け付けない
+        if (!GetGuessRoleList().Contains(role)) return;
+
+        var target = PlayerCatch.GetPlayerById(targetId);
+        if (target == null || !target.IsAlive() || target.PlayerId == pc.PlayerId)
+        {
+            Utils.SendMessage(GetString("GuessError2"), pc.PlayerId, Title("GuessErrortitle"));
+            return;
+        }
+        // チャットの番号入力待ちが残っていれば消す
+        WaitNumber.Remove(pc.PlayerId);
+        if (IsTooLate(pc)) return;
+        if (IsLimitReached(pc))
+        {
+            EndMode(pc, false);
+            return;
+        }
+        Logger.Info($"{pc.GetNameWithRole().RemoveHtmlTags()} が画面から推測 => {target.GetNameWithRole().RemoveHtmlTags()} : {role}", "Guesser");
+        Guess(pc, target, role);
+        // チャットのときと同じく、1回推測したらモードは終わり
+        EndMode(pc, false);
+    }
+
+    /// <summary>わかば村: クライアントMOD表示の画面から推測する(ホストはそのまま、MOD入りのクライアントはホストへ送る)</summary>
+    public static void RpcGuessFromUI(byte targetId, CustomRoles role)
+    {
+        if (AmongUsClient.Instance.AmHost)
+        {
+            GuessFromUI(PlayerControl.LocalPlayer, targetId, role);
+            return;
+        }
+        var writer = AmongUsClient.Instance.StartRpcImmediately(PlayerControl.LocalPlayer.NetId, (byte)CustomRPC.GuessFromUI, Hazel.SendOption.Reliable, AmongUsClient.Instance.HostId);
+        writer.Write(targetId);
+        writer.WritePacked((int)role);
+        AmongUsClient.Instance.FinishRpcImmediately(writer);
+    }
+    /// <summary>わかば村: 画面からの推測を受け取る [ホストのみ]</summary>
+    public static void ReceiveGuessFromUI(PlayerControl sender, Hazel.MessageReader reader)
+    {
+        if (!AmongUsClient.Instance.AmHost || sender == null) return;
+        var targetId = reader.ReadByte();
+        var roleId = reader.ReadPackedInt32();
+        if (!Enum.IsDefined(typeof(CustomRoles), roleId)) return;
+        GuessFromUI(sender, targetId, (CustomRoles)roleId);
+    }
+
     /// <summary>一覧に出す役職(この試合で設定されている役職と、クルーメイト・インポスター)</summary>
-    static List<CustomRoles> GetGuessRoleList()
+    public static List<CustomRoles> GetGuessRoleList()
     {
         var list = CustomRolesHelper.AllStandardRoles
             .Where(role => role.IsEnable() && !role.IsSubRole() && role is not CustomRoles.GM and not CustomRoles.NotAssigned)
@@ -285,6 +370,7 @@ public static class GuessManager
 
         GuesserGuessed[pc.PlayerId]++;
         OneMeetingGuessed[pc.PlayerId]++;
+        SendRpc(pc.PlayerId);
         UtilsNotifyRoles.NotifyMeetingRoles();
 
         _ = new LateTask(() =>

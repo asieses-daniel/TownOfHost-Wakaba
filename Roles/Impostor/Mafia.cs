@@ -78,7 +78,6 @@ public sealed class Mafia : RoleBase, IImpostor, IUsePhantomButton
         if (target == null || target.IsTeammate(Player)) return;
 
         SKMad = false;
-        SendRPC();
         Player.RpcProtectedMurderPlayer(target);
         target.RpcProtectedMurderPlayer(Player);
         target.RpcProtectedMurderPlayer(target); target.RpcSetCustomRole(CustomRoles.SKMadmate, log: null);
@@ -87,6 +86,8 @@ public sealed class Mafia : RoleBase, IImpostor, IUsePhantomButton
         target.RpcSetRole(Options.SkMadCanUseVent.GetBool() ? RoleTypes.Engineer : RoleTypes.Crewmate, true);
         if (!Utils.RoleSendList.Contains(target.PlayerId)) Utils.RoleSendList.Add(target.PlayerId);
         PlayerCatch.SKMadmateNowCount++;
+        // 作った数もMODクライアントへ伝える(EvilMaker と同じ)
+        SendRPC();
         UtilsOption.MarkEveryoneDirtySettings();
         UtilsNotifyRoles.NotifyRoles();
         UtilsGameLog.LastLogRole[target.PlayerId] += "<b>⇒" + Utils.ColorString(UtilsRoleText.GetRoleColor(target.GetCustomRole()), GetString($"{target.GetCustomRole()}")) + "</b>" + UtilsRoleText.GetSubRolesText(target.PlayerId);
@@ -110,11 +111,13 @@ public sealed class Mafia : RoleBase, IImpostor, IUsePhantomButton
     public void SendRPC()
     {
         using var sender = CreateSender();
+        sender.Writer.Write(PlayerCatch.SKMadmateNowCount);
         sender.Writer.Write(SKMad);
     }
 
     public override void ReceiveRPC(MessageReader reader)
     {
+        PlayerCatch.SKMadmateNowCount = reader.ReadInt32();
         SKMad = reader.ReadBoolean();
     }
 }

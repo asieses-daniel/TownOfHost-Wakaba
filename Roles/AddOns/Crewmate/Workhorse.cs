@@ -45,7 +45,15 @@ namespace TownOfHost.Roles.AddOns.Crewmate
         }
         public static void Add(byte playerId)
         {
+            if (playerIdList.Contains(playerId)) return;
             playerIdList.Add(playerId);
+
+            //非ホストはSetCustomRoleのRPC経由で来るので、ここで追加タスク数を反映する
+            if (!AmongUsClient.Instance.AmHost)
+            {
+                var taskState = PlayerState.GetByPlayerId(playerId)?.GetTaskState();
+                if (taskState != null) taskState.AllTasksCount += NumCommonTasks + NumLongTasks + NumShortTasks;
+            }
         }
         public static (bool, int, int, int) TaskData => (false, NumCommonTasks, NumLongTasks, NumShortTasks);
         private static bool IsAssignTarget(PlayerControl pc)
@@ -60,6 +68,8 @@ namespace TownOfHost.Roles.AddOns.Crewmate
         }
         public static bool OnCompleteTask(PlayerControl pc)
         {
+            //付与判定はホストのみ。クライアントは通常通りタスク完了させる
+            if (!AmongUsClient.Instance.AmHost) return true;
             if (!CustomRoles.Workhorse.IsPresent() || playerIdList.Count >= CustomRoles.Workhorse.GetRealCount()) return true;
             if (!IsAssignTarget(pc)) return true;
 
@@ -67,13 +77,10 @@ namespace TownOfHost.Roles.AddOns.Crewmate
             var taskState = pc.GetPlayerTaskState();
             taskState.AllTasksCount += NumCommonTasks + NumLongTasks + NumShortTasks;
 
-            if (AmongUsClient.Instance.AmHost)
-            {
-                Add(pc.PlayerId);
-                pc.Data.RpcSetTasks(Array.Empty<byte>()); //タスクを再配布
-                pc.SyncSettings();
-                UtilsNotifyRoles.NotifyRoles();
-            }
+            Add(pc.PlayerId);
+            pc.Data.RpcSetTasks(Array.Empty<byte>()); //タスクを再配布
+            pc.SyncSettings();
+            UtilsNotifyRoles.NotifyRoles();
 
             UtilsGameLog.AddGameLog($"Workhorse", string.Format(Translator.GetString("GiveWH"), UtilsName.GetPlayerColor(pc, true)));
 

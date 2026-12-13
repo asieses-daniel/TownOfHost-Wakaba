@@ -170,6 +170,13 @@ namespace TownOfHost
         public static OptionItem KillFlashDuration;
         /// <summary>わかば村: 生死と会議に合わせて Discord のミュートを切り替える</summary>
         public static OptionItem DiscordAutoMute;
+        /// <summary>わかば村: MOD を入れている人の能力の使い方(0: ホストMOD表示 = 今までどおり / 1: クライアントMOD表示 = MOD の画面で使う)</summary>
+        public static OptionItem ModDisplayMode;
+        public static readonly string[] ModDisplayModes = { "ModDisplayHost", "ModDisplayClient" };
+        /// <summary>わかば村: クライアントMOD表示が選ばれているか</summary>
+        public static bool IsClientModDisplay => ModDisplayMode?.GetValue() == 1;
+        /// <summary>わかば村: この人が MOD の画面で能力を使う(クライアントMOD表示で、MOD を入れている)か</summary>
+        public static bool UseClientModUI(PlayerControl pc) => IsClientModDisplay && pc != null && (pc.AmOwner || pc.IsModClient());
 
         // HideAndSeek
         public static OptionItem AllowCloseDoors;
@@ -716,6 +723,10 @@ namespace TownOfHost
             DiscordAutoMute = BooleanOptionItem.Create(110500, "DiscordAutoMute", false, TabGroup.MainSettings, false)
                 .SetHeader(true)
                 .SetColorcode("#5865f2");
+            // わかば村: MOD を入れている人だけ、MOD の画面で能力を使えるようにする(イビルハッカー・ゲッサー・シェリフ)
+            ModDisplayMode = StringOptionItem.Create(110600, "ModDisplayMode", ModDisplayModes, 0, TabGroup.MainSettings, false)
+                .SetHeader(true)
+                .SetColorcode("#a3d977");
             KillFlashDuration = FloatOptionItem.Create(90000, "KillFlashDuration", new(0.1f, 0.45f, 0.05f), 0.3f, TabGroup.MainSettings, false)
                 .SetHeader(true)
                 .SetValueFormat(OptionFormat.Seconds)

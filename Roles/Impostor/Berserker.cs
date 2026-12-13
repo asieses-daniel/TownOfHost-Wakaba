@@ -55,11 +55,12 @@ public sealed class Berserker : RoleBase, IImpostor
 
     /// <summary>自動キルの処理中だけtrue。キルボタンでの通常キルは受け付けない</summary>
     bool IsAutoKilling;
-    public bool CanUseKillButton() => IsAutoKilling && Player.IsAlive();
+    // バニラ視点と同じく、キルボタン(クール表示)は常に出しておく
+    public bool CanUseKillButton() => Player.IsAlive();
 
     public void OnCheckMurderAsKiller(MurderInfo info)
     {
-        // 念のため、自動キル以外のキルは止める
+        // キルボタンでの通常キルは止める(自動キルだけ通す)
         if (!IsAutoKilling) info.DoKill = false;
     }
 

@@ -51,6 +51,7 @@ public sealed class HadouHo : RoleBase, IImpostor, IUsePhantomButton
         IsFiring = false;
         _prevCharging = false;
         _prevBeamMark = false;
+        _lastNotifySec = -1;
         CustomRoleManager.LowerOthers.Add(GetLowerTextOthers);
     }
 
@@ -67,6 +68,8 @@ public sealed class HadouHo : RoleBase, IImpostor, IUsePhantomButton
     bool spawnCooldownStarted = false;
     bool _prevCharging;
     bool _prevBeamMark;
+    /// <summary>名前を最後に更新したときのチャージ残り秒数(1秒ごとに更新するため)</summary>
+    int _lastNotifySec;
     static OptionItem OptionCoolDown;
     static float Cooldown;
     static OptionItem OptionKillCoolDown;
@@ -144,6 +147,7 @@ public sealed class HadouHo : RoleBase, IImpostor, IUsePhantomButton
         IsFiring = true;
         IsCharging = true;
         chargeTimer = 0f;
+        _lastNotifySec = (int)ChargeTime;
         // 撃つ向きはチャージを始めた時点で決める(チャージ中の★と、撃つビームの向きをそろえる)
         BeamFacingLeft = Facing.FacingLeft;
         SendBeamDirection(BeamFacingLeft);
@@ -190,7 +194,13 @@ public sealed class HadouHo : RoleBase, IImpostor, IUsePhantomButton
 
     public override void OnFixedUpdate(PlayerControl player)
     {
-        if (!AmongUsClient.Instance.AmHost) return;
+        if (!AmongUsClient.Instance.AmHost)
+        {
+            // MODクライアントもチャージ残り秒数を自分で進める
+            if (IsCharging && MeetingHud.Instance == null && chargeTimer < ChargeTime)
+                chargeTimer = Mathf.Min(chargeTimer + Time.fixedDeltaTime, ChargeTime);
+            return;
+        }
 
         if (!spawnCooldownStarted && Player.IsAlive() && !GameStates.Intro && GameStates.IsInTask && !GameStates.IsMeeting)
         {
@@ -233,6 +243,16 @@ public sealed class HadouHo : RoleBase, IImpostor, IUsePhantomButton
         {
             chargeTimer += Time.fixedDeltaTime;
             if (chargeTimer >= ChargeTime) FireBeam();
+            else
+            {
+                // バニラ視点の残り秒数を1秒ごとに更新する
+                int remain = (int)(ChargeTime - chargeTimer);
+                if (remain != _lastNotifySec)
+                {
+                    _lastNotifySec = remain;
+                    UtilsNotifyRoles.NotifyRoles(OnlyMeName: true);
+                }
+            }
         }
     }
 
@@ -353,6 +373,8 @@ public sealed class HadouHo : RoleBase, IImpostor, IUsePhantomButton
         bool oldBeamMark = ShowBeamMark;
         IsCharging = reader.ReadBoolean();
         ShowBeamMark = reader.ReadBoolean();
+        // チャージ開始(または終了)でタイマーを戻す
+        if (oldCharging != IsCharging) chargeTimer = 0f;
         if (oldCharging != IsCharging || oldBeamMark != ShowBeamMark)
             UtilsNotifyRoles.NotifyRoles(ForceLoop: true);
     }

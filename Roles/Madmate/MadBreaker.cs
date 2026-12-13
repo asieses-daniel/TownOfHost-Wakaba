@@ -285,7 +285,10 @@ public sealed class MadBreaker : RoleBase, IKillFlashSeeable, IDeathReasonSeeabl
 
     public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
+        if (!ShowNotice) return;
         ShowNotice = false;
+        // MODクライアントにも通知を消したことを伝える
+        SendRPC();
     }
 
     public string GetLowerTextOthers(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)

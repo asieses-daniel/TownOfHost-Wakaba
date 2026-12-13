@@ -84,10 +84,15 @@ public sealed class ShrineMaiden : RoleBase, ISelfVoter
     {
         using var sender = CreateSender();
         sender.Writer.Write(count);
+        // 通報の有無と遺体はホストのOnReportDeadBodyでしか決まらないので、Modクライアントにも送る
+        sender.Writer.Write(IsReport);
+        sender.Writer.Write(OnikuId);
     }
     public override void ReceiveRPC(MessageReader reader)
     {
         count = reader.ReadInt32();
+        IsReport = reader.ReadBoolean();
+        OnikuId = reader.ReadByte();
     }
     public override void OnReportDeadBody(PlayerControl _, NetworkedPlayerInfo target)
     {
@@ -100,6 +105,7 @@ public sealed class ShrineMaiden : RoleBase, ISelfVoter
             IsReport = true;
             OnikuId = target.PlayerId;
         }
+        SendRPC();
     }
     public override void AfterMeetingTasks()
     {
@@ -119,7 +125,7 @@ public sealed class ShrineMaiden : RoleBase, ISelfVoter
         }
         return "";
     }
-    bool ISelfVoter.CanUseVoted() => Canuseability() && IsReport && MyTaskState.HasCompletedEnoughCountOfTasks(cantaskcount) && (MeetingUsedcount < onemeetingmaximum || onemeetingmaximum == 0) && !IsAbilityUseVote;
+    bool ISelfVoter.CanUseVoted() => Canuseability() && IsReport && Max > count && MyTaskState.HasCompletedEnoughCountOfTasks(cantaskcount) && (MeetingUsedcount < onemeetingmaximum || onemeetingmaximum == 0) && !IsAbilityUseVote;
 
     public override bool CheckVoteAsVoter(byte votedForId, PlayerControl voter)
     {

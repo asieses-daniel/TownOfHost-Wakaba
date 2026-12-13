@@ -3,6 +3,7 @@ using System.Linq;
 using AmongUs.GameOptions;
 using UnityEngine;
 
+using TownOfHost.Attributes;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.AddOns.Neutral;
 using Hazel;
@@ -35,7 +36,6 @@ public sealed class JackalDoll : RoleBase
         () => HasTask.False
     )
     {
-        BossAndSidekicks.Clear();
         CanPromotion = false;
         ExiledPlayerInfo = null;
     }
@@ -65,6 +65,9 @@ public sealed class JackalDoll : RoleBase
     /// </summary>
     /// <returns></returns>
     public static Dictionary<byte, (byte Owner, CustomRoles Ownerrole)> BossAndSidekicks = new();
+    //ドールが作られるたびに消えないよう、ゲーム開始時にだけ消す
+    [GameModuleInitializer]
+    public static void ResetBossAndSidekicks() => BossAndSidekicks.Clear();
     public static readonly CustomRoles[] ChangeRoles =
     {
         CustomRoles.Crewmate, CustomRoles.Madmate, CustomRoles.Jester

@@ -92,6 +92,8 @@ public sealed class OddityHunter : RoleBase, ISelfVoter
     {
         using var sender = CreateSender();
         sender.Writer.Write(RemainingUses);
+        // この会議で使った回数もModクライアントに送る(使い切った後も「自投票で使える」と出ないように)
+        sender.Writer.Write(UsedThisMeeting);
         sender.Writer.Write(NotifyTargets.Count);
         foreach (var id in NotifyTargets) sender.Writer.Write(id);
     }
@@ -99,6 +101,7 @@ public sealed class OddityHunter : RoleBase, ISelfVoter
     public override void ReceiveRPC(MessageReader reader)
     {
         RemainingUses = reader.ReadInt32();
+        UsedThisMeeting = reader.ReadInt32();
         NotifyTargets.Clear();
         var count = reader.ReadInt32();
         for (var i = 0; i < count; i++) NotifyTargets.Add(reader.ReadByte());
@@ -163,6 +166,9 @@ public sealed class OddityHunter : RoleBase, ISelfVoter
     public override void OnStartMeeting()
     {
         UsedThisMeeting = 0;
+        // 「怪しまれている」の表示は会議で消す(OnReportDeadBodyはホストしか通らないので、Modクライアントでも消えるようここでも消す)
+        NotifyTargets.Clear();
+        NotifyTimer = 0;
         if (!AmongUsClient.Instance.AmHost) return;
         if (RevealNextMeeting.Count == 0) return;
 

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using AmongUs.GameOptions;
+using Hazel;
 
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
@@ -124,6 +125,7 @@ public sealed class NikuUdon : RoleBase, ISelfVoter
                 // 破壊モードに入ったら、選び直す
                 Niku = byte.MaxValue;
                 Udon = byte.MaxValue;
+                SendRPC();
                 Utils.SendMessage(string.Format(GetString("SkillMode"), GetString("Mode.NikuUdon"), GetString("Vote.NikuUdon")) + GetString("VoteSkillMode"), Player.PlayerId);
             }
             if (status is VoteStatus.Skip)
@@ -149,11 +151,13 @@ public sealed class NikuUdon : RoleBase, ISelfVoter
         if (Niku == byte.MaxValue)
         {
             Niku = votedForId;
+            SendRPC();
             Utils.SendMessage(string.Format(GetString("NikuUdonChoseNiku"), UtilsName.GetPlayerColor(target, true)), Player.PlayerId);
             return;
         }
         if (votedForId == Niku) return;
         Udon = votedForId;
+        SendRPC();
         SetMode(Player, false);
         Utils.SendMessage(string.Format(GetString("NikuUdonChoseUdon"), UtilsName.GetPlayerColor(PlayerCatch.GetPlayerById(Niku), true), UtilsName.GetPlayerColor(target, true)), Player.PlayerId);
         UtilsGameLog.AddGameLog("NikuUdon", string.Format(GetString("NikuUdonLog"), UtilsName.GetPlayerColor(Player, true), UtilsName.GetPlayerColor(PlayerCatch.GetPlayerById(Niku), true), UtilsName.GetPlayerColor(target, true)));
@@ -203,6 +207,7 @@ public sealed class NikuUdon : RoleBase, ISelfVoter
                 if (Utils.IsActive(system)) continue;
                 fixing.Remove(system);
                 FixedSabotages++;
+                SendRPC();
                 Logger.Info($"直したサボタージュ: {system} ({FixedSabotages}/{NeedSabotages})", "NikuUdon");
                 UtilsNotifyRoles.NotifyRoles(SpecifySeer: Player);
             }
@@ -270,6 +275,25 @@ public sealed class NikuUdon : RoleBase, ISelfVoter
         {
             CustomWinnerHolder.NeutralWinnerIds.Add(Player.PlayerId);
         }
+    }
+
+    /// <summary>
+    /// 直したサボタージュの数と、選んだ肉・うどんを Mod ありの人に送る [ホストのみ]。
+    /// 数えるのはホストだけなので、送らないと Mod ありの本人の画面では数が 0 のまま、会議で能力も使えない
+    /// </summary>
+    void SendRPC()
+    {
+        if (!AmongUsClient.Instance.AmHost) return;
+        using var sender = CreateSender();
+        sender.Writer.Write(FixedSabotages);
+        sender.Writer.Write(Niku);
+        sender.Writer.Write(Udon);
+    }
+    public override void ReceiveRPC(MessageReader reader)
+    {
+        FixedSabotages = reader.ReadInt32();
+        Niku = reader.ReadByte();
+        Udon = reader.ReadByte();
     }
 
     public override string GetProgressText(bool comms = false, bool GameLog = false)

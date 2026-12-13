@@ -47,12 +47,8 @@ namespace TownOfHost
 
                     if (AmongUsClient.Instance.AmHost)
                     {
-                        if (pc.PlayerId != PlayerControl.LocalPlayer.PlayerId)
-                            pc.RpcSetRoleDesync(roleinfo.BaseRoleType.Invoke(), pc.GetClientId());
-                        else
-                            if (pc.PlayerId == PlayerControl.LocalPlayer.PlayerId)
-                                if (roleinfo?.IsDesyncImpostor == true && roleinfo?.BaseRoleType.Invoke() is not null and not RoleTypes.Impostor)
-                                    RoleManager.Instance.SetRole(PlayerControl.LocalPlayer, roleinfo.BaseRoleType.Invoke());
+                        //ホスト自身も含めて本来の役職タイプに戻す (自分宛てはRpcSetRoleDesync内でローカル適用)
+                        pc.RpcSetRoleDesync(roleinfo.BaseRoleType.Invoke(), pc.GetClientId());
 
                         pc.SyncSettings();
                         _ = new LateTask(() =>

@@ -657,12 +657,23 @@ public sealed class JackalHadouHo : RoleBase, ILNKiller, IUsePhantomButton, IDou
             BeamFacingLeft = reader.ReadBoolean();
             return;
         }
+        // 弾だった頃の RPC が昇格後に届いた場合は長さが足りないので無視する
+        if (reader.BytesRemaining < 6) return;
+        var wasCharging = IsCharging;
+        var wasSuperCharging = IsSuperCharging;
+        var wasBeamMark = ShowBeamMark;
         IsCharging = reader.ReadBoolean();
         IsSuperCharging = reader.ReadBoolean();
         ShowBeamMark = reader.ReadBoolean();
         CanSideKick = reader.ReadBoolean();
         IsLoaded = reader.ReadBoolean();
         IsSuperBeam = reader.ReadBoolean();
+
+        // チャージ開始時はホストと同じくタイマーを 0 から
+        if (!wasCharging && IsCharging) chargeTimer = 0f;
+        if (!wasSuperCharging && IsSuperCharging) superChargeTimer = 0f;
+        // 発射が終わったら隠していた役職名を戻す
+        if (wasBeamMark && !ShowBeamMark) SetRoleTextHeight(false);
     }
 
     public override bool GetTemporaryName(ref string name, ref bool NoMarker, bool isForMeeting, PlayerControl seer, PlayerControl seen = null)
@@ -958,8 +969,16 @@ public sealed class Tama : RoleBase, IKiller
             if (!Utils.RoleSendList.Contains(Player.PlayerId))
                 Utils.RoleSendList.Add(Player.PlayerId);
             JackalHadouHo.PromotedIds.Add(Player.PlayerId);
-            Player.RpcSetCustomRole(CustomRoles.JackalHadouHo, true);
+            // 役職を変える前に弾の RPC を送る(変えた後だと波動砲ジャッカルが読んでしまう)
             SendRPC();
+            Player.RpcSetCustomRole(CustomRoles.JackalHadouHo, true);
+            // 昇格した波動砲ジャッカルはサイドキックできないことを MOD クライアントにも送る
+            var promoted = Player;
+            if (promoted.GetRoleClass() is JackalHadouHo newJhh) newJhh.SendRpc();
+            _ = new LateTask(() =>
+            {
+                if (promoted.GetRoleClass() is JackalHadouHo lateJhh) lateJhh.SendRpc();
+            }, 0.5f, "JHHPromotedSync", true);
             UtilsNotifyRoles.NotifyRoles();
             return;
         }

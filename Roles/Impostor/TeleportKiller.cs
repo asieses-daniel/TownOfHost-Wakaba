@@ -232,7 +232,8 @@ public sealed class TeleportKiller : RoleBase, IImpostor
         if (!AmongUsClient.Instance.AmHost) return;
         if (TeleportandKill.Count != 0)
         {
-            foreach (var targetid in TeleportandKill)
+            // ループ中に消すので写しを回す
+            foreach (var targetid in new List<byte>(TeleportandKill))
             {
                 var target = PlayerCatch.GetPlayerById(targetid);
                 if (TPCheck(target))
@@ -263,7 +264,7 @@ public sealed class TeleportKiller : RoleBase, IImpostor
         CheckVentD[physics.myPlayer.PlayerId] = id;
         return true;
     }
-    public override string GetProgressText(bool comms = false, bool gamelog = false) => Maximum == 0 ? "" : Utils.ColorString(Maximum >= usecount ? Color.red : Color.gray, $"({Maximum - usecount})");
+    public override string GetProgressText(bool comms = false, bool gamelog = false) => Maximum == 0 ? "" : Utils.ColorString(Maximum > usecount ? Color.red : Color.gray, $"({Maximum - usecount})");
 
     public float CalculateKillCooldown() => KillCooldown;
 

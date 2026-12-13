@@ -124,13 +124,14 @@ namespace TownOfHost.Roles.Neutral
                 return;
             }
             CanSideKick = false;
-            SendRPC();
             Player.RpcProtectedMurderPlayer(target);
             target.RpcProtectedMurderPlayer(Player);
             target.RpcProtectedMurderPlayer(target);
             UtilsGameLog.AddGameLog($"SideKick", string.Format(GetString("log.Sidekick"), UtilsName.GetPlayerColor(target, true) + $"({UtilsRoleText.GetTrueRoleName(target.PlayerId)})", UtilsName.GetPlayerColor(Player, true)));
             target.RpcSetCustomRole(CustomRoles.Jackaldoll, log: null);
             JackalDoll.Sidekick(target, Player);
+            //サイドキック数が増えた後に送る
+            SendRPC();
             if (!Utils.RoleSendList.Contains(target.PlayerId)) Utils.RoleSendList.Add(target.PlayerId);
             UtilsOption.MarkEveryoneDirtySettings();
         }
@@ -152,10 +153,13 @@ namespace TownOfHost.Roles.Neutral
         {
             using var sender = CreateSender();
             sender.Writer.Write(CanSideKick);
+            //サイドキック数はホストでしか増えないので一緒に送る
+            sender.Writer.Write(JackalDoll.NowSideKickCount);
         }
         public override void ReceiveRPC(MessageReader reader)
         {
             CanSideKick = reader.ReadBoolean();
+            JackalDoll.NowSideKickCount = reader.ReadInt32();
         }
     }
 }

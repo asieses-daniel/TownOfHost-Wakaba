@@ -450,6 +450,7 @@ namespace TownOfHost
                     if (!MadBool && user.PlayerId == PlayerControl.LocalPlayer.PlayerId)
                         MadBool = true;
                     int clientId = user.GetClientId();
+                    var enterTime = Time.time;
                     _ = new LateTask(() =>
                     {
                         MessageWriter writer2 = AmongUsClient.Instance.StartRpcImmediately(__instance.NetId, (byte)RpcCalls.BootFromVent, SendOption.None, clientId);
@@ -458,6 +459,11 @@ namespace TownOfHost
                     }, 0.1f, "Vent- BootFromVent", true);
                     _ = new LateTask(() =>
                     {
+                        // わかば村: 入った直後に本人がベントから出ていたら、入れ直さない(出たのにまた中へ戻されてしまう)
+                        // (ホスト本人は、自分へ送った追い出しでも出る処理が動くので見ない)
+                        if (!__instance.myPlayer.AmOwner
+                            && ExitVentPatch.LastExitTime.TryGetValue(__instance.myPlayer.PlayerId, out var exitTime) && exitTime >= enterTime) return;
+                        if (GameStates.CalledMeeting || GameStates.IsMeeting || !__instance.myPlayer.IsAlive()) return;
                         VentPlayers.TryAdd(__instance.myPlayer.PlayerId, 0);
                         MessageWriter writer2 = AmongUsClient.Instance.StartRpcImmediately(__instance.NetId, (byte)RpcCalls.EnterVent, SendOption.None, clientId);
                         writer2.Write(id);
@@ -503,10 +509,13 @@ namespace TownOfHost
     [HarmonyPatch(typeof(PlayerPhysics), nameof(PlayerPhysics.CoExitVent))]
     class ExitVentPatch
     {
+        /// <summary>わかば村: 本人がベントから出る操作をした最後の時刻(入った直後の入れ直しを止めるのに使う)</summary>
+        public static Dictionary<byte, float> LastExitTime = new();
         public static bool Prefix(PlayerPhysics __instance)
         {
             if (AmongUsClient.Instance.AmHost is false) return true;
             CoEnterVentPatch.VentPlayers.Remove(__instance.myPlayer.PlayerId);
+            LastExitTime[__instance.myPlayer.PlayerId] = Time.time;
 
             var player = __instance.myPlayer;
 

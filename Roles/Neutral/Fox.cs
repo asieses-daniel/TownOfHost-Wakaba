@@ -57,12 +57,13 @@ public sealed class Fox : RoleBase, ISystemTypeUpdateHook, IRoomTasker
         Guard = 0;
         NowMeter = Maxmeter;
         IsShowMyRole = false;
+        IsAscended = false;
         meatermark = "";
         MyTaskState.NeedTaskCount = GiveGuardTaskCount;
     }
     bool CompleteRoomTask;
 
-    float NowMeter; float timer; bool IsShowMyRole; string meatermark;
+    float NowMeter; float timer; bool IsShowMyRole; string meatermark; bool IsAscended;
     int Taskcount; int Guard;
     static void SetupOptionItem()
     {
@@ -117,37 +118,46 @@ public sealed class Fox : RoleBase, ISystemTypeUpdateHook, IRoomTasker
                 if (AmongUsClient.Instance.AmHost)
                     UtilsNotifyRoles.NotifyRoles(OnlyMeName: true);
             }
-            if (IsShowMyRole is false && NowMeter < 0)
+            //暴露の判定はホストのみ。結果はRPCで全員に揃える
+            if (AmongUsClient.Instance.AmHost && IsShowMyRole is false && NowMeter < 0)
             {
-                IsShowMyRole = true;
+                ShowMyRole();
                 SendRPC_ShowMyRole();
-
-                foreach (var seer in PlayerCatch.AllAlivePlayerControls)
-                {
-                    if (CanSeeFox(seer))
-                    {
-                        NameColorManager.Add(seer.PlayerId, Player.PlayerId, RoleInfo.RoleColorCode);
-                    }
-                }
-                if (AmongUsClient.Instance.AmHost)
-                    UtilsNotifyRoles.NotifyRoles();
+                UtilsNotifyRoles.NotifyRoles();
             }
         }
 
-        //非ホスト導入者はタイマー処理のみ行う。
-        if (AmongUsClient.Instance.AmHost is false)
+        //成仏の判定はホストのみ、1回だけ
+        if (AmongUsClient.Instance.AmHost && IsAscended is false && GameStates.IsInTask && !GameStates.IsMeeting && !GameStates.Intro)
         {
             if (PlayerCatch.AllAlivePlayersCount <= DieAliveCount)
             {
+                IsAscended = true;
                 MyState.DeathReason = CustomDeathReason.Spell;
                 Player.RpcExileV3();
+                MyState.SetDead();
                 UtilsGameLog.AddGameLog($"Fox", $"{UtilsName.GetPlayerColor(Player, true)}(<b>{UtilsRoleText.GetTrueRoleName(Player.PlayerId, false)}</b>) [{Utils.GetVitalText(Player.PlayerId, true)}]");
+            }
+        }
+    }
+    void ShowMyRole()
+    {
+        IsShowMyRole = true;
+        NowMeter = Mathf.Min(NowMeter, 0);
+        if (!AmongUsClient.Instance.AmHost) return;
+        foreach (var seer in PlayerCatch.AllAlivePlayerControls)
+        {
+            if (CanSeeFox(seer))
+            {
+                NameColorManager.Add(seer.PlayerId, Player.PlayerId, RoleInfo.RoleColorCode);
             }
         }
     }
     public override void AfterMeetingTasks()
     {
         timer = 0;
+        //MODクライアントのメーター表示をホストに揃える
+        SendRPC_SyncMeter();
         Logger.Info($"現在のメーター{NowMeter}", "Fox");
     }
     public override void OverrideDisplayRoleNameAsSeen(PlayerControl seer, ref bool enabled, ref Color roleColor, ref string roleText, ref bool addon)
@@ -178,8 +188,16 @@ public sealed class Fox : RoleBase, ISystemTypeUpdateHook, IRoomTasker
     }
     void SendRPC_ShowMyRole()
     {
+        if (!AmongUsClient.Instance.AmHost) return;
         using var sender = CreateSender();
         sender.Writer.WritePacked((int)RPC_Types.IsShowMyRole);
+    }
+    void SendRPC_SyncMeter()
+    {
+        if (!AmongUsClient.Instance.AmHost) return;
+        using var sender = CreateSender();
+        sender.Writer.WritePacked((int)RPC_Types.SyncMeter);
+        sender.Writer.Write(NowMeter);
     }
     #endregion
     #region RoomTask
@@ -368,7 +386,10 @@ public sealed class Fox : RoleBase, ISystemTypeUpdateHook, IRoomTasker
                 CompleteRoomTask = true;
                 break;
             case RPC_Types.IsShowMyRole:
-                IsShowMyRole = true;
+                ShowMyRole();
+                break;
+            case RPC_Types.SyncMeter:
+                NowMeter = reader.ReadSingle();
                 break;
         }
     }
@@ -377,7 +398,8 @@ public sealed class Fox : RoleBase, ISystemTypeUpdateHook, IRoomTasker
     {
         ChengeRoom,
         CompleteRoom,
-        IsShowMyRole
+        IsShowMyRole,
+        SyncMeter
     }
     #endregion
     public override CustomRoles TellResults(PlayerControl player)

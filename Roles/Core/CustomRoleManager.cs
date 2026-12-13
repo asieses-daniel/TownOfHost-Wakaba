@@ -369,17 +369,8 @@ public static class CustomRoleManager
 
                 if (AmongUsClient.Instance.AmHost)
                 {
-                    if (appearanceKiller.PlayerId != PlayerControl.LocalPlayer.PlayerId)
-                        appearanceKiller.RpcSetRoleDesync(roleinfo.BaseRoleType.Invoke(), appearanceKiller.GetClientId());
-                    else if (appearanceKiller.PlayerId == PlayerControl.LocalPlayer.PlayerId)
-                    {
-                        if (roleinfo?.IsDesyncImpostor == true && roleinfo?.BaseRoleType?.Invoke() != RoleTypes.Impostor)
-                            RoleManager.Instance.SetRole(PlayerControl.LocalPlayer, roleinfo.BaseRoleType.Invoke());
-                        else if (roleinfo?.BaseRoleType.Invoke() == RoleTypes.Shapeshifter)
-                        {
-                            RoleManager.Instance.SetRole(PlayerControl.LocalPlayer, RoleTypes.Shapeshifter);
-                        }
-                    }
+                    //ホスト自身も含めて本来の役職タイプに戻す (自分宛てはRpcSetRoleDesync内でローカル適用)
+                    appearanceKiller.RpcSetRoleDesync(roleinfo.BaseRoleType.Invoke(), appearanceKiller.GetClientId());
                     appearanceKiller.ResetKillCooldown();
                     _ = new LateTask(() =>
                     {
@@ -509,6 +500,7 @@ public static class CustomRoleManager
                 case CustomRoles.Slacker: Slacker.Add(pc.PlayerId); break;
                 case CustomRoles.Elector: Elector.Add(pc.PlayerId); break;
                 case CustomRoles.Amnesia: Amnesia.Add(pc.PlayerId); break;
+                case CustomRoles.Workhorse: TownOfHost.Roles.AddOns.Crewmate.Workhorse.Add(pc.PlayerId); break;
                 case CustomRoles.News: News.Add(pc.PlayerId); break;
                 case CustomRoles.Sunglasses: Sunglasses.Add(pc.PlayerId); break;
 

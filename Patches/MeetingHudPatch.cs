@@ -87,7 +87,7 @@ public static class MeetingHudPatch
                 if (selfVoter.CanUseVoted())
                 {
                     MeetingVoteManager.Instance?.SetVote(srcPlayerId, suspectPlayerId, isoverride: false);
-                    __instance.RpcClearVote(voter.PlayerId);
+                    ClearVote(__instance, voter);
                     Utils.SendMessage(GetString("SelfVoterCancelMessage"), voter.PlayerId);
                     return true;
                 }
@@ -97,16 +97,40 @@ public static class MeetingHudPatch
         }
 
         /// <summary>
-        /// わかば村: 投票を取り消す。
-        /// RpcClearVote は投票した人へ送るだけなので、ホストが投票したときはホストの画面の投票(投票済みの表示)が残ってしまう。
-        /// そのため、ホスト自身の投票はこの場で消す。
+        /// わかば村: 投票を取り消す(本人がもう一度投票できるようにする)。<br/>
+        /// ゲームの RpcClearVote は、ホストの画面の投票も消して全員に伝わるので、ほかの人の画面からも「投票済み」の印が消えてしまう。
+        /// 能力を持つ役職の投票だけ印が消えると役職が透けるので、ホスト以外の人の投票は、本人の画面にだけ取り消しを送る。<br/>
+        /// ホスト自身の投票は、ホストの会議画面だけを投票し直せる状態に戻す(印はほかの人の画面に残す)
         /// </summary>
-        static void ClearVote(MeetingHud meetingHud, PlayerControl voter)
+        internal static void ClearVote(MeetingHud meetingHud, PlayerControl voter)
         {
-            meetingHud.RpcClearVote(voter.PlayerId);
-            if (voter.PlayerId != PlayerControl.LocalPlayer.PlayerId) return;
+            if (voter.PlayerId != PlayerControl.LocalPlayer.PlayerId)
+            {
+                var writer = AmongUsClient.Instance.StartRpcImmediately(meetingHud.NetId, (byte)RpcCalls.ClearVote, Hazel.SendOption.Reliable, voter.GetClientId());
+                writer.Write(voter.PlayerId);
+                AmongUsClient.Instance.FinishRpcImmediately(writer);
+                return;
+            }
+            // ホスト自身: 全員への取り消しは送らず、自分の会議画面だけ「もう一度投票できる」状態に戻す。
+            // ClearVote は自分の投票欄の印も消すので、投票済みだったら同じ投票先で印を付け直す
+            // (同じ処理の中で戻すので、ほかの人の画面に「未投票」が届くことはない)
+            var area = meetingHud.playerStates.FirstOrDefault(a => a.PlayerId == voter.PlayerId);
+            var didVote = area != null && area.DidVote;
+            var votedFor = didVote ? area.VotedForId : default;
             meetingHud.ClearVote(voter.PlayerId, true);
-            meetingHud.playerStates.FirstOrDefault(area => area.PlayerId == voter.PlayerId)?.UnsetVote();
+            if (didVote)
+            {
+                area.SetVote(votedFor);
+                meetingHud.SetDirtyBit(1U);
+            }
+            // 印を付け直しても、ホストの画面では投票ボタンを押せる状態にしておく
+            if (meetingHud.state is MeetingHud.MeetingStates.Voted) meetingHud.state = MeetingHud.MeetingStates.NotVoted;
+            foreach (var pva in meetingHud.playerStates) if (pva) pva.VoteComplete = false;
+            if (meetingHud.SkipVoteButton)
+            {
+                meetingHud.SkipVoteButton.VoteComplete = false;
+                meetingHud.SkipVoteButton.gameObject.SetActive(true);
+            }
         }
     }
     [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.SetJudgeOverrule))]
@@ -136,7 +160,8 @@ public static class MeetingHudPatch
                 return true;
             }
 
-            __instance.RpcClearVote(voter.PlayerId);
+            //全員に取り消しを送ると役職が透けるので、本人にだけ送る
+            CastVotePatch.ClearVote(__instance, voter);
             return false;
         }
     }

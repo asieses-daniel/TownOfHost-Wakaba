@@ -205,15 +205,16 @@ public sealed class PlagueDoctor : RoleBase, IKiller
     }
     public static void OnFixedUpdateOthers(PlayerControl player)
     {
-        if (!AmongUsClient.Instance.AmHost) return;
-
         if (!GameStates.IsInTask) return;
         if (NonPlague) return;//ペスト不在だと感染しない...理由付けがむずいけど自然消滅ってこと..
+        //表示に使うので、MODクライアントも同じ条件で判定する
         if (DestroyPlague && !PlagueDoctors.Any(pla => pla?.Player?.GetCustomRole() is CustomRoles.PlagueDoctor))
         {
             NonPlague = true;
             return;
         }
+
+        if (!AmongUsClient.Instance.AmHost) return;
         if (LateCheckWin)
         {
             //吊り/キルの後、念のため勝利条件チェック

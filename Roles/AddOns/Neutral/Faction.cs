@@ -95,7 +95,6 @@ class Faction
     }
     public static void AssingFaction()
     {
-        CustomRoleManager.MarkOthers.Add(GetMarkOthers);
         var chance = Options.GetRoleChance(CustomRoles.Faction);
         if (chance is 100 || IRandom.Instance.Next(1, 100) <= chance)
         {
