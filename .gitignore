@@ -7,4 +7,6 @@ memo.md
 Private/
 # わかば村: プリセットの保存ファイル(ゲームの TOH_WAKABA_DATA に置くもの。リポジトリには入れない)
 WakabaPresets*.json
+# わかば村: 配布用 ZIP を作るスクリプト一式は git で管理しない
+Tools/Distribution/
 TOH_WAKABA_DATA/
