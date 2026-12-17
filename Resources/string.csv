@@ -1990,6 +1990,8 @@
 "DiscordLinkVcHeader","Members in VC","VCにいる人"
 "DiscordLinkVcEmpty","Nobody is in VC","VCに誰もいません"
 "DiscordLinkVcMore","...and {0} more","ほか{0}人"
+"DiscordLinkPrevPage","Prev","前へ"
+"DiscordLinkNextPage","Next","次へ"
 "NikuUdon","Meat Udon","肉うどん"
 "NikuUdonInfo","I will destroy everything!","すべてを破壊してやる！"
 "NikuUdonInfoLong","A Neutral role.\nAfter finishing the set number of tasks (or fixing the set number of sabotages), vote for yourself in a meeting to enter Destroy Mode.\nIn Destroy Mode, vote for two players: the first becomes the Meat and the second becomes the Udon.\nDuring later task phases, the moment the Meat and the Udon enter the same room, everything is destroyed and you win alone.\nIf they are already in the same room when they spawn, it does not count; they must enter the same room afterwards.\nThe Meat and the Udon cannot be changed. If either of them dies, everyone is told who the Meat Udon is at the next meeting.","第三陣営の役職です。\nタスクを設定数終える(または、サボタージュを設定数直す)と、会議で自投票して破壊モードになれます。\n破壊モード中に2人に投票すると、1人目が「肉」、2人目が「うどん」になります。\n以降のタスクターン中に、肉とうどんが同じ部屋に入った瞬間、すべてを破壊し肉うどんが単独勝利します。\nスポーンした時点ですでに同じ部屋にいる場合は数えません(いったん離れてから同じ部屋に入ると発動します)。\n肉とうどんは選び直せません。どちらかが死ぬと、次の会議で肉うどんが誰かが全員に知らされます。"

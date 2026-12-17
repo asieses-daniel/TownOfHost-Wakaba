@@ -167,14 +167,15 @@ partial class PresetMenu
         PanelLabel(status, new(4.9f, 1.15f), 2.2f);
         PanelLabel(GetString("DiscordLinkLegend"), new(1.1f, -4.05f), 1.8f);
 
-        // 左の 2 列にロビーにいる人、右の 1 列に VC にいる人
-        float[] lobbyX = [-2.7f, 0.9f];
-        const float vcX = 4.9f;
+        // 左の 2 列にロビーにいる人、右の 2 列に VC にいる人
+        float[] lobbyX = [-3.05f, -0.45f];
+        float[] vcXs = [2.55f, 5.15f];
+        var vcX = (vcXs[0] + vcXs[1]) / 2f;
         const float rowTopY = 0.15f;
         const float rowSpacing = 0.54f;
         const int rowsPerColumn = 8;
         const float rowScale = 0.75f;
-        const float rowWidth = 1.2f;
+        const float rowWidth = 0.85f;
 
         // 見出し
         const float headerY = 0.62f;
@@ -237,10 +238,16 @@ partial class PresetMenu
         {
             PanelLabel(GetString(DiscordAutoMute.LastRefresh == null ? "DiscordLinkNeedRefresh" : "DiscordLinkVcEmpty"), new(vcX, rowTopY), 2f);
         }
-        for (int i = 0; i < vc.Count && i < rowsPerColumn; i++)
+        // 2 列に入りきらない(16 人をこえる)ときはページに分けて、下のボタンで切り替える
+        var perPage = rowsPerColumn * vcXs.Length;
+        var vcPages = System.Math.Max(1, (vc.Count + perPage - 1) / perPage);
+        vcPage = System.Math.Clamp(vcPage, 0, vcPages - 1);
+        for (int i = vcPage * perPage; i < vc.Count && i < (vcPage + 1) * perPage; i++)
         {
             var member = vc[i];
-            var y = rowTopY - rowSpacing * i;
+            var index = i % perPage;
+            var memberX = vcXs[index / rowsPerColumn];
+            var y = rowTopY - rowSpacing * (index % rowsPerColumn);
             var linkedTo = DiscordAutoMute.Links.FirstOrDefault(kv => kv.Value.UserId == member.Id);
             string linkText;
             Color32 color;
@@ -256,18 +263,33 @@ partial class PresetMenu
                 color = linkedTo.Value.Auto ? AutoLinkColor : ManualLinkColor;
             }
             if (selectedVc == member.Id) color = SelectedColor;
-            var row = CreateButton($"{member.DisplayName}\n<size=75%>→ {linkText}</size>", color, new(vcX, y), rowScale, rowWidth, () =>
+            var row = CreateButton($"{member.DisplayName}\n<size=75%>→ {linkText}</size>", color, new(memberX, y), rowScale, rowWidth, () =>
             {
                 if (!CheckHost()) return;
                 SelectVc(member);
             });
             discordObjects.Add(row.gameObject);
         }
-        if (vc.Count > rowsPerColumn)
+        if (vcPages > 1)
         {
-            PanelLabel(string.Format(GetString("DiscordLinkVcMore"), vc.Count - rowsPerColumn), new(vcX, rowTopY - rowSpacing * rowsPerColumn + 0.1f), 2f);
+            var pagerY = rowTopY - rowSpacing * rowsPerColumn + 0.1f;
+            var prev = CreateButton(GetString("DiscordLinkPrevPage"), NoLinkColor, new(vcX - 1.05f, pagerY), 0.45f, 0.6f, () =>
+            {
+                vcPage = (vcPage + vcPages - 1) % vcPages;
+                BuildDiscordPanel();
+            });
+            discordObjects.Add(prev.gameObject);
+            PanelLabel($"{vcPage + 1}/{vcPages}", new(vcX, pagerY), 1.2f);
+            var next = CreateButton(GetString("DiscordLinkNextPage"), NoLinkColor, new(vcX + 1.05f, pagerY), 0.45f, 0.6f, () =>
+            {
+                vcPage = (vcPage + 1) % vcPages;
+                BuildDiscordPanel();
+            });
+            discordObjects.Add(next.gameObject);
         }
     }
+    /// <summary>VC にいる人の一覧で表示しているページ</summary>
+    static int vcPage;
 
     /// <summary>
     /// パネルの文字。元の説明文を複製して作るが、元は隠しているので複製も表示し直す。

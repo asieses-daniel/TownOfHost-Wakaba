@@ -1,7 +1,9 @@
-﻿# 配布用 ZIP を2つ作る(部屋主・開発者用)
+﻿# 配布用 ZIP を4つ作る(部屋主・開発者用)
 #
-#   完全版:         bin\dist\TownOfHost-Wakaba-<版>.zip         (初めて入れる人向け。BepInEx ごと入る)
-#   アップデート用: bin\dist\TownOfHost-Wakaba-<版>-update.zip  (入れ替える人向け。dll だけ)
+#   完全版:         bin\dist\TownOfHost-Wakaba-<版>.zip         (初めて入れる人向け。インストール.bat で BepInEx ごと入る)
+#   アップデート用: bin\dist\TownOfHost-Wakaba-<版>-update.zip  (入れ替える人向け。アップデート.bat で dll だけ入れ替える)
+#   手動導入用:     bin\dist\TownOfHost-Wakaba-<版>-manual.zip  (自分で導入できる人向け。中身を Among Us のフォルダにそのままコピー)
+#   dll のみ:       bin\dist\TownOfHost-Wakaba-<版>-dll.zip     (自分で入れ替えられる人向け。dll だけ)
 #
 # 使い方(リポジトリのフォルダで):
 #   powershell -NoProfile -ExecutionPolicy Bypass -File Tools\Distribution\make-dist.ps1
@@ -38,7 +40,7 @@ if (-not (Test-Path -LiteralPath $dll)) { throw "先に Release でビルドし�
 # BepInEx 一式の元になる完全版 ZIP
 if (-not $BaseZip) {
     $BaseZip = Get-ChildItem -LiteralPath $OutDir -Filter 'TownOfHost-Wakaba-*.zip' |
-        Where-Object { $_.Name -notlike '*-update.zip' } |
+        Where-Object { $_.Name -notlike '*-update.zip' -and $_.Name -notlike '*-dll.zip' } |
         Sort-Object LastWriteTime -Descending |
         ForEach-Object {
             $z = [System.IO.Compression.ZipFile]::OpenRead($_.FullName)
@@ -111,8 +113,20 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0setup\TOHW-Setup.p
     Write-Text (Join-Path $update 'アップデート.bat') $bat $sjis
     Write-Text (Join-Path $update 'はじめにお読みください.txt') (Get-Content -LiteralPath (Join-Path $here 'readme-update.txt') -Raw -Encoding UTF8) $utf8Bom
 
+    # 手動導入用(ゲームのフォルダにそのままコピーする形)
+    $manual = Join-Path $work 'manual'
+    Copy-Item -LiteralPath $payload -Destination $manual -Recurse
+    Write-Text (Join-Path $manual 'はじめにお読みください.txt') (Get-Content -LiteralPath (Join-Path $here 'readme-manual.txt') -Raw -Encoding UTF8) $utf8Bom
+
+    # dll のみ
+    $dllOnly = Join-Path $work 'dll'
+    New-Item -ItemType Directory -Path $dllOnly | Out-Null
+    Copy-Item -LiteralPath $dll -Destination $dllOnly
+    Write-Text (Join-Path $dllOnly 'はじめにお読みください.txt') (Get-Content -LiteralPath (Join-Path $here 'readme-dll.txt') -Raw -Encoding UTF8) $utf8Bom
+
     $outputs = @()
-    foreach ($pair in @(@($full, "TownOfHost-Wakaba-$version.zip"), @($update, "TownOfHost-Wakaba-$version-update.zip"))) {
+    foreach ($pair in @(@($full, "TownOfHost-Wakaba-$version.zip"), @($update, "TownOfHost-Wakaba-$version-update.zip"),
+            @($manual, "TownOfHost-Wakaba-$version-manual.zip"), @($dllOnly, "TownOfHost-Wakaba-$version-dll.zip"))) {
         $zip = Join-Path $OutDir $pair[1]
         if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
         [System.IO.Compression.ZipFile]::CreateFromDirectory($pair[0], $zip, [System.IO.Compression.CompressionLevel]::Optimal, $false, [System.Text.Encoding]::UTF8)

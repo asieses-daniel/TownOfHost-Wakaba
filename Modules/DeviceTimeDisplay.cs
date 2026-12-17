@@ -26,28 +26,35 @@ namespace TownOfHost
             var pos = pc.GetTruePosition();
             var distance = DisableDevice.UsableDistance();
             bool Near(string key) => DisableDevice.DevicePos.TryGetValue(key, out var p) && Vector2.Distance(pos, p) <= distance;
+            // 「機器を無効化」で使えなくしている機器と、役職の設定で使えない機器では残り時間を出さない
+            var disableOn = Options.DisableDevices.GetBool();
+            bool Off(OptionItem option) => disableOn && option.GetBool();
+            var adminOk = !DisableDevice.AdminUsecheck(pc);
+            var camOk = !DisableDevice.LogAndCamUsecheck(pc);
+            var vitalOk = !DisableDevice.VitealUsecheck(pc);
             switch ((MapNames)Main.NormalOptions.MapId)
             {
                 case MapNames.Skeld:
-                    if (Near("SkeldAdmin")) return Kind.Admin;
-                    if (Near("SkeldCamera")) return Kind.CamAndLog;
+                    if (Near("SkeldAdmin")) return adminOk && !Off(Options.DisableSkeldAdmin) ? Kind.Admin : Kind.None;
+                    if (Near("SkeldCamera")) return camOk && !Off(Options.DisableSkeldCamera) ? Kind.CamAndLog : Kind.None;
                     break;
                 case MapNames.MiraHQ:
-                    if (Near("MiraHQAdmin")) return Kind.Admin;
-                    if (Near("MiraHQDoorLog")) return Kind.CamAndLog;
+                    if (Near("MiraHQAdmin")) return adminOk && !Off(Options.DisableMiraHQAdmin) ? Kind.Admin : Kind.None;
+                    if (Near("MiraHQDoorLog")) return camOk && !Off(Options.DisableMiraHQDoorLog) ? Kind.CamAndLog : Kind.None;
                     break;
                 case MapNames.Polus:
-                    if ((Near("PolusLeftAdmin") || Near("PolusRightAdmin")) && pos.y < -19.8f) return Kind.Admin;
-                    if (Near("PolusCamera")) return Kind.CamAndLog;
-                    if (Near("PolusVital") && pos.y < -15.8f) return Kind.Vital;
+                    if ((Near("PolusLeftAdmin") || Near("PolusRightAdmin")) && pos.y < -19.8f) return adminOk && !Off(Options.DisablePolusAdmin) ? Kind.Admin : Kind.None;
+                    if (Near("PolusCamera")) return camOk && !Off(Options.DisablePolusCamera) ? Kind.CamAndLog : Kind.None;
+                    if (Near("PolusVital") && pos.y < -15.8f) return vitalOk && !Off(Options.DisablePolusVital) ? Kind.Vital : Kind.None;
                     break;
                 case MapNames.Airship:
-                    if (Near("AirshipCockpitAdmin") || Near("AirshipRecordsAdmin")) return Kind.Admin;
-                    if (Near("AirshipCamera")) return Kind.CamAndLog;
-                    if (Near("AirshipVital")) return Kind.Vital;
+                    if (Near("AirshipCockpitAdmin")) return adminOk && !Off(Options.DisableAirshipCockpitAdmin) ? Kind.Admin : Kind.None;
+                    if (Near("AirshipRecordsAdmin")) return adminOk && !Off(Options.DisableAirshipRecordsAdmin) ? Kind.Admin : Kind.None;
+                    if (Near("AirshipCamera")) return camOk && !Off(Options.DisableAirshipCamera) ? Kind.CamAndLog : Kind.None;
+                    if (Near("AirshipVital")) return vitalOk && !Off(Options.DisableAirshipVital) ? Kind.Vital : Kind.None;
                     break;
                 case MapNames.Fungle:
-                    if (Near("FungleVital")) return Kind.Vital;
+                    if (Near("FungleVital")) return vitalOk && !Off(Options.DisableFungleVital) ? Kind.Vital : Kind.None;
                     break;
             }
             return Kind.None;
