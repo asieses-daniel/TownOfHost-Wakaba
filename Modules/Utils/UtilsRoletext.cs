@@ -336,6 +336,8 @@ namespace TownOfHost
         {
             seen ??= seer;
             var comms = IsActive(SystemTypes.Comms);
+            // わかば村: アナログ村人は通信妨害の影響を受けない(タスク数が隠れない)
+            if (comms && seer.Is(CustomRoles.AnalogVillager)) comms = false;
             var seerisAlive = seer.IsAlive();
             bool enabled = seer == seen
                         || (Main.VisibleTasksCount && !seerisAlive && (Options.GhostCanSeeOtherTasks.GetBool() || !Options.GhostOptions.GetBool()));

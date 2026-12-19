@@ -71,6 +71,8 @@ namespace TownOfHost
         public static void Postfix(PlayerPhysics __instance, Ladder source, byte climbLadderSid)
         {
             FallFromLadder.OnClimbLadder(__instance, source);
+            // わかば村: はしご外しが外したはしごなら、使い終わったところで転落させる
+            Roles.Impostor.LadderBreaker.OnClimbLadder(__instance, source);
         }
     }
 }

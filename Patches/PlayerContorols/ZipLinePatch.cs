@@ -65,6 +65,8 @@ namespace TownOfHost
                 }
             }
 
+            // わかば村: はしご外しが外したジップラインなら、降りるときに転落させる
+            Roles.Impostor.LadderBreaker.OnUseZipline(__instance, ziplineBehaviour, fromTop);
             __instance.RpcUseZipline(target, ziplineBehaviour, fromTop);
             return false;
         }

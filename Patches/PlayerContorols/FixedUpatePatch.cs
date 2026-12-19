@@ -103,6 +103,8 @@ namespace TownOfHost
                     {
                         FallFromLadder.FixedUpdate(player);
                     }
+                    // わかば村: はしご外しが外したはしごを使った人を転落させる
+                    Roles.Impostor.LadderBreaker.FixedUpdatePlayer(player);
                     VentManager.UpdateDesyncVentCleaning(player, roleclass);
                     DoubleTrigger.OnFixedUpdate(player);
                     (roleclass as IUsePhantomButton)?.FixedUpdate(player);

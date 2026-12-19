@@ -84,12 +84,16 @@ public static class WakabaWebhook
         sb.Append("・会議：").Append(opt.DiscussionTime + opt.VotingTime).Append("秒\n");
         sb.Append("・タスク：通常 ").Append(opt.NumCommonTasks).Append(" / ロング ").Append(opt.NumLongTasks).Append(" / ショート ").Append(opt.NumShortTasks).Append('\n');
 
-        sb.Append("\n■ 参加者(").Append(players.Length).Append("人)\n");
-        sb.Append("※敬称略\n");
-        foreach (var pc in players.OrderBy(pc => pc.PlayerId))
+        // 設定で参加者の一覧を載せないこともできる
+        if (Options.WebhookShowPlayers.GetBool())
         {
-            var name = Main.AllPlayerNames.TryGetValue(pc.PlayerId, out var n) ? n : pc.Data?.PlayerName;
-            sb.Append("・").Append(Clean(name)).Append('\n');
+            sb.Append("\n■ 参加者(").Append(players.Length).Append("人)\n");
+            sb.Append("※敬称略\n");
+            foreach (var pc in players.OrderBy(pc => pc.PlayerId))
+            {
+                var name = Main.AllPlayerNames.TryGetValue(pc.PlayerId, out var n) ? n : pc.Data?.PlayerName;
+                sb.Append("・").Append(Clean(name)).Append('\n');
+            }
         }
 
         sb.Append("\n■ 登場する役職\n");

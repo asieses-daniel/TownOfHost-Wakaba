@@ -148,8 +148,30 @@ public static class ClientModGuesserUI
     }
 
     /// <summary>投票欄の「?」ボタン</summary>
+    /// <summary>推測ボタンの絵(Resources/Wakaba/Button/Guesser_Guess.png、256px 幅)</summary>
+    static Sprite guessSprite;
+    /// <summary>推測ボタンの絵の幅(ゲームの中の大きさ)</summary>
+    const float GuessIconWidth = 0.55f;
+
     static GameObject CreateGuessButton(MeetingHud meetingHud, PlayerVoteArea pva)
     {
+        if (!guessSprite) guessSprite = UtilsSprite.LoadSprite("TownOfHost.Resources.Wakaba.Button.Guesser_Guess.png", 256f / GuessIconWidth);
+        if (guessSprite)
+        {
+            // 絵のボタン。左端はプレイヤーのアイコンと重なるので、右端に置く
+            var iconObj = new GameObject(GuessButtonName);
+            iconObj.layer = pva.gameObject.layer;
+            iconObj.transform.SetParent(pva.transform, false);
+            iconObj.transform.localPosition = new Vector3(1.05f, -0.02f, -1.31f);
+            var icon = iconObj.AddComponent<SpriteRenderer>();
+            icon.sprite = guessSprite;
+            var iconSize = new Vector2(guessSprite.bounds.size.x, guessSprite.bounds.size.y);
+            var id = pva.PlayerId;
+            AddButton(iconObj, iconSize, icon, Color.white, new Color(0.75f, 0.75f, 0.75f, 1f), () => OpenPanel(meetingHud, id));
+            return iconObj;
+        }
+
+        // 絵が読めなかったときは、今までの「?」のボタン
         var size = new Vector2(0.36f, 0.36f);
         var color = UtilsRoleText.GetRoleColor(CustomRoles.Guesser);
         var hover = Color.Lerp(color, Color.white, 0.35f);
@@ -170,7 +192,7 @@ public static class ClientModGuesserUI
         panelTargetId = targetId;
         panelPage = 0;
         // チャットに送る一覧と同じもの
-        panelRoles = GuessManager.GetGuessRoleList();
+        panelRoles = GuessManager.GetGuessRoleList(PlayerControl.LocalPlayer);
 
         // 一覧のうしろの投票欄やスキップは、押せないよう隠しておく
         foreach (var pva in meetingHud.playerStates)

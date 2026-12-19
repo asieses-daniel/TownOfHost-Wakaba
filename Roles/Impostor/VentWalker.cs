@@ -39,7 +39,10 @@ public sealed class VentWalker : RoleBase, IImpostor
     {
         KillCooldown = OptionKillCooldown.GetFloat();
         MoveInterval = OptionMoveInterval.GetFloat();
+        KillCooldownInVent = OptionKillCooldownInVent.GetBool();
         MoveTimer = 0f;
+        CooldownEstimate = float.MaxValue;
+        WasInVent = false;
     }
 
     /// <summary>
@@ -60,12 +63,15 @@ public sealed class VentWalker : RoleBase, IImpostor
 
     static OptionItem OptionKillCooldown;
     static OptionItem OptionMoveInterval;
+    static OptionItem OptionKillCooldownInVent;
     enum OptionName
     {
         VentWalkerWarpWaitTime,
+        VentWalkerKillCooldownInVent,
     }
     static float KillCooldown;
     static float MoveInterval;
+    static bool KillCooldownInVent;
 
     /// <summary>今のベントに来てからの時間 [ホストのみ]</summary>
     float MoveTimer;
@@ -87,9 +93,96 @@ public sealed class VentWalker : RoleBase, IImpostor
         // 設定の保存先を変えないよう、項目名(キー)は前の「ワープまでの待ち時間」のまま使う
         OptionMoveInterval = FloatOptionItem.Create(RoleInfo, 11, OptionName.VentWalkerWarpWaitTime, new(1f, 30f, 0.5f), 3f, false)
             .SetValueFormat(OptionFormat.Seconds);
+        OptionKillCooldownInVent = BooleanOptionItem.Create(RoleInfo, 12, OptionName.VentWalkerKillCooldownInVent, false, false);
     }
 
     float IKiller.CalculateKillCooldown() => KillCooldown;
+
+    #region ベントの中でもキルクールを進める
+    // Among Us では、ベントの中にいるあいだキルクールが止まる(本人の画面が数えている)。
+    // 設定が ON なら、ホストが本人の画面のキルクールを見積もっておき、ベントから出たときに
+    // 「入ったときの残り − ベントにいた時間」に直す(ホスト・Mod あり・Mod なしとも同じ)。
+
+    /// <summary>本人の画面のキルクールの残りの見積もり(ベントの中では止まる) [ホストのみ]</summary>
+    float CooldownEstimate;
+    /// <summary>前のフレームでベントの中にいたか [ホストのみ]</summary>
+    bool WasInVent;
+    /// <summary>ベントに入ったときのキルクールの残り [ホストのみ]</summary>
+    float CooldownAtEnter;
+    /// <summary>ベントに入った時刻(キルクール用) [ホストのみ]</summary>
+    float VentEnterTimeForCooldown;
+
+    /// <summary>実際のキルクール(SetKillCooldown の直後は一時的に2倍の値が入るので、設定値を上限にする)</summary>
+    float CurrentKillCooldown
+        => Main.AllPlayerKillCooldown.TryGetValue(Player.PlayerId, out var cooldown)
+            ? Mathf.Min(cooldown, KillCooldown)
+            : KillCooldown;
+
+    /// <summary>ホストがこのプレイヤーのキルクールを設定したときに呼ばれる(ゲーム開始時の10秒など)</summary>
+    public void OnSetKillCooldown(float cooldown)
+        => CooldownEstimate = Mathf.Min(cooldown, KillCooldown);
+
+    public override void StartGameTasks()
+    {
+        if (!AmongUsClient.Instance.AmHost) return;
+        // ゲーム開始時のキルクール設定がまだ来ていなければ、バニラと同じ10秒にしておく
+        if (CooldownEstimate == float.MaxValue) CooldownEstimate = 10f;
+    }
+
+    public override void AfterMeetingTasks()
+    {
+        if (!AmongUsClient.Instance.AmHost) return;
+        CooldownEstimate = CurrentKillCooldown;
+        WasInVent = false;
+    }
+
+    void IKiller.OnMurderPlayerAsKiller(MurderInfo info)
+    {
+        if (!AmongUsClient.Instance.AmHost || !Is(info.AttemptKiller)) return;
+        CooldownEstimate = CurrentKillCooldown;
+    }
+
+    void IKiller.OnCheckMurderDontKill(MurderInfo info)
+    {
+        if (!AmongUsClient.Instance.AmHost || !Is(info.AttemptKiller)) return;
+        // ガードされてもキルクールは消費する
+        CooldownEstimate = CurrentKillCooldown;
+    }
+
+    /// <summary>キルクールの見積もりを進め、ベントから出たときにベントにいた分を減らす [ホストのみ]</summary>
+    void UpdateCooldownInVent()
+    {
+        if (!KillCooldownInVent || CooldownEstimate == float.MaxValue) return;
+        if (GameStates.CalledMeeting || GameStates.IsMeeting || !Player.IsAlive())
+        {
+            WasInVent = false;
+            return;
+        }
+
+        var inVent = Player.inVent;
+        if (inVent && !WasInVent)
+        {
+            CooldownAtEnter = CooldownEstimate;
+            VentEnterTimeForCooldown = Time.time;
+        }
+        else if (!inVent && WasInVent)
+        {
+            var stayed = Time.time - VentEnterTimeForCooldown;
+            // 入ったときにクールが残っていて、少しでもベントにいたら、本人の画面のクールを進めた値に直す
+            if (CooldownAtEnter > 0f && stayed >= 0.5f)
+            {
+                var remaining = Mathf.Max(0f, CooldownAtEnter - stayed);
+                Logger.Info($"{Player.GetNameWithRole().RemoveHtmlTags()}: ベントに{stayed:0.0}秒いたので、キルクールを{CooldownAtEnter:0.0}→{remaining:0.0}秒にする", "VentWalker");
+                CooldownEstimate = remaining;
+                Player.SetKillCooldown(remaining);
+            }
+        }
+        WasInVent = inVent;
+
+        // ベントの外では、本人の画面と同じようにクールが減る
+        if (!inVent && CooldownEstimate > 0f) CooldownEstimate -= Time.fixedDeltaTime;
+    }
+    #endregion
 
     /// <summary>矢印でのベント移動はできない(矢印を出さない)</summary>
     public override bool CanVentMoving(PlayerPhysics physics, int ventId) => false;
@@ -243,6 +336,7 @@ public sealed class VentWalker : RoleBase, IImpostor
 
         FixHostInVent();
         CheckStandFix();
+        UpdateCooldownInVent();
 
         // ベントから出たら、次のベントの表示を消す
         if (displayVentId >= 0 && !Player.inVent) SetDisplayVent(-1, false);
@@ -297,6 +391,71 @@ public sealed class VentWalker : RoleBase, IImpostor
     /// </summary>
     static readonly Dictionary<int, Vector2> standFixes = new();
     static Vector2? lastStandFix;
+    #region 立つ位置の直しの保存
+    // 滑る量はベントの場所ごとに決まっていて機種には関係ないので、PC などで覚えた量をファイルに残し、次の試合以降にも使う。
+    // Switch はベントの中で位置をホストへ送らない(歩いた量を覚えられない)ので、ほかの人で覚えた量を使う
+
+    /// <summary>保存先(TOH_WAKABA_DATA/VentWalkerStandFix.txt)。1行に「マップの番号,ベントの番号,x,y」</summary>
+    static string StandFixFile => System.IO.Path.Combine(Main.BaseDirectory, "VentWalkerStandFix.txt");
+    static readonly System.Globalization.CultureInfo Invariant = System.Globalization.CultureInfo.InvariantCulture;
+
+    static Dictionary<(int Map, int Vent), Vector2> ReadStandFixFile()
+    {
+        var all = new Dictionary<(int, int), Vector2>();
+        try
+        {
+            if (!System.IO.File.Exists(StandFixFile)) return all;
+            foreach (var line in System.IO.File.ReadAllLines(StandFixFile))
+            {
+                var parts = line.Split(',');
+                if (parts.Length != 4) continue;
+                if (int.TryParse(parts[0], out var map) && int.TryParse(parts[1], out var vent)
+                    && float.TryParse(parts[2], System.Globalization.NumberStyles.Float, Invariant, out var x)
+                    && float.TryParse(parts[3], System.Globalization.NumberStyles.Float, Invariant, out var y))
+                    all[(map, vent)] = new Vector2(x, y);
+            }
+        }
+        catch (System.Exception ex)
+        {
+            Logger.Warn($"立つ位置の直しを読めませんでした: {ex.Message}", "VentWalker");
+        }
+        return all;
+    }
+
+    /// <summary>今のマップの、保存してある立つ位置の直しを読み込む</summary>
+    static void LoadStandFixes()
+    {
+        var map = (int)Main.NormalOptions.MapId;
+        var count = 0;
+        foreach (var ((m, vent), fix) in ReadStandFixFile())
+        {
+            if (m != map) continue;
+            standFixes[vent] = fix;
+            count++;
+        }
+        if (count > 0) Logger.Info($"保存してある立つ位置の直しを {count} か所読み込んだ(マップ {map})", "VentWalker");
+    }
+
+    /// <summary>覚えた立つ位置の直しをファイルに書く(同じマップ・ベントの値は置き換える)</summary>
+    static void SaveStandFix(int ventId, Vector2 fix)
+    {
+        try
+        {
+            var all = ReadStandFixFile();
+            all[((int)Main.NormalOptions.MapId, ventId)] = fix;
+            var lines = all.OrderBy(kv => kv.Key.Map).ThenBy(kv => kv.Key.Vent)
+                .Select(kv => string.Format(Invariant, "{0},{1},{2:F3},{3:F3}", kv.Key.Map, kv.Key.Vent, kv.Value.x, kv.Value.y));
+            System.IO.File.WriteAllLines(StandFixFile, lines);
+        }
+        catch (System.Exception ex)
+        {
+            Logger.Warn($"立つ位置の直しを保存できませんでした: {ex.Message}", "VentWalker");
+        }
+    }
+    #endregion
+
+    /// <summary>調査用: 立つ位置を覚えなかったことをログに出したベント</summary>
+    static readonly HashSet<int> loggedNoFix = new();
     static Vector2 StandFix(int ventId)
         => standFixes.TryGetValue(ventId, out var fix) ? fix : lastStandFix ?? Vector2.zero;
     /// <summary>
@@ -336,10 +495,17 @@ public sealed class VentWalker : RoleBase, IImpostor
         if (!Player.inVent) return;
         var moved = (Vector2)Player.transform.position - PendingFixPosition;
         // 少しも歩いていない・遠すぎる(別の理由で動いた)ときは覚えない
-        if (moved.magnitude < 0.02f || moved.magnitude > 1.5f) return;
+        if (moved.magnitude < 0.02f || moved.magnitude > 1.5f)
+        {
+            // 調査用: 覚えなかったときも、ベントごとに1回だけ動いた量をログに出す(機種によって歩き方が違うか調べる)
+            if (loggedNoFix.Add(ventId))
+                Logger.Info($"ベント{ventId}: 本人の画面で ({moved.x:F2}, {moved.y:F2}) 動いた(覚えない)", "VentWalker");
+            return;
+        }
         var fix = StandFix(ventId) + moved;
         standFixes[ventId] = fix;
         lastStandFix = fix;
+        SaveStandFix(ventId, fix);
         Logger.Info($"ベント{ventId}: 本人の画面で ({moved.x:F2}, {moved.y:F2}) 歩いたので、次からは立つ位置を ({fix.x:F2}, {fix.y:F2}) ずらす", "VentWalker");
     }
 
@@ -400,6 +566,8 @@ public sealed class VentWalker : RoleBase, IImpostor
         routeShip = ShipStatus.Instance;
         standFixes.Clear();
         lastStandFix = null;
+        loggedNoFix.Clear();
+        LoadStandFixes();
         return route;
     }
 
@@ -480,6 +648,7 @@ public sealed class VentWalker : RoleBase, IImpostor
         LastMovePosition = null;
         displayVentId = -1;
         nearVentId = -1;
+        WasInVent = false;
     }
 
     /// <summary>

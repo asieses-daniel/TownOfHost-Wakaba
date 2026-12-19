@@ -391,55 +391,28 @@ namespace TownOfHost
     #region WebHook
     public static class UtilsWebHook
     {
-        public static void WH_ShowActiveRoles()
+        /// <summary>
+        /// わかば村: 試合結果を文字にする(勝った陣営と、終了時の役職一覧)。ウェブフックで画像と一緒に送る
+        /// </summary>
+        public static string ResultText()
         {
-            StringBuilder sb;
-            if (GameModeManager.IsStandardClass())
+            var sb = new StringBuilder();
+            sb.Append("```").Append('\n');
+            sb.Append(GetString("LastResult")).Append('\n');
+            sb.Append(SetEverythingUpPatch.LastWinsText.RemoveHtmlTags().Trim()).Append('\n');
+            sb.Append('\n').Append(GetString("RoleSummaryText"));
+            List<byte> others = new(PlayerState.AllPlayerStates.Keys);
+            foreach (var id in Main.winnerList)
             {
-                sb = new StringBuilder("```cs\n").Append(GetString("Roles")).Append(':');
-                sb.AppendFormat("\n# {0}:{1}", GetRoleName(CustomRoles.GM), Options.EnableGM.GetString().RemoveHtmlTags());
-                CustomRoleTypes? rr = null;//☆インポスターも表示させるため
-                foreach (CustomRoles role in EnumHelper.GetAllValues<CustomRoles>())
-                {
-                    if (role is CustomRoles.GM or CustomRoles.NotAssigned) continue;
-                    if (rr == null && rr != role.GetCustomRoleTypes() && role.IsEnable())
-                    {
-                        rr = role.GetCustomRoleTypes();
-                        if (role.IsSubRole())
-                            sb.AppendFormat($"\n☆{GetString("Addons")}");
-                        else
-                        {
-                            sb.AppendFormat($"\n☆{GetString($"{rr}")}");
-                        }
-                    }
-                    var mark = "〇";
-                    switch (role.GetCustomRoleTypes())
-                    {
-                        case CustomRoleTypes.Impostor: mark = "Ⓘ"; break;
-                        case CustomRoleTypes.Crewmate: mark = "Ⓒ"; break;
-                        case CustomRoleTypes.Madmate: mark = "Ⓜ"; break;
-                        case CustomRoleTypes.Neutral: mark = "Ⓝ"; break;
-                    }
-                    if (role.IsSubRole())
-                    {
-                        if (role.IsBuffAddon()) mark = "Ⓐ";
-                        else if (role.IsDebuffAddon()) mark = "Ⓓ";
-                        else if (role.IsLovers()) mark = "Ⓛ";
-                        else if (role.IsGhostRole()) mark = "Ⓖ";
-                        else mark = "〇";
-                    }
-                    if (role.IsEnable()) sb.AppendFormat($"\n {mark}" + "\"{0}\"   {1}×{2}", role.GetCombinationName(false), $"{role.GetChance()}%", role.GetCount());
-                }
+                sb.Append("\n★ ").Append(EndGamePatch.SummaryText.TryGetValue(id, out var name) ? name.RemoveHtmlTags() : "???");
+                others.Remove(id);
             }
-            else
-            {
-                sb = new StringBuilder("```cs\n").Append(GetString(Options.CurrentGameMode.ToString()));
-                sb.Append("\n\n").Append(GetString("TaskPlayerB") + ":");
-                foreach (var pc in PlayerCatch.AllPlayerControls)
-                    sb.Append("\n  " + pc.name);
-            }
-            sb.Append("\n```");
-            Webhook.Send(sb.ToString());
+            foreach (var id in others)
+                sb.Append("\n　 ").Append(EndGamePatch.SummaryText.TryGetValue(id, out var name) ? name.RemoveHtmlTags() : "???");
+            var text = sb.ToString();
+            // Discord の1メッセージの上限(2000文字)に収める
+            if (text.Length > 1990) text = text[..1990];
+            return text + "\n```";
         }
     }
 }

@@ -41,9 +41,13 @@ public sealed class EvilGuesser : RoleBase, IImpostor, IGuesser
     {
         CanGuessTime,
         OwnCanGuessTime,
+        EvilGuesserCanGuessCrewmate,
     }
     static OptionItem OptionGuessLimit;
     static OptionItem OptionMeetingGuessLimit;
+    static OptionItem OptionCanGuessCrewmate;
+    /// <summary>わかば村: クルーメイトを推測できるか(オフなら推測の一覧にクルーメイトを出さない)</summary>
+    public static bool CanGuessCrewmate => OptionCanGuessCrewmate?.GetBool() ?? true;
     public int GuessLimit { get; }
     public int MeetingGuessLimit { get; }
 
@@ -53,6 +57,7 @@ public sealed class EvilGuesser : RoleBase, IImpostor, IGuesser
             .SetValueFormat(OptionFormat.Times);
         OptionMeetingGuessLimit = IntegerOptionItem.Create(RoleInfo, 11, OptionName.OwnCanGuessTime, new(1, 15, 1), 1, false)
             .SetValueFormat(OptionFormat.Times);
+        OptionCanGuessCrewmate = BooleanOptionItem.Create(RoleInfo, 12, OptionName.EvilGuesserCanGuessCrewmate, true, false);
     }
 
     public override string GetLowerText(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)

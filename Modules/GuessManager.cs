@@ -183,7 +183,7 @@ public static class GuessManager
         }
         if (IsTooLate(voter)) return true;
 
-        var roles = GetGuessRoleList();
+        var roles = GetGuessRoleList(voter);
         WaitNumber[id] = (target.PlayerId, roles);
         SendRoleList(voter, target, roles, false);
         return true;
@@ -244,7 +244,7 @@ public static class GuessManager
         if (!Options.UseClientModUI(pc)) return;
         if (!pc.IsAlive() || !IsGuesser(pc) || !SelfVoteManager.Canuseability()) return;
         // 一覧にない役職(不正な値)は受け付けない
-        if (!GetGuessRoleList().Contains(role)) return;
+        if (!GetGuessRoleList(pc).Contains(role)) return;
 
         var target = PlayerCatch.GetPlayerById(targetId);
         if (target == null || !target.IsAlive() || target.PlayerId == pc.PlayerId)
@@ -289,8 +289,9 @@ public static class GuessManager
         GuessFromUI(sender, targetId, (CustomRoles)roleId);
     }
 
-    /// <summary>一覧に出す役職(この試合で設定されている役職と、クルーメイト・インポスター)</summary>
-    public static List<CustomRoles> GetGuessRoleList()
+    /// <summary>一覧に出す役職(この試合で設定されている役職と、クルーメイト・インポスター)<br/>
+    /// わかば村: イビルゲッサーで「クルーメイトを推測できる」がオフなら、クルーメイトを出さない</summary>
+    public static List<CustomRoles> GetGuessRoleList(PlayerControl guesser = null)
     {
         var list = CustomRolesHelper.AllStandardRoles
             .Where(role => role.IsEnable() && !role.IsSubRole() && role is not CustomRoles.GM and not CustomRoles.NotAssigned)
@@ -298,6 +299,8 @@ public static class GuessManager
         if (CustomRoles.Lovers.IsEnable()) list.Add(CustomRoles.Lovers);
         if (!list.Contains(CustomRoles.Crewmate)) list.Add(CustomRoles.Crewmate);
         if (!list.Contains(CustomRoles.Impostor)) list.Add(CustomRoles.Impostor);
+        if (guesser != null && guesser.Is(CustomRoles.EvilGuesser) && !Roles.Impostor.EvilGuesser.CanGuessCrewmate)
+            list.Remove(CustomRoles.Crewmate);
 
         int TeamOrder(CustomRoles role)
         {

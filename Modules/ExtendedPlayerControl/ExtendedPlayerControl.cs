@@ -103,6 +103,9 @@ namespace TownOfHost
                 // わかば村: バーサーカーの自動キルをキルボタンのクールと合わせる
                 if (AmongUsClient.Instance.AmHost && player.GetRoleClass() is Roles.Impostor.Berserker berserker)
                     berserker.OnSetKillCooldown(0f <= time ? time : Main.AllPlayerKillCooldown[player.PlayerId]);
+                // わかば村: ベントウォーカーの「ベントの中でもキルクールを進める」の見積もりを合わせる
+                if (AmongUsClient.Instance.AmHost && player.GetRoleClass() is Roles.Impostor.VentWalker ventWalker)
+                    ventWalker.OnSetKillCooldown(0f <= time ? time : Main.AllPlayerKillCooldown[player.PlayerId]);
                 if (0f <= time)
                 {
                     Main.AllPlayerKillCooldown[player.PlayerId] = time * 2;

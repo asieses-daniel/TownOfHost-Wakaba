@@ -15,6 +15,7 @@ namespace TownOfHost.Roles.Crewmate;
 /// 自投票で勘付くモードになり、投票した相手を怪しむ。
 /// 次の会議で、設定した確率で怪しんだ相手の陣営が分かる(外れると「勘が冴えなかった…」)。
 /// 怪しまれた人には、会議が終わった次のタスクターンに通知が出る。
+/// 怪しんでから結果が出るまでにキルがなく、インポスター陣営を当てたときは、その会議の後に違和感ハンターが死ぬ。
 /// </summary>
 public sealed class OddityHunter : RoleBase, ISelfVoter
 {
@@ -45,7 +46,9 @@ public sealed class OddityHunter : RoleBase, ISelfVoter
         RevealNextMeeting.Clear();
         NotifyTargets.Clear();
         NotifyTimer = 0;
+        KilledSinceSuspect = false;
         CustomRoleManager.LowerOthers.Add(GetLowerTextOthers);
+        CustomRoleManager.OnMurderPlayerOthers.Add(OnAnyMurder);
     }
 
     static OptionItem OptionUseLimit;
@@ -72,6 +75,16 @@ public sealed class OddityHunter : RoleBase, ISelfVoter
     /// <summary>今「怪しまれている」を表示している相手</summary>
     readonly HashSet<byte> NotifyTargets = new();
     float NotifyTimer;
+    /// <summary>怪しんだ会議が終わってから、結果が出る会議までにキルがあったか [ホストのみ]</summary>
+    bool KilledSinceSuspect;
+
+    /// <summary>誰かがキルされたら覚えておく(自殺は数えない) [ホストのみ]</summary>
+    void OnAnyMurder(MurderInfo info)
+    {
+        if (!AmongUsClient.Instance.AmHost) return;
+        if (info.AttemptKiller == null || info.AttemptTarget == null || info.AttemptKiller == info.AttemptTarget) return;
+        KilledSinceSuspect = true;
+    }
 
     static void SetupOptionItem()
     {
@@ -177,6 +190,8 @@ public sealed class OddityHunter : RoleBase, ISelfVoter
         if (!Player.IsAlive()) return;
 
         var lines = new List<string>();
+        // キルがないままインポスター陣営を当てたら、この会議の後に死ぬ
+        var dieAfterMeeting = false;
         foreach (var targetId in targets)
         {
             var target = PlayerCatch.GetPlayerById(targetId);
@@ -184,16 +199,29 @@ public sealed class OddityHunter : RoleBase, ISelfVoter
             var targetName = UtilsName.GetPlayerColor(target, true);
             var success = IRandom.Instance.Next(0, 100) < OptionChance.GetInt();
             Logger.Info($"{Player.Data.GetLogPlayerName()} => {target.Data.GetLogPlayerName()} 勘 {(success ? "成功" : "失敗")}", "OddityHunter");
+            if (success && !KilledSinceSuspect && IsImpostorTeam(target)) dieAfterMeeting = true;
             lines.Add(success
                 ? string.Format(GetString("OddityHunterResult"), targetName, GetTeamText(target))
                 : string.Format(GetString("OddityHunterFailed"), targetName));
         }
+        KilledSinceSuspect = false;
         if (lines.Count == 0) return;
+
+        if (dieAfterMeeting)
+        {
+            Logger.Info($"{Player.Data.GetLogPlayerName()} キルがないままインポスター陣営を当てたので、会議の後に死ぬ", "OddityHunter");
+            MeetingHudPatch.TryAddAfterMeetingDeathPlayers(CustomDeathReason.Suicide, Player.PlayerId);
+            lines.Add(GetString("OddityHunterDieNotice"));
+        }
 
         var title = Utils.ColorString(RoleInfo.RoleColor, GetString("OddityHunterResultTitle"));
         var text = string.Join("\n", lines);
         _ = new LateTask(() => Utils.SendMessage(text, Player.PlayerId, title), 5f, "OddityHunter_Send", true);
     }
+
+    /// <summary>インポスター陣営か(マッドメイトもインポスター陣営として扱う)</summary>
+    static bool IsImpostorTeam(PlayerControl target)
+        => target.GetCustomRole().GetCustomRoleTypes() is CustomRoleTypes.Impostor or CustomRoleTypes.Madmate;
 
     /// <summary>陣営の名前(マッドメイトはインポスター陣営として扱う)</summary>
     static string GetTeamText(PlayerControl target)
@@ -211,8 +239,9 @@ public sealed class OddityHunter : RoleBase, ISelfVoter
         if (!AmongUsClient.Instance.AmHost) return;
         if (SuspectedThisMeeting.Count == 0) return;
 
-        // 次の会議で陣営を知らせる
+        // 次の会議で陣営を知らせる。ここからキルがあったかを数え直す
         RevealNextMeeting.AddRange(SuspectedThisMeeting);
+        KilledSinceSuspect = false;
 
         NotifyTargets.Clear();
         foreach (var id in SuspectedThisMeeting)

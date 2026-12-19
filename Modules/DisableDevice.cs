@@ -12,7 +12,8 @@ namespace TownOfHost
     //参考元 : https://github.com/ykundesu/SuperNewRoles/blob/master/SuperNewRoles/Mode/SuperHostRoles/BlockTool.cs
     class DisableDevice
     {
-        public static bool DoDisable => Options.DisableDevices.GetBool() || optTimeLimitDevices || optTurnTimeLimitDevice;
+        // わかば村: アナログ村人がいる試合は、機器の無効化がオフでも、アナログ村人が機器を使えないよう見張る
+        public static bool DoDisable => Options.DisableDevices.GetBool() || optTimeLimitDevices || optTurnTimeLimitDevice || CustomRoles.AnalogVillager.IsEnable();
         public static List<byte> DesyncComms = new();
 
         //検知
@@ -190,7 +191,8 @@ namespace TownOfHost
 
             if (optTurnTimeLimitAdmin > 0 && TurnAdminTimer > optTurnTimeLimitAdmin) return i == null;
 
-            if (player.Is(CustomRoles.InfoPoor) ||
+            // わかば村: アナログ村人は機器を使えない
+            if (player.Is(CustomRoles.InfoPoor) || player.Is(CustomRoles.AnalogVillager) ||
                 (RoleAddAddons.GetRoleAddon(player.GetCustomRole(), out var data, player, subrole: CustomRoles.InfoPoor) &&
                 data.GiveInfoPoor.GetBool()))
                 return i == null;
@@ -207,7 +209,8 @@ namespace TownOfHost
 
             if (optTurnTimeLimitVital > 0 && TurnVitalTimer > optTurnTimeLimitVital) return i == null;
 
-            if (player.Is(CustomRoles.InfoPoor) ||
+            // わかば村: アナログ村人は機器を使えない
+            if (player.Is(CustomRoles.InfoPoor) || player.Is(CustomRoles.AnalogVillager) ||
                 (RoleAddAddons.GetRoleAddon(player.GetCustomRole(), out var data, player, subrole: CustomRoles.InfoPoor) &&
                 data.GiveInfoPoor.GetBool()))
                 return i == null;
@@ -225,7 +228,8 @@ namespace TownOfHost
 
             if (optTurnTimeLimitCamAndLog > 0 && TurnLogAndCamTimer > optTurnTimeLimitCamAndLog) return i == null;
 
-            if (player.Is(CustomRoles.InfoPoor) ||
+            // わかば村: アナログ村人は機器を使えない
+            if (player.Is(CustomRoles.InfoPoor) || player.Is(CustomRoles.AnalogVillager) ||
                 (RoleAddAddons.GetRoleAddon(player.GetCustomRole(), out var data, player, subrole: CustomRoles.InfoPoor) &&
                 data.GiveInfoPoor.GetBool()))
                 return i == null;
@@ -418,6 +422,8 @@ namespace TownOfHost
                     }
                     if (pc.IsModClient()) continue;//Modクライアントの場合は以降の処理を行わない
                     if (check) doComms = false;
+                    // わかば村: 機器の無効化がオフなら、マップごとの無効化は効かせない(MOD を入れた人の画面と同じ)
+                    if (!Options.DisableDevices.GetBool()) doComms = false;
                     if ((RoleDisable || doComms) && !pc.inVent && GameStates.IsInTask)
                     {
                         if (!DesyncComms.Contains(pc.PlayerId))

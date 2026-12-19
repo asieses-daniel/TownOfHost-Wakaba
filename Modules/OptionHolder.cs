@@ -505,7 +505,7 @@ namespace TownOfHost
         public static OptionItem HideSettingsDuringGame;
         public static OptionItem ChangeNameToRoleInfo;
         public static OptionItem RoleAssigningAlgorithm;
-        public static OptionItem UseZoom;
+        public static OptionItem WebhookShowPlayers;
 
         public static OptionItem ApplyDenyNameList;
         public static OptionItem KickPlayerFriendCodeNotExist;
@@ -1103,8 +1103,9 @@ namespace TownOfHost
                 );
             // わかば村: 「固定」のとき、役職ごとに配役する人を選ぶ
             FixedRoleAssign.SetupOptions(RoleAssigningAlgorithm);
-            UseZoom = BooleanOptionItem.Create(1_000_008, "UseZoom", true, TabGroup.MainSettings, true)
-                .SetColorcode("#9199a1");
+            // わかば村: 配役設定をウェブフックへ送るときに、参加者の一覧を載せるか
+            WebhookShowPlayers = BooleanOptionItem.Create(1_000_009, "WebhookShowPlayers", true, TabGroup.MainSettings, true)
+                .SetColorcode("#8fd14f");
 
             ApplyDenyNameList = BooleanOptionItem.Create(1_000_100, "ApplyDenyNameList", true, TabGroup.MainSettings, true)
                 .SetHeader(true)
@@ -1176,7 +1177,7 @@ namespace TownOfHost
             }
             assignCountRule ??= new(1, 15, 1);
             // わかば村: 元ネタ表示がない役職は TOH-K 由来なので、そう分かるようにする(わかば村で作った役職と仕様を変えた役職は除く)
-            if (fromtext.RemoveHtmlTags().Trim() == "" && !role.IsVanilla() && role is not (CustomRoles.HazyDetective or CustomRoles.HardWorker or CustomRoles.OddityHunter or CustomRoles.MadBreaker or CustomRoles.Electrician or CustomRoles.Sleeper or CustomRoles.PartyHost or CustomRoles.ComedyBoss or CustomRoles.ButtonFanatic or CustomRoles.Pragmatist or CustomRoles.VentWalker or CustomRoles.Scaredy or CustomRoles.Berserker or CustomRoles.PureLover or CustomRoles.EvilHacker))
+            if (fromtext.RemoveHtmlTags().Trim() == "" && !role.IsVanilla() && role is not (CustomRoles.HazyDetective or CustomRoles.HardWorker or CustomRoles.OddityHunter or CustomRoles.MadBreaker or CustomRoles.Electrician or CustomRoles.Sleeper or CustomRoles.PartyHost or CustomRoles.ComedyBoss or CustomRoles.ButtonFanatic or CustomRoles.Pragmatist or CustomRoles.VentWalker or CustomRoles.Scaredy or CustomRoles.Berserker or CustomRoles.PureLover or CustomRoles.EvilHacker or CustomRoles.AnalogVillager or CustomRoles.LadderBreaker))
                 fromtext = UtilsOption.GetFrom(From.TownOfHost_K, role);
             var from = "<line-height=25%><size=25%>\n</size><size=60%><pos=10%></color> <b>" + fromtext + "</b></size>";
 

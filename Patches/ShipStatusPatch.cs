@@ -77,7 +77,6 @@ namespace TownOfHost
             Logger.Info("-----------ゲーム開始-----------", "Phase");
             if (GameStates.IsFreePlay && CustomSpawnEditor.ActiveEditMode) return;
 
-            if (GameStates.IsModHost && Main.UseWebHook.Value) UtilsWebHook.WH_ShowActiveRoles();
             PlayerCatch.CountAlivePlayers(true);
             TaskBattle.IsRTAMode = Options.CurrentGameMode == CustomGameMode.TaskBattle && PlayerCatch.AllPlayerControls.Count() == (Options.EnableGM.GetBool() ? 2 : 1);
             //RTAモードじゃないならLateTaskを作らない

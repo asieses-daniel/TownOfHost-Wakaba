@@ -178,7 +178,8 @@ namespace TownOfHost.Modules
                 opt.SetInt(Int32OptionNames.NumEmergencyMeetings, (int)state.NumberOfRemainingButtons);
 
                 var HasLithing = player.Is(CustomRoles.Lighting);
-                var HasMoon = player.Is(CustomRoles.Moon);
+                // わかば村: アナログ村人は停電の影響を受けない(ムーンと同じ)
+                var HasMoon = player.Is(CustomRoles.Moon) || role is CustomRoles.AnalogVillager;
                 var HasSunglasses = player.Is(CustomRoles.Sunglasses);
                 opt.SetFloat(FloatOptionNames.ImpostorLightMod, Main.DefaultImpostorVision);
                 opt.SetFloat(FloatOptionNames.CrewLightMod, Main.DefaultCrewmateVision);
@@ -318,7 +319,9 @@ namespace TownOfHost.Modules
                     opt.SetFloat(FloatOptionNames.ImpostorLightMod, opt.GetFloat(FloatOptionNames.ImpostorLightMod) * Sunglasses.SunglassesVisionmagnification.GetFloat() * 0.01f);
                     opt.SetFloat(FloatOptionNames.CrewLightMod, opt.GetFloat(FloatOptionNames.CrewLightMod) * Sunglasses.SunglassesVisionmagnification.GetFloat() * 0.01f);
                 }
-                AURoleOptions.EngineerCooldown = Mathf.Max(1.2f, AURoleOptions.EngineerCooldown);
+                // ベントで能力を使う役職のための下限。わかば村: マッドはベントを移動に使うだけなので、設定どおり(0秒なら待ちなし)にする
+                if (!role.IsMadmate())
+                    AURoleOptions.EngineerCooldown = Mathf.Max(1.2f, AURoleOptions.EngineerCooldown);
                 opt.BlackOut(state.IsBlackOut);
             }
             else

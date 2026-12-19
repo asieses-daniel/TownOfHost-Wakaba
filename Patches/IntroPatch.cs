@@ -30,6 +30,9 @@ namespace TownOfHost
         public static void Postfix(IntroCutscene __instance)
         {
             if (!GameStates.IsModHost) return;
+            // わかば村: 役職の音は ShowRole の中で鳴る。MOD を入れた参加者は、イントロの途中でホストから役職が届いて
+            // バニラの役職(Data.Role)が作り直されることがあり、BeginCrewmate で入れた音が消えるので、鳴る直前にもう一度入れる
+            ApplyIntroSound();
             _ = new LateTask(() =>
             {
                 CustomRoles role = PlayerControl.LocalPlayer.GetCustomRole();
@@ -61,6 +64,22 @@ namespace TownOfHost
                 __instance.RoleText.text += UtilsRoleText.GetSubRolesText(PlayerControl.LocalPlayer.PlayerId, amkesu: true);
             }, 0.01f, "Override Role Text", null);
 
+        }
+
+        /// <summary>自分の役職の割り当て時の音を入れる(誤認・アムネシアのときは見えている役職の音)</summary>
+        static void ApplyIntroSound()
+        {
+            var pc = PlayerControl.LocalPlayer;
+            if (pc?.Data?.Role == null) return;
+            CustomRoles role = pc.GetCustomRole();
+            if (pc.GetMisidentify(out var missrole)) role = missrole;
+            if (pc.Is(CustomRoles.Amnesia))
+            {
+                pc.Data.Role.IntroSound = role.IsImpostor() ? RoleBase.GetIntrosound(RoleTypes.Impostor) : RoleBase.GetIntrosound(RoleTypes.Crewmate);
+                return;
+            }
+            if (role.GetRoleInfo()?.IntroSound is AudioClip introSound)
+                pc.Data.Role.IntroSound = introSound;
         }
     }
     [HarmonyPatch(typeof(IntroCutscene), nameof(IntroCutscene.CoBegin))]

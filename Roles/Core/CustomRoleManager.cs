@@ -825,6 +825,8 @@ public enum CustomRoles
     Tama,
     SelfBomber,
     NikuUdon,
+    AnalogVillager,
+    LadderBreaker,
     // Sub-roll after 500
     NotAssigned = 500,
     LastImpostor,

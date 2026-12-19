@@ -255,7 +255,15 @@ namespace TownOfHost
                 _ = new LateTask(() =>
                 {
                     LastGameSave.SeveImage(true);
-                    Webhook.SendResult(ScreenCapture.CaptureScreenshotAsTexture().EncodeToPNG());
+                    // わかば村: 廃村(強制終了)のときは試合結果をウェブフックへ送らない(画像の保存はする)
+                    if (CustomWinnerHolder.WinnerTeam is not CustomWinner.Draw)
+                    {
+                        Webhook.SendResult(ScreenCapture.CaptureScreenshotAsTexture().EncodeToPNG());
+                        // わかば村: 画像のあとに、試合結果を文字でも送る
+                        if (Main.UseWebHook.Value) Webhook.Send(UtilsWebHook.ResultText());
+                    }
+                    else
+                        Logger.Info("廃村なので試合結果をウェブフックへ送らない", "OutroPatch");
                 }, 3f, "", true);
                 _ = new LateTask(() =>
                 {

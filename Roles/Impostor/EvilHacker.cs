@@ -199,7 +199,7 @@ public sealed class EvilHacker : RoleBase, IImpostor, IKillFlashSeeable
         }
     }
     /// <summary>
-    /// 常時アドミン情報を1秒ごとに作り直し、変わっていれば名前を更新する
+    /// 常時アドミン情報を0.25秒ごとに作り直し、変わっていれば名前を更新する
     /// </summary>
     private void UpdateLiveAdmin()
     {
@@ -214,7 +214,8 @@ public sealed class EvilHacker : RoleBase, IImpostor, IKillFlashSeeable
         // Modなしのイビルハッカーにはホストが名前を書き換えて届ける(Mod入りは自分の画面下に表示される)
         if (AmongUsClient.Instance.AmHost)
         {
-            UtilsNotifyRoles.NotifyRoles(SpecifySeer: Player);
+            // 変わるたびに送るので、自分の名前だけを送り直して通信を軽くする
+            UtilsNotifyRoles.NotifyRoles(OnlyMeName: true, SpecifySeer: Player);
         }
     }
     /// <summary>名前の下に出す短いアドミン表示(3部屋ごとに改行)</summary>
@@ -317,7 +318,7 @@ public sealed class EvilHacker : RoleBase, IImpostor, IKillFlashSeeable
     /// <summary>会議ボタンのある部屋の印(赤い丸ボタン)</summary>
     public static readonly string ButtonMark = "◎".Color(Palette.ImpostorRed);
     /// <summary>常時アドミン情報を更新する間隔(秒)</summary>
-    private const float LiveAdminInterval = 1f;
+    private const float LiveAdminInterval = 0.25f;
     /// <summary>相方がキルしたときに名前の下に通知を表示する長さ</summary>
     private static readonly TimeSpan NotifyDuration = TimeSpan.FromSeconds(10);
 
