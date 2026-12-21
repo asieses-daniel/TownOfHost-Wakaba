@@ -41,11 +41,6 @@ public sealed class Bakery : RoleBase
         foreach (var pc in PlayerCatch.AllPlayerControls)
         {
             if (pc.GetCustomRole() is CustomRoles.Bakery) bakerycount++;
-            if (pc.GetCustomRole() is CustomRoles.AllArounder && AllArounder.RandomBakery.GetBool())
-            {
-                IsOnlyNomalMessage = true;
-                break;
-            }
         }
         if (bakerycount > 1) IsOnlyNomalMessage = true;
     }
@@ -89,7 +84,6 @@ public sealed class Bakery : RoleBase
                 else if (dore <= 65)//30%
                 {
                     RouteNumber = 3;
-                    Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[1]);
                     return string.Format(GetString("Message.Bakery3"), (MapNames)Main.NormalOptions.MapId, GetString($"{kisetu}.Ba"));
                 }
                 else//35%
@@ -133,27 +127,10 @@ public sealed class Bakery : RoleBase
     {
         var bakerys = PlayerCatch.AllAlivePlayerControls.Where(pc =>
         {
-            if (pc.GetRoleClass() is AllArounder allArounder)
-            {
-                return allArounder.NowRole is AllArounder.NowMode.Bakery && allArounder.CanUseAbility();
-            }
             return pc.GetCustomRole() is CustomRoles.Bakery;
         });
         if (bakerys.Count() <= 0) return "";
 
         return $" <#8f6121><rotate=-20>§</rotate></color>{(bakerys.Count() > 1 ? $"×{bakerys.Count()}" : "")}";
-    }
-    public override void CheckWinner(GameOverReason reason)
-    {
-        if (Player.IsAlive()) Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[0]);
-    }
-    public static System.Collections.Generic.Dictionary<int, Achievement> achievements = new();
-    [Attributes.PluginModuleInitializer]
-    public static void Load()
-    {
-        var n1 = new Achievement(RoleInfo, 0, 1, 0, 0);
-        var n2 = new Achievement(RoleInfo, 1, 1, 0, 1);
-        achievements.Add(0, n1);
-        achievements.Add(1, n2);
     }
 }

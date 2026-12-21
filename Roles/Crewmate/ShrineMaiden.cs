@@ -84,10 +84,15 @@ public sealed class ShrineMaiden : RoleBase, ISelfVoter
     {
         using var sender = CreateSender();
         sender.Writer.Write(count);
+        // 通報の有無と遺体はホストのOnReportDeadBodyでしか決まらないので、Modクライアントにも送る
+        sender.Writer.Write(IsReport);
+        sender.Writer.Write(OnikuId);
     }
     public override void ReceiveRPC(MessageReader reader)
     {
         count = reader.ReadInt32();
+        IsReport = reader.ReadBoolean();
+        OnikuId = reader.ReadByte();
     }
     public override void OnReportDeadBody(PlayerControl _, NetworkedPlayerInfo target)
     {
@@ -100,6 +105,7 @@ public sealed class ShrineMaiden : RoleBase, ISelfVoter
             IsReport = true;
             OnikuId = target.PlayerId;
         }
+        SendRPC();
     }
     public override void AfterMeetingTasks()
     {
@@ -119,7 +125,7 @@ public sealed class ShrineMaiden : RoleBase, ISelfVoter
         }
         return "";
     }
-    bool ISelfVoter.CanUseVoted() => Canuseability() && IsReport && MyTaskState.HasCompletedEnoughCountOfTasks(cantaskcount) && (MeetingUsedcount < onemeetingmaximum || onemeetingmaximum == 0) && !IsAbilityUseVote;
+    bool ISelfVoter.CanUseVoted() => Canuseability() && IsReport && Max > count && MyTaskState.HasCompletedEnoughCountOfTasks(cantaskcount) && (MeetingUsedcount < onemeetingmaximum || onemeetingmaximum == 0) && !IsAbilityUseVote;
 
     public override bool CheckVoteAsVoter(byte votedForId, PlayerControl voter)
     {
@@ -165,26 +171,29 @@ public sealed class ShrineMaiden : RoleBase, ISelfVoter
         var t2 = role2.GetCustomRoleTypes();
         var madmate = Options.MadTellOpt().GetCustomRoleTypes();
         //マッドならimpにする
-        if (t1 == CustomRoleTypes.Madmate) t1 = madmate is CustomRoleTypes.Madmate ? CustomRoleTypes.Impostor : madmate;
-        if (t2 == CustomRoleTypes.Madmate) t2 = madmate is CustomRoleTypes.Madmate ? CustomRoleTypes.Impostor : madmate;
+        // TOHW: 占い結果の設定はマッドスニッチだけに効く(ほかのマッドはインポスター陣営として出る)
+        // (マッドブレーカーはマッドブレーカーの占い結果の設定を使う)
+        if (t1 == CustomRoleTypes.Madmate) t1 = MadType(role1);
+        if (t2 == CustomRoleTypes.Madmate) t2 = MadType(role2);
+        CustomRoleTypes MadType(CustomRoles role)
+        {
+            var type = role switch
+            {
+                CustomRoles.MadSnitch => madmate,
+                CustomRoles.MadBreaker => TownOfHost.Roles.Madmate.MadBreaker.TellOpt().GetCustomRoleTypes(),
+                _ => CustomRoleTypes.Madmate,
+            };
+            return type is CustomRoleTypes.Madmate ? CustomRoleTypes.Impostor : type;
+        }
 
         if (t1 == t2)
         {
             Utils.SendMessage(string.Format(GetString("ShrineMaidencollect"), UtilsName.GetPlayerColor(target1, true), UtilsName.GetPlayerColor(target2, true)) + (onemeetingmaximum != 0 ? string.Format(GetString("RemainingOneMeetingCount"), Math.Min(onemeetingmaximum - MeetingUsedcount, Max - count)) : string.Format(GetString("RemainingCount"), Max - count)) + (Votemode == VoteMode.SelfVote ? "\n\n" + GetString("VoteSkillFin") : ""), Player.PlayerId);
-            Achievements.RpcCompleteAchievement(Player.PlayerId, 1, achievements[0]);
         }
         else
         {
             Utils.SendMessage(string.Format(GetString("ShrineMaidennotcollect"), UtilsName.GetPlayerColor(target1, true), UtilsName.GetPlayerColor(target2, true)) + (onemeetingmaximum != 0 ? string.Format(GetString("RemainingOneMeetingCount"), Math.Min(onemeetingmaximum - MeetingUsedcount, Max - count)) : string.Format(GetString("RemainingCount"), Max - count)) + (Votemode == VoteMode.SelfVote ? "\n\n" + GetString("VoteSkillFin") : ""), Player.PlayerId);
-            Achievements.RpcCompleteAchievement(Player.PlayerId, 1, achievements[1]);
 
-            if (t1 == CustomRoleTypes.Impostor || t2 == CustomRoleTypes.Impostor)
-            {
-                if (t1 == CustomRoleTypes.Neutral || t2 == CustomRoleTypes.Neutral)
-                {
-                    Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[2]);
-                }
-            }
         }
     }
     public override CustomRoles Misidentify() => Awakened ? CustomRoles.NotAssigned : CustomRoles.Crewmate;
@@ -192,16 +201,5 @@ public sealed class ShrineMaiden : RoleBase, ISelfVoter
     {
         if (MyTaskState.HasCompletedEnoughCountOfTasks(cantaskcount)) Awakened = true;
         return true;
-    }
-    public static System.Collections.Generic.Dictionary<int, Achievement> achievements = new();
-    [Attributes.PluginModuleInitializer]
-    public static void Load()
-    {
-        var n1 = new Achievement(RoleInfo, 0, 3, 0, 0);
-        var l1 = new Achievement(RoleInfo, 1, 3, 0, 0);
-        var l2 = new Achievement(RoleInfo, 2, 1, 0, 1);
-        achievements.Add(0, n1);
-        achievements.Add(1, l1);
-        achievements.Add(2, l2);
     }
 }

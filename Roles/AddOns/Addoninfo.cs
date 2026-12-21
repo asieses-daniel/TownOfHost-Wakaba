@@ -6,50 +6,6 @@ namespace TownOfHost;
 
 class AddondataInfo
 {
-    public static string GetAddonMark(CustomRoles addon)
-    {
-        if (CustomRoles.NotAssigned < addon)
-        {
-            return addon switch
-            {
-                CustomRoles.Guesser => "∮",
-                CustomRoles.Serial => "∂",
-                CustomRoles.MagicHand => "ж",
-                CustomRoles.Powerful => "∠",
-                CustomRoles.Connecting => "Ψ",
-                CustomRoles.Watching => "∑",
-                CustomRoles.PlusVote => "р",
-                CustomRoles.Tiebreaker => "т",
-                CustomRoles.Autopsy => "Å",
-                CustomRoles.Revenger => "Я",
-                CustomRoles.Speeding => "∈",
-                CustomRoles.Guarding => "ζ",
-                CustomRoles.Management => "θ",
-                CustomRoles.Opener => "п",
-                CustomRoles.AntiTeleporter => "＠",
-                CustomRoles.Seeing => "☯",
-                CustomRoles.Lighting => "＊",
-                CustomRoles.Moon => "э",
-                CustomRoles.Absorb => "Г",
-                //デバフ
-                CustomRoles.SlowStarter => "Ｓs",
-                CustomRoles.Notvoter => "Ｖ",
-                CustomRoles.Elector => "Ｅ",
-                CustomRoles.InfoPoor => "Ｉ",
-                CustomRoles.NonReport => "Ｒ",
-                CustomRoles.Transparent => "Ｔ",
-                CustomRoles.Water => "Ｗ",
-                CustomRoles.Clumsy => "Ｃ",
-                CustomRoles.Slacker => "ＳＬ",
-                CustomRoles.News => "Ｎ",
-                CustomRoles.Notice => "Ｎо",
-                CustomRoles.Sunglasses => "Ｓ",
-                _ => ""
-            };
-        }
-        return "";
-    }
-
     public static void SetRoleColor()
     {
         Main.roleColors = new Dictionary<CustomRoles, string>()
@@ -58,10 +14,7 @@ class AddondataInfo
                     {CustomRoles.SKMadmate, "#ff1919"},
                     //特殊クルー役職
                     //ニュートラル役職
-                    {CustomRoles.Emptiness ,"#221d26"},
                     //HideAndSeek
-                    {CustomRoles.HASFox, "#e478ff"},
-                    {CustomRoles.HASTroll, "#00ff00"},
                     //TaskBattle
                     {CustomRoles.TaskPlayerB, "#9adfff"},
                     // GM
@@ -71,7 +24,6 @@ class AddondataInfo
                     {CustomRoles.LastImpostor, "#ff1919"},
                     {CustomRoles.LastNeutral,"#cccccc"},
                     {CustomRoles.Workhorse, "#00ffff"},
-                    {CustomRoles.Twins, "#80cf48"},
                     {CustomRoles.OneWolf , "#ff1919"},
 
                     { CustomRoles.Watching, "#800080"},
@@ -119,21 +71,12 @@ class AddondataInfo
                     {CustomRoles.GreenLovers, "#00885a"},
                     {CustomRoles.WhiteLovers, "#fdede4"},
                     {CustomRoles.PurpleLovers, "#af0082"},
-                    {CustomRoles.MadonnaLovers, "#f09199"},
                     {CustomRoles.OneLove , "#ff7961"},
+                    {CustomRoles.PureLovers, "#3F484E"}, // TOHW: 純愛者
 
                     // 幽霊役職
-                    {CustomRoles.Ghostbuttoner,"#d0af4c"},
-                    {CustomRoles.GhostNoiseSender, "#5aa698"},
-                    {CustomRoles.GhostReseter , "#a87a71"},
-                    {CustomRoles.GhostRumour , "#707cab"},
                     {CustomRoles.GuardianAngel,"#7cc0fc"},
                     {CustomRoles.SpiritGuide , "#f9f3ad"},
-                    {CustomRoles.DemonicTracker,"#824880"},
-                    {CustomRoles.DemonicCrusher,"#522886"},
-                    {CustomRoles.DemonicSupporter , "#351f1f"},
-                    {CustomRoles.DemonicVenter ,"#635963"},
-                    {CustomRoles.AsistingAngel,"#8da0b6"},
 
                     {CustomRoles.NotAssigned, "#ffffff"}
                 };

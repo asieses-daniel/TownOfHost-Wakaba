@@ -8,8 +8,8 @@ using Hazel;
 using TownOfHost.Modules;
 using TownOfHost.Roles;
 using TownOfHost.Roles.Core;
-using TownOfHost.Roles.Ghost;
 using TownOfHost.Roles.AddOns.Common;
+using TownOfHost.Roles.Ghost;
 
 using static TownOfHost.Translator;
 using TownOfHost.Roles.AddOns.Neutral;
@@ -116,7 +116,6 @@ namespace TownOfHost
                     Main.LastNotifyNames[pair] = target.name;
                 }
             }
-            StreamerInfo.ChangeList(allname);
             List<PlayerControl> players = new();
             PlayerCatch.AllPlayerControls.Do(x => players.Add(x));
             PlayerCatch.AllPlayerNetId = new();
@@ -156,14 +155,6 @@ namespace TownOfHost
             if (__instance.AmHost)
             {
                 RPC.SyncCustomSettingsRPC();
-                if (Options.CurrentGameMode == CustomGameMode.HideAndSeek)
-                {
-                    Options.HideAndSeekKillDelayTimer = Options.KillDelay.GetFloat();
-                }
-                if (Options.IsStandardHAS)
-                {
-                    Options.HideAndSeekKillDelayTimer = Options.StandardHASWaitingTime.GetFloat();
-                }
             }
 
             Attributes.GameModuleInitializerAttribute.InitializeAll();
@@ -172,6 +163,8 @@ namespace TownOfHost
             Main.DontGameSet = Options.NoGameEnd.GetBool();
             IRandom.SetInstanceById(Options.RoleAssigningAlgorithm.GetValue());
             CustomRoleManager.MarkOthers.Add(ReportDeadBodyPatch.GetDontReportMark);
+            //徒党のマークは全員の画面で出すので、ここで登録する (ホストのみの割り当て処理では登録しない)
+            CustomRoleManager.MarkOthers.Add(Faction.GetMarkOthers);
 
             Logger.Info($"==============　{Main.GameCount}試合目　==============", "OnGamStarted");
             Main.MeetingTime = (Main.NormalOptions?.DiscussionTime ?? 0, Main.NormalOptions?.VotingTime ?? 180);
@@ -202,72 +195,67 @@ namespace TownOfHost
             {
                 senders[pc.PlayerId] = new CustomRpcSender($"{pc.name}'s SetRole Sender", SendOption.None, false)
                         .StartMessage(pc.GetClientId());
-
             }
             RpcSetRoleReplacer.StartReplace(senders);
 
             RoleAssignManager.SelectAssignRoles();
+            // TOHW: 役職割り当て「固定」で、出現した役職を誰に配役するか決める
+            FixedRoleAssign.Plan();
 
-            if (Options.CurrentGameMode != CustomGameMode.HideAndSeek)
+            if (Options.CurrentGameMode == CustomGameMode.TaskBattle)
             {
-                if (Options.CurrentGameMode == CustomGameMode.TaskBattle)
+                TaskBattle.ResetAndSetTeam();
+            }
+            else
+            {
+                RoleTypes[] RoleTypesList = { RoleTypes.Scientist, RoleTypes.Engineer, RoleTypes.Tracker, RoleTypes.Noisemaker, RoleTypes.Shapeshifter, RoleTypes.Phantom, RoleTypes.Detective, RoleTypes.Viper, RoleTypes.Judge };
+                foreach (var roleTypes in RoleTypesList)
                 {
-                    TaskBattle.ResetAndSetTeam();
+                    var roleOpt = Main.NormalOptions.roleOptions;
+                    int numRoleTypes = GetRoleTypesCount(roleTypes);
+                    roleOpt.SetRoleRate(roleTypes, numRoleTypes, numRoleTypes > 0 ? 100 : 0);
                 }
-                else
+
+                List<PlayerControl> AllPlayers = new();
+                foreach (var pc in PlayerCatch.AllPlayerControls)
                 {
-                    RoleTypes[] RoleTypesList = { RoleTypes.Scientist, RoleTypes.Engineer, RoleTypes.Tracker, RoleTypes.Noisemaker, RoleTypes.Shapeshifter, RoleTypes.Phantom, RoleTypes.Detective, RoleTypes.Viper, RoleTypes.Judge };
-                    foreach (var roleTypes in RoleTypesList)
+                    if (pc.isDummy && DebugModeManager.DummyAssignRole.GetBool() is false)
                     {
-                        var roleOpt = Main.NormalOptions.roleOptions;
-                        int numRoleTypes = GetRoleTypesCount(roleTypes);
-                        roleOpt.SetRoleRate(roleTypes, numRoleTypes, numRoleTypes > 0 ? 100 : 0);
+                        pc.RpcSetCustomRole(CustomRoles.Crewmate);
+                        pc.RpcSetRole(RoleTypes.Crewmate);
+                        continue;
                     }
+                    AllPlayers.Add(pc);
+                }
 
-                    List<PlayerControl> AllPlayers = new();
-                    foreach (var pc in PlayerCatch.AllPlayerControls)
-                    {
-                        if (pc.isDummy && DebugModeManager.DummyAssignRole.GetBool() is false)
-                        {
-                            pc.RpcSetCustomRole(CustomRoles.Crewmate);
-                            pc.RpcSetRole(RoleTypes.Crewmate);
-                            continue;
-                        }
-                        AllPlayers.Add(pc);
-                    }
-
-                    if (Options.EnableGM.GetBool())
+                if (Options.EnableGM.GetBool())
+                {
+                    AllPlayers.RemoveAll(x => x.PlayerId == PlayerControl.LocalPlayer.PlayerId);
+                    PlayerControl.LocalPlayer.RpcSetCustomRole(CustomRoles.GM);
+                    PlayerControl.LocalPlayer.RpcSetRole(RoleTypes.Crewmate, Main.SetRoleOverride && GameModeManager.IsStandardClass());
+                    PlayerControl.LocalPlayer.Data.IsDead = true;
+                }
+                if (DebugModeManager.EnableTOHkDebugMode.GetBool())
+                {
+                    if (Main.HostRole != CustomRoles.NotAssigned)
                     {
                         AllPlayers.RemoveAll(x => x.PlayerId == PlayerControl.LocalPlayer.PlayerId);
-                        PlayerControl.LocalPlayer.RpcSetCustomRole(CustomRoles.GM);
-                        PlayerControl.LocalPlayer.RpcSetRole(RoleTypes.Crewmate, Main.SetRoleOverride && GameModeManager.IsStandardClass());
+                        PlayerControl.LocalPlayer.RpcSetCustomRole(Main.HostRole, true);
+                        PlayerControl.LocalPlayer.RpcSetRole(Main.HostRole.GetRoleInfo()?.BaseRoleType.Invoke() ?? RoleTypes.Crewmate, Main.SetRoleOverride && GameModeManager.IsStandardClass());
                         PlayerControl.LocalPlayer.Data.IsDead = true;
                     }
-                    if (DebugModeManager.EnableTOHkDebugMode.GetBool())
-                    {
-                        if (Main.HostRole != CustomRoles.NotAssigned)
-                        {
-                            AllPlayers.RemoveAll(x => x.PlayerId == PlayerControl.LocalPlayer.PlayerId);
-                            PlayerControl.LocalPlayer.RpcSetCustomRole(Main.HostRole, true);
-                            PlayerControl.LocalPlayer.RpcSetRole(Main.HostRole.GetRoleInfo()?.BaseRoleType.Invoke() ?? RoleTypes.Crewmate, Main.SetRoleOverride && GameModeManager.IsStandardClass());
-                            PlayerControl.LocalPlayer.Data.IsDead = true;
-                        }
-                    }
-                    if (SuddenDeathMode.NowSuddenDeathMode)
-                    {
-                        if (SuddenDeathMode.SuddenTeamRole.GetBool()) AllPlayers.Clear();
-                        SuddenDeathMode.TeamSet();
-                    }
-                    Dictionary<(byte, byte), RoleTypes> rolesMap = new();
-                    foreach (var (role, info) in CustomRoleManager.AllRolesInfo)
-                    {
-                        if (info.IsDesyncImpostor || role is CustomRoles.Amnesiac || role.IsMadmate() || (role.IsNeutral() && role is not CustomRoles.Egoist) || Options.CurrentGameMode is CustomGameMode.SuddenDeath)
-                        {
-                            AssignDesyncRole(role, AllPlayers, senders, rolesMap, BaseRole: info.BaseRoleType.Invoke());
-                        }
-                    }
-                    MakeDesyncSender(senders, rolesMap);
                 }
+                // TOHW: 固定の人に、もとになるバニラの役職を先に付ける
+                FixedRoleAssign.PreAssignBaseRoles(AllPlayers);
+                Dictionary<(byte, byte), RoleTypes> rolesMap = new();
+                foreach (var (role, info) in CustomRoleManager.AllRolesInfo)
+                {
+                    if (info.IsDesyncImpostor || role.IsMadmate() || (role.IsNeutral()))
+                    {
+                        AssignDesyncRole(role, AllPlayers, senders, rolesMap, BaseRole: info.BaseRoleType.Invoke());
+                    }
+                }
+                MakeDesyncSender(senders, rolesMap);
             }
             //以下、バニラ側の役職割り当てが入る
 
@@ -283,7 +271,7 @@ namespace TownOfHost
                 int adjustedNumImpostors = GameOptionsManager.Instance.CurrentGameOptions.GetAdjustedNumImpostors(playerInfos.Count);
                 //一応呼ぶ....呼ぶ..
                 RoleManager.Instance.DebugRoleAssignments(playerInfos, ref adjustedNumImpostors);
-                if (CustomRoles.Amnesiac.IsPresent()) adjustedNumImpostors--;
+                adjustedNumImpostors -= FixedRoleAssign.PreAssignedImpostorCount();
 
                 GameManager.Instance.LogicRoleSelection.AssignRolesForTeam(playerInfos, currentGameOptions, RoleTeamTypes.Impostor, adjustedNumImpostors, new Il2CppSystem.Nullable<RoleTypes>(RoleTypes.Impostor));
                 GameManager.Instance.LogicRoleSelection.AssignRolesForTeam(playerInfos, currentGameOptions, RoleTeamTypes.Crewmate, int.MaxValue, new Il2CppSystem.Nullable<RoleTypes>(RoleTypes.Crewmate));
@@ -292,7 +280,6 @@ namespace TownOfHost
         }
         public static void Postfix()
         {
-            //Logger.Warn("!!!2", "SR");
             if (!AmongUsClient.Instance.AmHost) return;
 
             RpcSetRoleReplacer.Release(); //保存していたSetRoleRpcを一気に書く
@@ -302,8 +289,6 @@ namespace TownOfHost
             RpcSetRoleReplacer.senders = null;
             RpcSetRoleReplacer.OverriddenSenderList = null;
             RpcSetRoleReplacer.StoragedData = null;
-
-            //Utils.ApplySuffix();
 
             var rand = IRandom.Instance;
 
@@ -389,31 +374,7 @@ namespace TownOfHost
                 state.SetMainRole(role);
             }
 
-            if (Options.CurrentGameMode == CustomGameMode.HideAndSeek)
-            {
-                SetColorPatch.IsAntiGlitchDisabled = true;
-                if (!Main.HnSFlag)
-                    foreach (var pc in PlayerCatch.AllPlayerControls)
-                    {
-                        if (pc.Is(CustomRoleTypes.Impostor))
-                            pc.RpcSetColor(0);
-                        else if (pc.Is(CustomRoleTypes.Crewmate))
-                            pc.RpcSetColor(1);
-                    }
-
-                //役職設定処理
-                AssignCustomRolesFromList(CustomRoles.HASFox, Crewmates);
-                AssignCustomRolesFromList(CustomRoles.HASTroll, Crewmates);
-                foreach (var pair in PlayerState.AllPlayerStates)
-                {
-                    //RPCによる同期
-                    ExtendedRpc.RpcSetCustomRole(pair.Key, pair.Value.MainRole);
-                }
-                //色設定処理
-                SetColorPatch.IsAntiGlitchDisabled = true;
-                GameEndChecker.SetPredicateToHideAndSeek();
-            }
-            else if (Options.CurrentGameMode == CustomGameMode.TaskBattle)
+            if (Options.CurrentGameMode == CustomGameMode.TaskBattle)
             {
                 AssignCustomRolesFromList(CustomRoles.TaskPlayerB, Crewmates);
                 foreach (var pair in PlayerState.AllPlayerStates)
@@ -442,9 +403,7 @@ namespace TownOfHost
                     if (role.IsVanilla()) continue;
                     if (CustomRoleManager.GetRoleInfo(role)?.IsDesyncImpostor is true) continue;
                     if (role.IsMadmate()) continue;
-                    if (role.IsNeutral() && role is not CustomRoles.Egoist) continue;
-                    if (role is CustomRoles.Amnesiac) continue;
-                    if (Options.CurrentGameMode is CustomGameMode.SuddenDeath) continue;
+                    if (role.IsNeutral()) continue;
                     var baseRoleTypes = role.GetRoleTypes() switch
                     {
                         RoleTypes.Impostor => Impostors,
@@ -463,11 +422,11 @@ namespace TownOfHost
                     };
                     AssignCustomRolesFromList(role, baseRoleTypes);
                 }
+                FixedRoleAssign.Clear();
                 Lovers.AssignLoversRoles();
                 AddOnsAssignDataOnlyKiller.AssignAddOnsFromList();
                 AddOnsAssignDataTeamImp.AssignAddOnsFromList();
                 AddOnsAssignData.AssignAddOnsFromList();
-                Twins.AssingAndReset();
                 if (Amanojaku.AssingDay.GetInt() == 0) AmanojakuAssing.AssignAddOnsFromList();
                 Faction.AssingFaction();
 
@@ -487,15 +446,6 @@ namespace TownOfHost
                     pc.ResetKillCooldown();
 
                     //通常モードでかくれんぼをする人用
-                    if (Options.IsStandardHAS)
-                    {
-                        foreach (var seer in PlayerCatch.AllPlayerControls)
-                        {
-                            if (seer == pc) continue;
-                            if (role.IsImpostor() || (seer.IsNeutralKiller() && role is not CustomRoles.Egoist)) //変更対象がインポスター陣営orキル可能な第三陣営
-                                NameColorManager.Add(seer.PlayerId, pc.PlayerId);
-                        }
-                    }
                 }
 
                 RoleTypes[] RoleTypesList = { RoleTypes.Scientist, RoleTypes.Engineer, RoleTypes.Tracker, RoleTypes.Noisemaker, RoleTypes.Shapeshifter, RoleTypes.Phantom, RoleTypes.Detective, RoleTypes.Viper, RoleTypes.Judge };
@@ -506,8 +456,6 @@ namespace TownOfHost
                 }
                 switch (Options.CurrentGameMode)
                 {
-                    case CustomGameMode.SuddenDeath: GameEndChecker.SetPredicateToSadness(); break;
-                    case CustomGameMode.MurderMystery: GameEndChecker.SetPredicateToMurderMystery(); break;
                     default: GameEndChecker.SetPredicateToNormal(); break;
                 }
             }
@@ -546,19 +494,15 @@ namespace TownOfHost
             for (var i = 0; i < role.GetRealCount(); i++)
             {
                 if (AllPlayers.Count <= 0) break;
-                var player = AllPlayers[rand.Next(0, AllPlayers.Count)];
+                var player = FixedRoleAssign.PickPlayer(role, AllPlayers, rand);
+                if (player == null) break;
                 AllPlayers.Remove(player);
                 PlayerState.GetByPlayerId(player.PlayerId).SetMainRole(role);
                 Logger.Info("役職設定:" + player?.Data?.GetLogPlayerName() + " = " + role.ToString(), "AssignRolesDesync");
 
-                var selfRole = player.PlayerId == hostId ? hostBaseRole : (role.IsCrewmate() ? RoleTypes.Crewmate : (role.IsMadmate() ? RoleTypes.Phantom : (role.IsNeutral() && role is not CustomRoles.Egoist && !BaseRole.IsCrewmate() ? RoleTypes.Crewmate : BaseRole)));
+                var selfRole = player.PlayerId == hostId ? hostBaseRole : (role.IsCrewmate() ? RoleTypes.Crewmate : (role.IsMadmate() ? RoleTypes.Phantom : (role.IsNeutral() && !BaseRole.IsCrewmate() ? RoleTypes.Crewmate : BaseRole)));
                 var othersRole = player.PlayerId == hostId ? RoleTypes.Crewmate : RoleTypes.Scientist;
 
-                if (role is CustomRoles.Amnesiac)
-                {
-                    selfRole = RoleTypes.Crewmate;
-                }
-                //Desync役職視点
                 foreach (var target in PlayerCatch.AllPlayerControls)
                 {
                     if (player.PlayerId != target.PlayerId)
@@ -623,22 +567,15 @@ namespace TownOfHost
             SetColorPatch.IsAntiGlitchDisabled = true;
             for (var i = 0; i < count; i++)
             {
-                var player = players[rand.Next(0, players.Count)];
+                if (players.Count <= 0) break;
+                var player = FixedRoleAssign.PickPlayer(role, players, rand);
+                if (player == null) break;
                 AssignedPlayers.Add(player);
                 players.Remove(player);
                 PlayerState.GetByPlayerId(player.PlayerId).SetMainRole(role);
                 Logger.Info("役職設定:" + player?.Data?.GetLogPlayerName() + " = " + role.ToString(), "AssignRoles");
 
-                if (Options.CurrentGameMode == CustomGameMode.HideAndSeek)
-                {
-                    if (player.Is(CustomRoles.HASTroll))
-                        player.RpcSetColor(2);
-                    else if (player.Is(CustomRoles.HASFox))
-                        player.RpcSetColor(3);
-                    continue;
-                }
-
-                if (role.GetRoleInfo().IsCantSeeTeammates && player != PlayerControl.LocalPlayer && !SuddenDeathMode.NowSuddenDeathMode)
+                if (role.GetRoleInfo().IsCantSeeTeammates && player != PlayerControl.LocalPlayer)
                 {
                     player.RpcSetRoleDesync(RoleTypes.Scientist, player.GetClientId());
 
@@ -658,13 +595,10 @@ namespace TownOfHost
             foreach (var role in CustomRolesHelper.AllRoles)
             {
                 if (CustomRoleManager.GetRoleInfo(role)?.IsDesyncImpostor == true) continue;
-                if (SuddenDeathMode.NowSuddenDeathMode) continue;
                 if (role.IsMadmate()) continue;
-                if (role.IsNeutral() && role is not CustomRoles.Egoist) continue;
-                if (role is CustomRoles.Amnesiac) continue;
-                if (role == CustomRoles.Egoist && Main.NormalOptions.GetInt(Int32OptionNames.NumImpostors) <= 1) continue;
+                if (role.IsNeutral()) continue;
                 if (role.GetRoleTypes() == roleTypes)
-                    count += role.GetRealCount();
+                    count += role.GetRealCount() - FixedRoleAssign.PreAssignedCount(role);
             }
             return count;
         }

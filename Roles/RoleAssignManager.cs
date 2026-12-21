@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AmongUs.GameOptions;
-using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using static TownOfHost.Translator;
 
@@ -69,7 +68,7 @@ namespace TownOfHost.Roles
             "AssignAlgorithm.Fixed",
             "AssignAlgorithm.Random"
         };
-        private static CustomRoles[] AllMainRoles => GameModeManager.IsStandardClass() ? CustomRolesHelper.AllStandardRoles : CustomRolesHelper.AllHASRoles;
+        private static CustomRoles[] AllMainRoles => GameModeManager.IsStandardClass() ? CustomRolesHelper.AllStandardRoles : System.Array.Empty<CustomRoles>();
         public static OptionItem OptionAssignMode;
         private static Dictionary<CustomRoleTypes, RandomAssignOptions> RandomAssignOptionsCollection = new(CustomRolesHelper.AllRoleTypes.Length);
         private static Dictionary<CustomRoleTypes, int> AssignCount = new(CustomRolesHelper.AllRoleTypes.Length);
@@ -149,38 +148,6 @@ namespace TownOfHost.Roles
 
             AssignRoleList.Sort();
 
-            if (SuddenDeathMode.SuddenSharingRoles.GetBool())
-            {
-                var roles = AssignRoleList.Where(role => role != CustomRoles.Impostor && !role.IsAddOn() && !role.IsGhostRole() && !role.IsLovers()).ToArray();
-                var addons = AssignRoleList.Where(role => role.IsAddOn() || role.IsLovers())?.ToArray();
-                var rand = IRandom.Instance;
-                var role = CustomRoles.Impostor;
-
-                if (roles.Length != 0) role = roles[rand.Next(0, roles.Length)];
-
-                AssignRoleList.Clear();
-
-                for (var i = 0; i <= PlayerCatch.AllPlayerControls.Count() + 1; i++)
-                    AssignRoleList.Add(role);
-
-                if (addons.Length != 0)
-                    foreach (var addon in addons)
-                        if (!AssignRoleList.Contains(addon)) AssignRoleList.Add(addon);
-            }
-            else
-                if (Modules.SuddenDeathMode.NowSuddenDeathMode)
-                {
-                    var roles = AssignRoleList.Where(role => role != CustomRoles.Impostor && !role.IsAddOn() && !role.IsGhostRole() && !role.IsLovers()).ToArray();
-
-                    if (roles.Length < PlayerCatch.AllPlayerControls.Count())
-                    {
-                        for (var i = roles.Length; i < PlayerCatch.AllPlayerControls.Count(); i++)
-                        {
-                            AssignRoleList.Add(CustomRoles.Impostor);
-                        }
-                    }
-                }
-
             foreach (var role in AssignRoleList)
             {
                 if (role.IsCombinationRole())
@@ -212,20 +179,12 @@ namespace TownOfHost.Roles
                 if (numImpostorsLeft <= 0 && numOthersLeft <= 0) break;
 
                 var role = _role;
-                var result = false;
-                SlotRoleAssign.SlotRoles.OrderBy(x => Guid.NewGuid()).ToList().Do(info =>
-                {
-                    var id = info.CheckAssignRole(ref role);
-                    result = (result || id is 1) && id is not 2;
-                    if (id is 2) return;
-                });
-                if (result) continue;
 
                 var targetRoles = role.GetAssignUnitRolesArray();
                 var numImpostorAssign = targetRoles.Count(role => role.GetAssignRoleType() == CustomRoleTypes.Impostor);
                 var numOthersAssign = targetRoles.Length - numImpostorAssign;
                 //アサイン枠が足りてない場合
-                if ((numImpostorAssign > numImpostorsLeft || numOthersAssign > numOthersLeft) && Options.CurrentGameMode is not CustomGameMode.SuddenDeath) continue;
+                if (numImpostorAssign > numImpostorsLeft || numOthersAssign > numOthersLeft) continue;
 
                 AssignRoleList.AddRange(targetRoles);
                 numImpostorsLeft -= numImpostorAssign;
@@ -315,14 +274,6 @@ namespace TownOfHost.Roles
                 foreach (var _targetRole in targetRoles)
                 {
                     var targetRole = _targetRole;
-                    var result = false;
-                    SlotRoleAssign.SlotRoles.OrderBy(x => Guid.NewGuid()).ToList().Do(info =>
-                    {
-                        var id = info.CheckAssignRole(ref targetRole);
-                        result = (result || id is 1) && id is not 2;
-                        if (id is 2) return;
-                    });
-                    if (result) continue;
                     AssignRoleList.Add(targetRole);
                     var targetRoleType = targetRole.GetAssignRoleType();
                     if (assignCount.ContainsKey(targetRoleType))
@@ -356,14 +307,6 @@ namespace TownOfHost.Roles
                     foreach (var _targetRole in targetRoles)
                     {
                         var targetRole = _targetRole;
-                        var result = false;
-                        SlotRoleAssign.SlotRoles.OrderBy(x => Guid.NewGuid()).ToList().Do(info =>
-                        {
-                            var id = info.CheckAssignRole(ref targetRole);
-                            result = (result || id is 1) && id is not 2;//割り当て済みならtrue。別アサインされるならfalseにもどす
-                            if (id is 2) return;//別アサインを見つけたなら一回きりあげる
-                        });
-                        if (result) continue;
                         AssignRoleList.Add(targetRole);
                         assignCount[targetRole.GetAssignRoleType()]--;
                     }
@@ -426,13 +369,6 @@ namespace TownOfHost.Roles
                 role switch
                 {
                     CustomRoles.Lovers => 2,
-                    CustomRoles.RedLovers => 2,
-                    CustomRoles.YellowLovers => 2,
-                    CustomRoles.BlueLovers => 2,
-                    CustomRoles.GreenLovers => 2,
-                    CustomRoles.WhiteLovers => 2,
-                    CustomRoles.PurpleLovers => 2,
-                    CustomRoles.OneLove => 1,
                     _ => 1,
                 };
             return maximumCount / assignUnitCount;
@@ -446,12 +382,6 @@ namespace TownOfHost.Roles
             role switch
             {
                 CustomRoles.Lovers => new CustomRoles[2] { CustomRoles.Lovers, CustomRoles.Lovers },
-                CustomRoles.RedLovers => new CustomRoles[2] { CustomRoles.RedLovers, CustomRoles.RedLovers },
-                CustomRoles.YellowLovers => new CustomRoles[2] { CustomRoles.YellowLovers, CustomRoles.YellowLovers },
-                CustomRoles.BlueLovers => new CustomRoles[2] { CustomRoles.BlueLovers, CustomRoles.BlueLovers },
-                CustomRoles.GreenLovers => new CustomRoles[2] { CustomRoles.GreenLovers, CustomRoles.GreenLovers },
-                CustomRoles.WhiteLovers => new CustomRoles[2] { CustomRoles.WhiteLovers, CustomRoles.WhiteLovers },
-                CustomRoles.PurpleLovers => new CustomRoles[2] { CustomRoles.PurpleLovers, CustomRoles.PurpleLovers },
                 CustomRoles.Faction => [],
                 _ => new CustomRoles[1] { role },
             };

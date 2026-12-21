@@ -1,7 +1,5 @@
 using HarmonyLib;
 using TownOfHost.Roles.Core;
-using TownOfHost.Roles.Crewmate;
-using TownOfHost.Roles.Impostor;
 
 namespace TownOfHost
 {

@@ -22,7 +22,6 @@ public interface ISchrodingerCatOwner
     /// シュレディンガーの猫をキルした際に追加で実行するアクション
     /// </summary>
     public void OnSchrodingerCatKill(SchrodingerCat schrodingerCat) { }
-    public void OnBakeCatKill(BakeCat bakeCat) { }
     /// <summary>
     /// 陣営状態
     /// </summary>
@@ -50,29 +49,5 @@ public interface ISchrodingerCatOwner
         /// ジャッカル陣営に所属する状態
         /// </summary>
         Jackal = 50,
-        /// <summary>
-        /// エゴイスト陣営に所属する状態
-        /// </summary>
-        Egoist,
-        /// <summary>
-        /// カウントキラーに所属する状態
-        /// </summary>
-        CountKiller,
-        /// <summary>
-        /// リモートキラーに所属する状態
-        /// </summary>
-        Remotekiller,
-        /// <summary>
-        /// ドッペルゲンガーに所属する状態
-        /// </summary>
-        DoppelGanger,
-        /// <summary>
-        /// 天の川陣営に所属する状態
-        /// </summary>
-        MilkyWay,
-        /// <summary>
-        /// ベトレイヤーに所属する状態
-        /// </summary>
-        Betrayer,
     }
 }

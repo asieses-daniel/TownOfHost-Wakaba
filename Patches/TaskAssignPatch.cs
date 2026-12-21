@@ -5,6 +5,7 @@ using Il2CppInterop.Runtime.InteropTypes.Arrays;
 
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.AddOns.Crewmate;
+using TownOfHost.Roles.Crewmate;
 
 namespace TownOfHost
 {
@@ -100,6 +101,16 @@ namespace TownOfHost
                 NumShortTasks = TaskBattle.NumShortTasks.GetInt();
             }
 
+            // TOHW: 電気設備士はタスクをすべて配線タスクにする(数は変えない)
+            if (role is CustomRoles.Electrician && Options.CurrentGameMode != CustomGameMode.TaskBattle
+                && Electrician.TryGetWiringTasks(NumCommonTasks + NumLongTasks + NumShortTasks, out var wiringTasks))
+            {
+                taskTypeIds = wiringTasks;
+                if (GameModeManager.IsStandardClass() && !Main.IsroleAssigned)
+                    taskIds[__instance.PlayerId] = taskTypeIds;
+                return;
+            }
+
             if (taskTypeIds.Count == 0) hasCommonTasks = false; //タスク再配布時はコモンを0に
 
             if (Utils.IsRestriction())
@@ -117,8 +128,10 @@ namespace TownOfHost
             {
                 NumShortTasks = 1; //タスク0対策
             }
+            // TOHW: タスクシェリフは、割り当てるタスクを設定した数までに減らす
+            var taskLimit = role is CustomRoles.TaskSheriff && Options.CurrentGameMode != CustomGameMode.TaskBattle ? TaskSheriff.MaxTasks : int.MaxValue;
             //変更点がない場合
-            if (!(Options.CurrentGameMode == CustomGameMode.TaskBattle) &&
+            if (taskLimit >= NumCommonTasks + NumLongTasks + NumShortTasks && !(Options.CurrentGameMode == CustomGameMode.TaskBattle) &&
                 !Options.CommnTaskResetAssing.GetBool() && hasCommonTasks && NumCommonTasks == Main.NormalOptions.NumCommonTasks && NumLongTasks == Main.NormalOptions.NumLongTasks && NumShortTasks == Main.NormalOptions.NumShortTasks
                 && !Options.UploadDataIsLongTask.GetBool())
             {
@@ -215,6 +228,7 @@ namespace TownOfHost
                         TasksList = Soroeru;
                     }
                 }
+            if (TasksList.Count > taskLimit) TasksList.RemoveRange(taskLimit, TasksList.Count - taskLimit);
             //タスクのリストを配列(Il2CppStructArray)に変換する
             taskTypeIds = new Il2CppStructArray<byte>(TasksList.Count);
             for (int i = 0; i < TasksList.Count; i++)

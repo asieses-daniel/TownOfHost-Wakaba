@@ -2,9 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using AmongUs.GameOptions;
 using UnityEngine;
-using HarmonyLib;
 using Hazel;
 
 using TownOfHost.Modules;
@@ -13,6 +11,15 @@ using TownOfHost.Roles.Core.Interfaces;
 
 namespace TownOfHost.Roles.Impostor;
 
+/// <summary>
+/// イビルハッカー（インポスター）
+/// タスク中は常にアドミン情報（部屋ごとの人数）が自分の名前の下に表示され、1秒ごとに更新される。
+/// 名前の書き換えはホストが行うため、Modを入れていない参加者でも見える。
+/// Modを入れている場合は、画面下の情報欄に表示される。
+/// 会議が始まると、その時点のアドミン情報がチャットでも届く。
+/// 一番上には、誰もいなくても会議ボタンのある部屋を◎付きで出す。
+/// クライアントMOD表示でModを入れている場合は文字を出さず、マップを開くとアドミンの人数表示が重なる(ClientModAdminMapPatch)。
+/// </summary>
 public sealed class EvilHacker : RoleBase, IImpostor, IKillFlashSeeable
 {
     public static readonly SimpleRoleInfo RoleInfo =
@@ -20,7 +27,7 @@ public sealed class EvilHacker : RoleBase, IImpostor, IKillFlashSeeable
             typeof(EvilHacker),
             player => new EvilHacker(player),
             CustomRoles.EvilHacker,
-            () => OptionShapeshiftAdmin.GetBool() ? RoleTypes.Shapeshifter : RoleTypes.Impostor,
+            () => AmongUs.GameOptions.RoleTypes.Impostor,
             CustomRoleTypes.Impostor,
             3100,
             SetupOptionItems,
@@ -38,11 +45,9 @@ public sealed class EvilHacker : RoleBase, IImpostor, IKillFlashSeeable
         canSeeImpostorMark = OptionCanSeeImpostorMark.GetBool();
         canSeeKillFlash = OptionCanSeeKillFlash.GetBool();
         canSeeMurderRoom = OptionCanSeeMurderRoom.GetBool();
-        CanseeTaskTurn = OptionShapeshiftAdmin.GetBool();
 
         CustomRoleManager.OnMurderPlayerOthers.Add(HandleMurderRoomNotify);
         instances.Add(this);
-        NameAddmin.Clear();
     }
     public override void OnDestroy()
     {
@@ -53,25 +58,26 @@ public sealed class EvilHacker : RoleBase, IImpostor, IKillFlashSeeable
     private static OptionItem OptionCanSeeImpostorMark;
     private static OptionItem OptionCanSeeKillFlash;
     private static OptionItem OptionCanSeeMurderRoom;
-    private static OptionItem OptionShapeshiftAdmin;
     private enum OptionName
     {
         EvilHackerCanSeeDeadMark,
         EvilHackerCanSeeImpostorMark,
         EvilHackerCanSeeKillFlash,
         EvilHackerCanSeeMurderRoom,
-        EvilHackerShapeshiftAdmin
     }
     private static bool canSeeDeadMark;
     private static bool canSeeImpostorMark;
     private static bool canSeeKillFlash;
     private static bool canSeeMurderRoom;
-    private static bool CanseeTaskTurn;
-    static Dictionary<byte, string> NameAddmin = new();
 
     private static HashSet<EvilHacker> instances = new(1);
 
     private HashSet<MurderNotify> activeNotifies = new(2);
+
+    /// <summary>名前の下に表示している常時アドミン情報</summary>
+    private string liveAdminText = "";
+    /// <summary>次に常時アドミン情報を更新する時刻</summary>
+    private float nextLiveAdminUpdate;
 
     private static void SetupOptionItems()
     {
@@ -79,7 +85,6 @@ public sealed class EvilHacker : RoleBase, IImpostor, IKillFlashSeeable
         OptionCanSeeImpostorMark = BooleanOptionItem.Create(RoleInfo, 11, OptionName.EvilHackerCanSeeImpostorMark, true, false);
         OptionCanSeeKillFlash = BooleanOptionItem.Create(RoleInfo, 12, OptionName.EvilHackerCanSeeKillFlash, false, false);
         OptionCanSeeMurderRoom = BooleanOptionItem.Create(RoleInfo, 13, OptionName.EvilHackerCanSeeMurderRoom, false, false, OptionCanSeeKillFlash);
-        OptionShapeshiftAdmin = BooleanOptionItem.Create(RoleInfo, 14, OptionName.EvilHackerShapeshiftAdmin, true, false);
     }
     /// <summary>相方がキルした部屋を通知する設定がオンなら各プレイヤーに通知を行う</summary>
     private static void HandleMurderRoomNotify(MurderInfo info)
@@ -95,50 +100,23 @@ public sealed class EvilHacker : RoleBase, IImpostor, IKillFlashSeeable
 
     public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
+        // 会議中は常時アドミンを消し、会議後すぐに作り直す
+        liveAdminText = "";
+        nextLiveAdminUpdate = 0f;
+
         if (AddOns.Common.Amnesia.CheckAbilityreturn(Player)) return;
-        NameAddmin.Clear();
         if (!Player.IsAlive())
         {
             return;
         }
-        var admins = AdminProvider.CalculateAdmin();
-        var builder = new StringBuilder(512);
+        // 会議開始時点のアドミン情報を作り直して送る
+        var entries = GetVisibleEntries(AdminProvider.CalculateAdmin(checkmeeting: true));
         var messagebuilder = new StringBuilder(512);
-        var index = 0;
-        var aliveplayers = PlayerCatch.AllAlivePlayerControls.OrderBy(x => x.PlayerId).ToArray();
-        var deadplayers = PlayerCatch.AllPlayerControls.Where(x => !x.IsAlive()).OrderBy(x => x.PlayerId).ToArray();
-        var list = aliveplayers.AddRangeToArray(deadplayers);
-        // 送信するメッセージを生成
-        foreach (var admin in admins)
+        foreach (var entry in entries)
         {
-            var entry = admin.Value;
-            if (entry.TotalPlayers <= 0)
-            {
-                continue;
-            }
-            // インポスターがいるなら星マークを付ける
-            if (canSeeImpostorMark && entry.NumImpostors > 0)
-            {
-                builder.Append(ImpostorMark);
-            }
-            // 部屋名と合計プレイヤー数を表記
-            builder.Append(DestroyableSingleton<TranslationController>.Instance.GetString(entry.Room));
-            builder.Append(": ");
-            builder.Append(entry.TotalPlayers);
-            // 死体があったら死体の数を書く
-            if (canSeeDeadMark && entry.NumDeadBodies > 0)
-            {
-                builder.Append('(').Append(GetString("Deadbody"));
-                builder.Append('×').Append(entry.NumDeadBodies).Append(')');
-            }
-            messagebuilder.Append(builder);
-            messagebuilder.Append('\n');
-            NameAddmin.Add(list[index].PlayerId, builder.ToString());
-
-            builder.Clear();
-            index++;
+            messagebuilder.Append(FormatEntry(entry, compact: false)).Append('\n');
         }
-        var message = messagebuilder.ToString();
+        var message = messagebuilder.Length > 0 ? messagebuilder.ToString() : GetString("EvilHackerAdminEmpty");
         var title = Utils.ColorString(Color.green, GetString("LastAdminInfo"));
 
         _ = new LateTask(() =>
@@ -189,65 +167,17 @@ public sealed class EvilHacker : RoleBase, IImpostor, IKillFlashSeeable
             UtilsNotifyRoles.NotifyRoles(SpecifySeer: Player);
         }
     }
-    public override bool NotifyRolesCheckOtherName => true;
-    string text = "";
     public override void OnFixedUpdate(PlayerControl player)
     {
-        if (GameStates.Intro || GameStates.CalledMeeting) return;
-        {
-            if (CanseeTaskTurn && player.IsAlive())
-            {
-                var oldtext = text;
-                text = "";
-                NameAddmin.Clear();
-                var admins = AdminProvider.CalculateAdmin();
-                var builder = new StringBuilder(512);
-
-                var index = 0;
-                var aliveplayers = PlayerCatch.AllAlivePlayerControls.OrderBy(x => x.PlayerId).ToArray();
-                var deadplayers = PlayerCatch.AllPlayerControls.Where(x => !x.IsAlive()).OrderBy(x => x.PlayerId).ToArray();
-                var list = aliveplayers.AddRangeToArray(deadplayers);
-                foreach (var admin in admins)
-                {
-                    var entry = admin.Value;
-                    if (entry.TotalPlayers <= 0)
-                    {
-                        continue;
-                    }
-                    // インポスターがいるなら星マークを付ける
-                    if (canSeeImpostorMark && entry.NumImpostors > 0)
-                    {
-                        builder.Append(ImpostorMark);
-                    }
-                    builder.Append(DestroyableSingleton<TranslationController>.Instance.GetString(entry.Room));
-                    builder.Append(": ");
-                    builder.Append(entry.TotalPlayers);
-                    if (canSeeDeadMark && entry.NumDeadBodies > 0)
-                    {
-                        builder.Append('(').Append(GetString("Deadbody"));
-                        builder.Append('×').Append(entry.NumDeadBodies).Append(')');
-                    }
-                    NameAddmin.Add(list[index].PlayerId, builder.ToString());
-                    foreach (var data in NameAddmin)
-                    {
-                        text += $"{data.Key} : {data.Value}";
-                    }
-
-                    builder.Clear();
-                    index++;
-                }
-                foreach (var data in NameAddmin)
-                {
-                    text += $"{data.Key} : {data.Value}";
-                }
-                if (oldtext != text && AmongUsClient.Instance.AmHost) UtilsNotifyRoles.NotifyRoles(SpecifySeer: Player);
-            }
-        }
-        // 古い通知の削除処理 Mod入りは自分でやる
+        // 計算はホストと、Modを入れたイビルハッカー本人だけが行う
         if (!AmongUsClient.Instance.AmHost && Player != PlayerControl.LocalPlayer)
         {
             return;
         }
+        if (GameStates.Intro || GameStates.CalledMeeting || GameStates.IsMeeting) return;
+
+        UpdateLiveAdmin();
+
         if (activeNotifies.Count <= 0)
         {
             return;
@@ -255,7 +185,7 @@ public sealed class EvilHacker : RoleBase, IImpostor, IKillFlashSeeable
         // NotifyRolesを実行するかどうかのフラグ
         var doNotifyRoles = false;
         // 古い通知があれば削除
-        foreach (var notify in activeNotifies)
+        foreach (var notify in activeNotifies.ToArray())
         {
             if (DateTime.Now - notify.CreatedAt > NotifyDuration)
             {
@@ -268,41 +198,127 @@ public sealed class EvilHacker : RoleBase, IImpostor, IKillFlashSeeable
             UtilsNotifyRoles.NotifyRoles(SpecifySeer: Player);
         }
     }
+    /// <summary>
+    /// 常時アドミン情報を0.25秒ごとに作り直し、変わっていれば名前を更新する
+    /// </summary>
+    private void UpdateLiveAdmin()
+    {
+        if (Time.time < nextLiveAdminUpdate) return;
+        nextLiveAdminUpdate = Time.time + LiveAdminInterval;
+
+        // クライアントMOD表示で MOD を入れているイビルハッカーは、文字ではなくマップのアドミン表示で見る(ClientModAdminMapPatch)
+        var text = Player.IsAlive() && !AddOns.Common.Amnesia.CheckAbilityreturn(Player) && !Options.UseClientModUI(Player) ? BuildLiveAdminText() : "";
+        if (text == liveAdminText) return;
+        liveAdminText = text;
+
+        // Modなしのイビルハッカーにはホストが名前を書き換えて届ける(Mod入りは自分の画面下に表示される)
+        if (AmongUsClient.Instance.AmHost)
+        {
+            // 変わるたびに送るので、自分の名前だけを送り直して通信を軽くする
+            UtilsNotifyRoles.NotifyRoles(OnlyMeName: true, SpecifySeer: Player);
+        }
+    }
+    /// <summary>名前の下に出す短いアドミン表示(3部屋ごとに改行)</summary>
+    private static string BuildLiveAdminText()
+    {
+        // 通信妨害中でも見える(本物のアドミンとは違う、イビルハッカーの強み)
+        var entries = GetVisibleEntries(AdminProvider.CalculateAdmin());
+        if (entries.Count == 0)
+        {
+            return $"<#9aa4b5>{GetString("EvilHackerAdminEmpty")}</color>";
+        }
+        var builder = new StringBuilder("<#8cffff>");
+        for (var i = 0; i < entries.Count; i++)
+        {
+            if (i > 0) builder.Append(i % 3 == 0 ? "\n" : "  ");
+            builder.Append(FormatEntry(entries[i], compact: true));
+        }
+        builder.Append("</color>");
+        return builder.ToString();
+    }
+    /// <summary>
+    /// 先頭に会議ボタンのある部屋(誰もいなくても出す)、続けて誰かがいる部屋を人数の多い順に並べる
+    /// </summary>
+    private static List<AdminProvider.AdminEntry> GetVisibleEntries(SortedDictionary<SystemTypes, AdminProvider.AdminEntry> admins)
+    {
+        var buttonRoom = GetButtonRoom();
+        var list = admins.Values
+            .Where(entry => entry.TotalPlayers > 0 && entry.Room != buttonRoom)
+            .OrderByDescending(entry => entry.TotalPlayers)
+            .ThenBy(entry => (int)entry.Room)
+            .ToList();
+        if (buttonRoom is SystemTypes room && admins.TryGetValue(room, out var buttonEntry))
+        {
+            list.Insert(0, buttonEntry);
+        }
+        return list;
+    }
+    /// <summary>今のマップで会議ボタンがある部屋</summary>
+    private static SystemTypes? GetButtonRoom()
+        => (MapNames)Main.NormalOptions.MapId switch
+        {
+            MapNames.Skeld or MapNames.Dleks or MapNames.MiraHQ => SystemTypes.Cafeteria,
+            MapNames.Polus => SystemTypes.Office,
+            MapNames.Airship or MapNames.Fungle => SystemTypes.MeetingRoom,
+            _ => null,
+        };
+    /// <summary>
+    /// 1部屋分の表示を作る
+    /// </summary>
+    /// <param name="compact">trueなら名前の下用の短い表記、falseならチャット用の表記</param>
+    private static string FormatEntry(AdminProvider.AdminEntry entry, bool compact)
+    {
+        var builder = new StringBuilder(32);
+        // 会議ボタンのある部屋には先頭にボタンマークを付ける
+        if (entry.Room == GetButtonRoom())
+        {
+            builder.Append(ButtonMark);
+        }
+        // インポスターがいるなら星マークを付ける
+        if (canSeeImpostorMark && entry.NumImpostors > 0)
+        {
+            builder.Append(ImpostorMark);
+        }
+        // 部屋名と合計プレイヤー数を表記
+        builder.Append(DestroyableSingleton<TranslationController>.Instance.GetString(entry.Room));
+        builder.Append(compact ? "" : ": ");
+        builder.Append(entry.TotalPlayers);
+        // 死体があったら死体の数を書く
+        if (canSeeDeadMark && entry.NumDeadBodies > 0)
+        {
+            builder.Append('(').Append(GetString("Deadbody"));
+            builder.Append('×').Append(entry.NumDeadBodies).Append(')');
+        }
+        return builder.ToString();
+    }
+    public override string GetLowerText(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)
+    {
+        seen ??= seer;
+        // クライアントMOD表示の MOD 入りの本人には文字のアドミンを出さない(マップで見る)
+        if (isForMeeting || seer != Player || seen != Player || liveAdminText == "" || Options.UseClientModUI(seer))
+        {
+            return "";
+        }
+        return isForHud ? liveAdminText : $"<size=60%>{liveAdminText}</size>";
+    }
     public override string GetSuffix(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false)
     {
         seen ??= seer;
-        var adminInfoText = "";
-        if (CanseeTaskTurn || isForMeeting)
-        {
-            if (!NameAddmin.TryGetValue(seen.PlayerId, out var Admin)) return "";
-            adminInfoText = "<color=#8cffff><size=1.5>" + Admin + "</color></size>";
-        }
         if (!canSeeMurderRoom || seer != Player || seen != Player || activeNotifies.Count <= 0)
         {
-            return adminInfoText += base.GetSuffix(seer, seen, isForMeeting);
+            return base.GetSuffix(seer, seen, isForMeeting);
         }
         var roomNames = activeNotifies.Select(notify => DestroyableSingleton<TranslationController>.Instance.GetString(notify.Room));
-        return adminInfoText += Utils.ColorString(Color.green, $"{GetString("MurderNotify")}: {string.Join(", ", roomNames)}");
+        return Utils.ColorString(Color.green, $"{GetString("MurderNotify")}: {string.Join(", ", roomNames)}");
     }
     public bool? CheckKillFlash(MurderInfo info) =>
         canSeeKillFlash && !info.IsSuicide && !info.IsAccident && info.AttemptKiller.IsTeammate(Player);
 
-    public override void ApplyGameOptions(IGameOptions opt)
-    {
-        AURoleOptions.ShapeshifterCooldown = 1f;
-    }
-    public override bool CheckShapeshift(PlayerControl target, ref bool shouldAnimate)
-    {
-        shouldAnimate = false;
-        return false;
-    }
-    public override string GetAbilityButtonText() => GetString("EvilHackerAbility");
-    public override bool OverrideAbilityButton(out string text)
-    {
-        text = "EvilHacker_ability";
-        return true;
-    }
     public static readonly string ImpostorMark = "★".Color(Palette.ImpostorRed);
+    /// <summary>会議ボタンのある部屋の印(赤い丸ボタン)</summary>
+    public static readonly string ButtonMark = "◎".Color(Palette.ImpostorRed);
+    /// <summary>常時アドミン情報を更新する間隔(秒)</summary>
+    private const float LiveAdminInterval = 0.25f;
     /// <summary>相方がキルしたときに名前の下に通知を表示する長さ</summary>
     private static readonly TimeSpan NotifyDuration = TimeSpan.FromSeconds(10);
 

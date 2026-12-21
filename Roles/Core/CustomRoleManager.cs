@@ -8,11 +8,9 @@ using HarmonyLib;
 using AmongUs.GameOptions;
 
 using TownOfHost.Roles.Core.Interfaces;
-using TownOfHost.Roles.AddOns.Common;
 using TownOfHost.Roles.Ghost;
+using TownOfHost.Roles.AddOns.Common;
 using TownOfHost.Roles.Crewmate;
-using TownOfHost.Roles.Impostor;
-using TownOfHost.Modules;
 using TownOfHost.Roles.Vanilla;
 using TownOfHost.Roles.AddOns.Neutral;
 using TownOfHost.Roles.AddOns.Impostor;
@@ -74,6 +72,12 @@ public static class CustomRoleManager
         {
             return false;
         }
+        // TOHW: お笑い番長にツッコミを入れられて動揺している間はキルできない
+        if (force != true && TownOfHost.Roles.Crewmate.ComedyBoss.IsStunned(attemptKiller))
+        {
+            Logger.Info($"{attemptKiller.GetNameWithRole().RemoveHtmlTags()} は動揺しているのでキルできない", "CheckMurder");
+            return false;
+        }
 
         var killerRole = attemptKiller.GetRoleClass();
         var targetRole = attemptTarget.GetRoleClass();
@@ -84,13 +88,6 @@ public static class CustomRoleManager
         {
             if (killer.IsKiller)
             {
-                if (killerRole is EarnestWolf earnestWolf)//最優先
-                {
-                    if (Amnesia.CheckAbility(attemptKiller))
-                        if (earnestWolf.OnCheckMurderAsEarnestWolf(info))
-                            return true;
-                }
-
                 if (targetRole != null && info.DontRoleAbility is not true)
                 {
                     if (Amnesia.CheckAbility(attemptTarget))
@@ -104,15 +101,6 @@ public static class CustomRoleManager
                     }
                 }
 
-                if (AsistingAngel.Guard)
-                {
-                    if (attemptTarget == AsistingAngel.Asist)
-                    {
-                        GuardreasonNumber = 2;
-                        info.GuardPower = 1;
-                        Achievements.RpcCompleteAchievement(AsistingAngel.AsistingAngelId, 0, AsistingAngel.achievements[0]);
-                    }
-                }
                 //守護天使ちゃんの天使チェック
                 if (GuardianAngel.GuardianAngelGuarding.ContainsKey(attemptTarget.PlayerId))
                 {
@@ -202,10 +190,6 @@ public static class CustomRoleManager
                         if (GuardianAngel.GuardianAngelGuarding.ContainsKey(attemptTarget.PlayerId))
                             GuardianAngel.GuardianAngelGuarding[attemptTarget.PlayerId] = (999f, owner);
                         break;
-                    case 2://AsistingAngel
-                        UtilsGameLog.AddGameLog($"AsistingAngel", UtilsName.GetPlayerColor(PlayerCatch.AllPlayerControls.FirstOrDefault(x => x.Is(CustomRoles.AsistingAngel)))
-                        + ":  " + string.Format(Translator.GetString("GuardMaster.Guard"), UtilsName.GetPlayerColor(attemptKiller, true)));
-                        break;
                     case 3://Role
                         break;
                     case 4:
@@ -233,13 +217,11 @@ public static class CustomRoleManager
                     {
                         appearanceKiller.RpcSetRoleDesync(RoleTypes.Viper, pc.GetClientId());
                     }
-                Achievements.RpcCompleteAchievement(appearanceKiller.PlayerId, 1, Viper.achievements[0]);
             }
             if (info.DontRoleAbility is false)
             {
                 if (appearanceTarget.GetCustomRole().GetRoleInfo()?.BaseRoleType.Invoke() == RoleTypes.Noisemaker)
                 {
-                    Achievements.RpcCompleteAchievement(appearanceTarget.PlayerId, 0, Noisemaker.achievements[0]);
                     if (AmongUsClient.Instance.AmHost)
                         foreach (var pc in PlayerCatch.AllPlayerControls)
                         {
@@ -248,24 +230,6 @@ public static class CustomRoleManager
                             else
                                 appearanceTarget.RpcSetRoleDesync(RoleTypes.Noisemaker, pc.GetClientId());
                         }
-                }
-            }
-            if (GhostNoiseSender.Nois.ContainsValue(appearanceTarget.PlayerId))
-            {
-                if (AmongUsClient.Instance.AmHost)
-                {
-                    foreach (var gn in GhostNoiseSender.Nois.Where(n => n.Value == appearanceTarget.PlayerId))
-                    {
-                        Achievements.RpcCompleteAchievement(gn.Key, 0, GhostNoiseSender.achievements[0]);
-                    }
-                    foreach (var pc in PlayerCatch.AllPlayerControls)
-                    {
-                        if (pc == PlayerControl.LocalPlayer)
-                            appearanceTarget.StartCoroutine(appearanceTarget.CoSetRole(RoleTypes.Noisemaker, true));
-                        else
-                            appearanceTarget.RpcSetRoleDesync(RoleTypes.Noisemaker, pc.GetClientId());
-                        appearanceTarget.SyncSettings();
-                    }
                 }
             }
 
@@ -281,7 +245,7 @@ public static class CustomRoleManager
                 foreach (var pc in PlayerCatch.AllPlayerControls)
                 {
                     if (pc.IsModClient()) continue;
-                    if (pc.PlayerId == info.AppearanceKiller.PlayerId || (pc.GetCustomRole().IsImpostor() && !pc.Is(CustomRoles.OneWolf)) || pc.GetCustomRole() is CustomRoles.Egoist) continue;
+                    if (pc.PlayerId == info.AppearanceKiller.PlayerId || (pc.GetCustomRole().IsImpostor() && !pc.Is(CustomRoles.OneWolf))) continue;
                     _ = new LateTask(() => info.AppearanceKiller.RpcSetRoleDesync(RoleTypes.Crewmate, pc.GetClientId()), 0.5f, "SetCrew", true); ;
                 }
             }
@@ -353,8 +317,6 @@ public static class CustomRoleManager
         {
             data.LoversSuicide(attemptTarget.PlayerId);
         }
-        Lovers.MadonnLoversSuicide(attemptTarget.PlayerId);
-        Lovers.OneLoveSuicide(attemptTarget.PlayerId);
         OneWolf.OnMurderPlayer(info);
 
         //以降共通処理
@@ -377,15 +339,11 @@ public static class CustomRoleManager
         PlayerCatch.CountAlivePlayers(true);
 
         Utils.TargetDies(info);
-        MurderMystery.CheckDeath(attemptTarget);
         AllActiveRoles.Do(role => role.Value.OnDead(attemptTarget));
 
         //サドンデスの初手キル処理なので、バウハン等の影響受けないように限定にしておく
-        if (SuddenDeathMode.NowSuddenDeathMode && appearanceKiller.GetPlayerState().Is10secKillButton)
-            appearanceKiller.ResetKillCooldown();
         UtilsOption.SyncAllSettings();
         UtilsNotifyRoles.NotifyRoles();
-        CheckGetNomalAchievement.OnMurderPlayer(info);
         //サブロールは表示めんどいしながいから省略★
         if (PlayerState.GetByPlayerId(appearanceTarget.PlayerId).DeathReason != CustomDeathReason.Guess && !GameStates.CalledMeeting)
         {
@@ -393,15 +351,8 @@ public static class CustomRoleManager
             if (appearanceKiller != appearanceTarget) UtilsGameLog.AddGameLogsub($"\n\t⇐ {UtilsName.GetPlayerColor(appearanceKiller, true)}({UtilsRoleText.GetTrueRoleName(appearanceKiller.PlayerId, false)})");
         }
 
-        if (Options.CurrentGameMode is CustomGameMode.HideAndSeek && targetState.MainRole is CustomRoles.HASTroll)
-        {
-            CustomWinnerHolder.ResetAndSetWinner(CustomWinner.HASTroll);
-            CustomWinnerHolder.WinnerIds.Add(appearanceTarget.PlayerId);
-        }
-
         if (info.IsFakeSuicide || info.IsSuicide) return;
 
-        //if (info.AppearanceKiller.PlayerId == info.AttemptKiller.PlayerId)
         if (killerrole is IUsePhantomButton usePhantomButton)
         {
             usePhantomButton.Init(appearanceKiller);
@@ -418,17 +369,8 @@ public static class CustomRoleManager
 
                 if (AmongUsClient.Instance.AmHost)
                 {
-                    if (appearanceKiller.PlayerId != PlayerControl.LocalPlayer.PlayerId)
-                        appearanceKiller.RpcSetRoleDesync(roleinfo.BaseRoleType.Invoke(), appearanceKiller.GetClientId());
-                    else if (appearanceKiller.PlayerId == PlayerControl.LocalPlayer.PlayerId)
-                    {
-                        if (roleinfo?.IsDesyncImpostor == true && roleinfo?.BaseRoleType?.Invoke() != RoleTypes.Impostor)
-                            RoleManager.Instance.SetRole(PlayerControl.LocalPlayer, roleinfo.BaseRoleType.Invoke());
-                        else if (roleinfo?.BaseRoleType.Invoke() == RoleTypes.Shapeshifter)
-                        {
-                            RoleManager.Instance.SetRole(PlayerControl.LocalPlayer, RoleTypes.Shapeshifter);
-                        }
-                    }
+                    //ホスト自身も含めて本来の役職タイプに戻す (自分宛てはRpcSetRoleDesync内でローカル適用)
+                    appearanceKiller.RpcSetRoleDesync(roleinfo.BaseRoleType.Invoke(), appearanceKiller.GetClientId());
                     appearanceKiller.ResetKillCooldown();
                     _ = new LateTask(() =>
                     {
@@ -534,7 +476,6 @@ public static class CustomRoleManager
                 case CustomRoles.Watching: Watching.Add(pc.PlayerId); break;
                 case CustomRoles.Speeding: Speeding.Add(pc.PlayerId); break;
                 case CustomRoles.Moon: Moon.Add(pc.PlayerId); break;
-                case CustomRoles.Guesser: Guesser.Add(pc.PlayerId); break;
                 case CustomRoles.Lighting: Lighting.Add(pc.PlayerId); break;
                 case CustomRoles.Tiebreaker: Tiebreaker.Add(pc.PlayerId); break;
                 case CustomRoles.Management: Management.Add(pc.PlayerId); break;
@@ -542,7 +483,6 @@ public static class CustomRoleManager
                 case CustomRoles.Serial: Serial.Add(pc.PlayerId); break;
                 case CustomRoles.PlusVote: PlusVote.Add(pc.PlayerId); break;
                 case CustomRoles.Opener: Opener.Add(pc.PlayerId); break;
-                //case CustomRoles.AntiTeleporter: AntiTeleporter.Add(pc.PlayerId); break;
                 case CustomRoles.Revenger: Revenger.Add(pc.PlayerId); break;
                 case CustomRoles.Seeing: Seeing.Add(pc.PlayerId); break;
                 case CustomRoles.Guarding: Guarding.Add(pc.PlayerId); break;
@@ -560,6 +500,7 @@ public static class CustomRoleManager
                 case CustomRoles.Slacker: Slacker.Add(pc.PlayerId); break;
                 case CustomRoles.Elector: Elector.Add(pc.PlayerId); break;
                 case CustomRoles.Amnesia: Amnesia.Add(pc.PlayerId); break;
+                case CustomRoles.Workhorse: TownOfHost.Roles.AddOns.Crewmate.Workhorse.Add(pc.PlayerId); break;
                 case CustomRoles.News: News.Add(pc.PlayerId); break;
                 case CustomRoles.Sunglasses: Sunglasses.Add(pc.PlayerId); break;
 
@@ -567,16 +508,7 @@ public static class CustomRoleManager
                 case CustomRoles.OneWolf: OneWolf.Add(pc.PlayerId); break;
                 case CustomRoles.Stack: Stack.Add(pc.PlayerId); break;
 
-                case CustomRoles.Ghostbuttoner: Ghostbuttoner.Add(pc.PlayerId); break;
-                case CustomRoles.GhostNoiseSender: GhostNoiseSender.Add(pc.PlayerId); break;
-                case CustomRoles.GhostReseter: GhostReseter.Add(pc.PlayerId); break;
-                case CustomRoles.GhostRumour: GhostRumour.Add(pc.PlayerId); break;
                 case CustomRoles.GuardianAngel: GuardianAngel.Add(pc.PlayerId); break;
-                case CustomRoles.DemonicTracker: DemonicTracker.Add(pc.PlayerId); break;
-                case CustomRoles.DemonicVenter: DemonicVenter.Add(pc.PlayerId); break;
-                case CustomRoles.DemonicCrusher: DemonicCrusher.Add(pc.PlayerId); break;
-                case CustomRoles.DemonicSupporter: DemonicSupporter.Add(pc.PlayerId); break;
-                case CustomRoles.AsistingAngel: AsistingAngel.Add(pc.PlayerId); break;
                 case CustomRoles.SpiritGuide: SpiritGuide.Add(pc.PlayerId); break;
             }
         }
@@ -737,10 +669,6 @@ public class MurderInfo
     /// 遠距離キル代わりの疑似自殺
     /// </summary>
     public bool IsFakeSuicide => AppearanceKiller.PlayerId == AppearanceTarget.PlayerId;
-    /// <summary>
-    /// キルができる状態か
-    /// </summary>
-    public bool IsCanKilling => !CheckHasGuard() && !IsSuicide && !IsFakeSuicide && DoKill && CanKill && !IsAccident;
     public CustomDeathReason DeathReason;
     public MurderInfo(PlayerControl attemptKiller, PlayerControl attemptTarget, PlayerControl appearanceKiller, PlayerControl appearancetarget, bool? DontRoleAbility = false, int Killpower = 1, int guardpower = 0, CustomDeathReason deathReason = CustomDeathReason.Kill)
     {
@@ -799,91 +727,34 @@ public class SubRoleRPCSender : IDisposable
 public enum CustomRoles
 {//Default
     Crewmate = 0,
-    //Impostor(Vanilla)
     Impostor,
     Shapeshifter,
     Phantom,
     Viper,
     //Impostor
-    BountyHunter,
-    FireWorks,
     Mafia,
     SerialKiller,
-    ShapeMaster,
-    Sniper,
     Vampire,
     Witch,
-    Warlock,
-    Mare,
     Penguin,
-    Puppeteer,
-    TimeThief,
     EvilTracker,
-    Stealth,
-    NekoKabocha,
     EvilHacker,
     Insider,
     //TOH-k
     Bomber,
     TeleportKiller,
-    AntiReporter,
-    Tairou,
     Evilgambler,
-    Notifier,
-    Magician,
-    Decrescendo,
-    Curser,
-    Alien,
-    AlienHijack,
-    SpeedStar,
-    EvilTeller,
-    Limiter,
-    ProgressKiller,
     Mole,
-    EvilAddoer,
-    Reloader,
-    Jumper,
-    EarnestWolf,
-    Amnesiac,
-    Camouflager,
     ConnectSaver,
-    EvilSatellite,
-    ProBowler,
     EvilMaker,
-    Eraser,
-    QuickKiller,
-    CharismaStar,
-    Ballooner,
-    BorderKiller,
-    ShapeKiller,
-    Archer,
-    Assassin,
     EvilBlender,
-    UnFortuner,
-    Bloodlust,
-    EvilButtoner,
     //DEBUG only Impostor
     //Madmate
-    MadGuardian,
     Madmate,
     MadSnitch,
-    MadAvenger,
     SKMadmate,
     //TOH-k
-    MadJester,
-    MadTeller,
-    MadBait,
-    MadReduced,
-    MadWorker,
-    MadTracker,
-    MadChanger,
-    MadSuicide,
-    MadBetrayer,
-    Nue,
-    MadHacker,
-    MadWare,
     //DEBUG only Madmate
-    //Crewmate(Vanilla)
     Engineer,
     Scientist,
     Tracker,
@@ -897,111 +768,71 @@ public enum CustomRoles
     SabotageMaster,
     Sheriff,
     Snitch,
-    SpeedBooster,
-    Trapper,
     Dictator,
     Doctor,
     Seer,
-    TimeManager,
     //TOH-K
-    Gasp,
-    VentMaster,
-    ToiletFan,
     Bakery,
     FortuneTeller,
-    TaskStar,
     PonkotuTeller,
     UltraStar,
-    MeetingSheriff,
-    GuardMaster,
     Shyboy,
     Balancer,
     ShrineMaiden,
-    Comebacker,
-    WhiteHacker,
-    WolfBoy,
-    NiceAddoer,
     InSender,
-    Staff,
-    Efficient,
     Psychic,
     SwitchSheriff,
     NiceLogger,
-    Android,
-    King,
-    AmateurTeller,
-    Cakeshop,
-    Snowman,
-    Stolener,
-    VentOpener,
-    VentHunter,
-    Walker,
-    CandleLighter,
-    Express,
-    Inspector,
-    Fortuner,
-    AllArounder,
-    Observer,
-    Satellite,
-    Merlin,
     //DEBUG only Crewmate
-    Analyzer,
     //Neutral
     Arsonist,
-    Egoist,
     Jester,
-    Opportunist,
     PlagueDoctor,
     SchrodingerCat,
-    Terrorist,
-    Executioner,
     Jackal,
     //TOHk
-    Remotekiller,
     Chef,
-    JackalMafia,
-    CountKiller,
-    GrimReaper,
-    Madonna,
     Jackaldoll,
     Workaholic,
-    Monochromer,
-    DoppelGanger,
-    MassMedia,
-    Chameleon,
-    Banker,
-    BakeCat,
-    Emptiness,
-    JackalAlien,
-    CurseMaker,
-    PhantomThief,
     Fox,
-    Turncoat,
     Vulture,
-    SantaClaus,
-    Missioneer,
-    Strawdoll,
-    Fool,
-    JackalWolf,
     TaskPlayerB,
     //DEBUG only Neutral.
     //HideAndSeek
-    HASFox,
-    HASTroll,
-    MMArcher,
+    // [未使用] TOHW: かくれんぼ・マーダーミステリーは削除した(番号がずれないように残している)
     //GM
     GM,
     //Combination
-    Driver,
-    Braid,
-    Vega,
-    Altair,
+    //TOHW
+    PureLover,
+    Berserker,
+    HazyDetective,
+    HardWorker,
+    OddityHunter,
+    MadBreaker,
+    NiceGuesser,
+    EvilGuesser,
+    Electrician,
+    Sleeper,
+    PartyHost,
+    ComedyBoss,
+    ButtonFanatic,
+    Pragmatist,
+    VentWalker,
+    Scaredy,
+    HadouHo,
+    JackalHadouHo,
+    Tama,
+    SelfBomber,
+    NikuUdon,
+    AnalogVillager,
+    LadderBreaker,
+    TaskSheriff,
     // Sub-roll after 500
     NotAssigned = 500,
     LastImpostor,
     LastNeutral,
     Workhorse,
-    Twins,
     OneWolf,
     //第三属性
     Lovers, RedLovers, YellowLovers, BlueLovers, GreenLovers, WhiteLovers, PurpleLovers,
@@ -1047,19 +878,12 @@ public enum CustomRoles
 
     //MadmateGhost
 
-    DemonicCrusher,
-    DemonicTracker,
-    DemonicVenter,
-    DemonicSupporter,
     //CrewMateGhost
-    Ghostbuttoner,
-    GhostNoiseSender,
-    GhostReseter,
     GuardianAngel,
     SpiritGuide,
-    GhostRumour,
     //NeutralGhost
-    AsistingAngel,
+    //TOHW: 純愛者で結ばれた恋人
+    PureLovers,
 }
 public enum CustomRoleTypes
 {

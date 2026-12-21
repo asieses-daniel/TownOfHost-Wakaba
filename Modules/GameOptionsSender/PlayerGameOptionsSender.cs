@@ -9,11 +9,11 @@ using Mathf = UnityEngine.Mathf;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.AddOns.Impostor;
 using TownOfHost.Roles.AddOns.Neutral;
-using TownOfHost.Roles.Ghost;
 using static TownOfHost.Options;
 using TownOfHost.Roles.Core.Interfaces;
 using TownOfHost.Roles.AddOns.Common;
 using TownOfHost.Roles.Vanilla;
+using TownOfHost.Roles.Ghost;
 
 namespace TownOfHost.Modules
 {
@@ -178,7 +178,8 @@ namespace TownOfHost.Modules
                 opt.SetInt(Int32OptionNames.NumEmergencyMeetings, (int)state.NumberOfRemainingButtons);
 
                 var HasLithing = player.Is(CustomRoles.Lighting);
-                var HasMoon = player.Is(CustomRoles.Moon);
+                // TOHW: アナログ村人は停電の影響を受けない(ムーンと同じ)
+                var HasMoon = player.Is(CustomRoles.Moon) || role is CustomRoles.AnalogVillager;
                 var HasSunglasses = player.Is(CustomRoles.Sunglasses);
                 opt.SetFloat(FloatOptionNames.ImpostorLightMod, Main.DefaultImpostorVision);
                 opt.SetFloat(FloatOptionNames.CrewLightMod, Main.DefaultCrewmateVision);
@@ -189,7 +190,8 @@ namespace TownOfHost.Modules
                         AURoleOptions.ShapeshifterCooldown = DefaultShapeshiftCooldown.GetFloat();
                         AURoleOptions.ShapeshifterDuration = DefaultShapeshiftDuration.GetFloat();
                         break;
-                    case CustomRoleTypes.Madmate:
+                    // TOHW: マッドの設定はマッドスニッチだけに効く
+                    case CustomRoleTypes.Madmate when role is CustomRoles.MadSnitch:
                         AURoleOptions.EngineerCooldown = MadmateVentCooldown.GetFloat();
                         AURoleOptions.EngineerInVentMaxTime = MadmateVentMaxTime.GetFloat();
                         HasLithing |= MadmateHasLighting.GetBool();
@@ -197,17 +199,20 @@ namespace TownOfHost.Modules
                         if (MadmateCanSeeOtherVotes.GetBool())
                             opt.SetBool(BoolOptionNames.AnonymousVotes, false);
                         break;
-                }
-                if (role is CustomRoles.Egoist)
-                {
-                    AURoleOptions.ShapeshifterCooldown = DefaultShapeshiftCooldown.GetFloat();
-                    AURoleOptions.ShapeshifterDuration = DefaultShapeshiftDuration.GetFloat();
+                    // TOHW: マッドブレーカーはマッドブレーカーの設定を使う
+                    case CustomRoleTypes.Madmate when role is CustomRoles.MadBreaker:
+                        AURoleOptions.EngineerCooldown = TownOfHost.Roles.Madmate.MadBreaker.OptionVentCooldown.GetFloat();
+                        AURoleOptions.EngineerInVentMaxTime = TownOfHost.Roles.Madmate.MadBreaker.OptionVentMaxTime.GetFloat();
+                        HasLithing |= TownOfHost.Roles.Madmate.MadBreaker.OptionHasLighting.GetBool();
+                        HasMoon |= TownOfHost.Roles.Madmate.MadBreaker.OptionHasMoon.GetBool();
+                        if (TownOfHost.Roles.Madmate.MadBreaker.OptionCanSeeOtherVotes.GetBool())
+                            opt.SetBool(BoolOptionNames.AnonymousVotes, false);
+                        break;
                 }
                 var roleClass = player.GetRoleClass();
                 if (roleClass == null)
                 {
                     Logger.Error($"roleClassがnullだ", "Pl.BuildGameOptions");
-                    //    return opt;
                 }
 
                 if (player.Is(CustomRoles.MagicHand))
@@ -304,11 +309,6 @@ namespace TownOfHost.Modules
                     opt.SetInt(Int32OptionNames.NumEmergencyMeetings, 0);
                 }
 
-                if (CurrentGameMode is CustomGameMode.MurderMystery && MurderMystery.sabotage)
-                {
-                    opt.SetFloat(FloatOptionNames.ImpostorLightMod, role.IsImpostor() ? MurderMystery.ImpostorVision : MurderMystery.Crewvision);
-                    opt.SetFloat(FloatOptionNames.CrewLightMod, role.IsImpostor() ? MurderMystery.ImpostorVision : MurderMystery.Crewvision);
-                }
                 if (data.GiveSunglasses.GetBool())
                 {
                     opt.SetFloat(FloatOptionNames.ImpostorLightMod, opt.GetFloat(FloatOptionNames.ImpostorLightMod) * data.SunglassesVisionmagnification.GetFloat() * 0.01f);
@@ -319,7 +319,9 @@ namespace TownOfHost.Modules
                     opt.SetFloat(FloatOptionNames.ImpostorLightMod, opt.GetFloat(FloatOptionNames.ImpostorLightMod) * Sunglasses.SunglassesVisionmagnification.GetFloat() * 0.01f);
                     opt.SetFloat(FloatOptionNames.CrewLightMod, opt.GetFloat(FloatOptionNames.CrewLightMod) * Sunglasses.SunglassesVisionmagnification.GetFloat() * 0.01f);
                 }
-                AURoleOptions.EngineerCooldown = Mathf.Max(1.2f, AURoleOptions.EngineerCooldown);
+                // ベントで能力を使う役職のための下限。TOHW: マッドはベントを移動に使うだけなので、設定どおり(0秒なら待ちなし)にする
+                if (!role.IsMadmate())
+                    AURoleOptions.EngineerCooldown = Mathf.Max(1.2f, AURoleOptions.EngineerCooldown);
                 opt.BlackOut(state.IsBlackOut);
             }
             else
@@ -327,7 +329,7 @@ namespace TownOfHost.Modules
                 bool HaveWatching = player.Is(CustomRoles.Watching);
 
                 if (HasRoleAddon && data.GiveWatching.GetBool()) HaveWatching = true;
-                if ((GhostCanSeeOtherVotes.GetBool() || !GhostOptions.GetBool()) && !player.Is(CustomRoles.AsistingAngel) && (!player.IsGhostRole() || GhostRoleCanSeeOtherVotes.GetBool()))
+                if ((GhostCanSeeOtherVotes.GetBool() || !GhostOptions.GetBool()))
                     HaveWatching |= true;
                 if (HaveWatching is false)
                 {
@@ -339,26 +341,18 @@ namespace TownOfHost.Modules
                             case CustomRoles.LastNeutral: HaveWatching |= LastImpostor.GiveWatching.GetBool(); break;
                         }
                     }
-                    if (role.IsMadmate() && MadmateCanSeeOtherVotes.GetBool()) HaveWatching = true;
+                    if ((role is CustomRoles.MadSnitch && MadmateCanSeeOtherVotes.GetBool()) || (role is CustomRoles.MadBreaker && TownOfHost.Roles.Madmate.MadBreaker.OptionCanSeeOtherVotes.GetBool())) HaveWatching = true;
                 }
 
                 if (HaveWatching) opt.SetBool(BoolOptionNames.AnonymousVotes, false);
 
-                //幽霊役職用の奴
+                //幽霊役職用の奴(バニラ由来の守護天使・スピリットガイド)
                 if (player.IsGhostRole())
                 {
                     var gr = PlayerState.GetByPlayerId(player.PlayerId).GhostRole;
                     switch (gr)
                     {
-                        case CustomRoles.Ghostbuttoner: AURoleOptions.GuardianAngelCooldown = CoolDown(Ghostbuttoner.CoolDown.GetFloat()); break;
-                        case CustomRoles.GhostNoiseSender: AURoleOptions.GuardianAngelCooldown = CoolDown(GhostNoiseSender.CoolDown.GetFloat()); break;
-                        case CustomRoles.GhostReseter: AURoleOptions.GuardianAngelCooldown = CoolDown(GhostReseter.CoolDown.GetFloat()); break;
-                        case CustomRoles.GhostRumour: AURoleOptions.GuardianAngelCooldown = CoolDown(GhostRumour.CoolDown.GetFloat()); break;
                         case CustomRoles.GuardianAngel: AURoleOptions.GuardianAngelCooldown = CoolDown(GuardianAngel.CoolDown.GetFloat()); break;
-                        case CustomRoles.DemonicTracker: AURoleOptions.GuardianAngelCooldown = CoolDown(DemonicTracker.CoolDown.GetFloat()); break;
-                        case CustomRoles.DemonicCrusher: AURoleOptions.GuardianAngelCooldown = CoolDown(DemonicCrusher.CoolDown.GetFloat()); break;
-                        case CustomRoles.DemonicVenter: AURoleOptions.GuardianAngelCooldown = CoolDown(DemonicVenter.CoolDown.GetFloat()); break;
-                        case CustomRoles.AsistingAngel: AURoleOptions.GuardianAngelCooldown = CoolDown(AsistingAngel.GetNowCoolDown()); break;
                         case CustomRoles.SpiritGuide: AURoleOptions.SpiritGuideCooldownSeconds = CoolDown(SpiritGuide.CoolDown.GetFloat()); break;
                     }
                 }
@@ -377,14 +371,6 @@ namespace TownOfHost.Modules
             }
 
             //あっ、鬼さんは開始前見ちゃだめですよ?
-            if ((CurrentGameMode == CustomGameMode.HideAndSeek || IsStandardHAS) && HideAndSeekKillDelayTimer > 0)
-            {
-                opt.SetFloat(FloatOptionNames.ImpostorLightMod, 0f);
-                if (player.Is(CountTypes.Impostor))
-                {
-                    AURoleOptions.PlayerSpeedMod = Main.MinSpeed;
-                }
-            }
 
             MeetingTimeManager.ApplyGameOptions(opt);
 

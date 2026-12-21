@@ -32,6 +32,27 @@ namespace TownOfHost
                 Logger.Warn("WebHookの送信に失敗", nameof(Webhook));
             }
         }
+        /// <summary>TOHW: 文字と、添付ファイル(文字のファイル)を 1 つのメッセージで送る</summary>
+        public static void SendWithFile(string text, string fileName, string fileText)
+        {
+            if (Main.IsAndroid()) return;
+            ClientOptionsManager.CheckOptions();
+            if (ClientOptionsManager.WebhookUrl == "none" || !Main.UseWebHook.Value) return;
+            try
+            {
+                HttpClient httpClient = new();
+                using MultipartFormDataContent content = new();
+                content.Add(new StringContent(text, System.Text.Encoding.UTF8), "content");
+                var file = new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes(fileText));
+                file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
+                content.Add(file, "file", fileName);
+                httpClient.PostAsync(ClientOptionsManager.WebhookUrl, content).GetAwaiter().GetResult();
+            }
+            catch (Exception e)
+            {
+                Logger.Warn($"WebHookの送信に失敗: {e.Message}", nameof(Webhook));
+            }
+        }
         //参考元→https://github.com/Dolly1016/Nebula-Public/
         public static void SendResult(byte[] pngImage)
         {
@@ -56,21 +77,6 @@ namespace TownOfHost
 
     class Alert
     {
-        /*
-        public static void Send(string text, string name = "TownOfHost-K", string avatar = "https://cdn.discordapp.com/attachments/1219855613752774657/1254725875535183933/TabIcon_MainSettings.png?ex=667a8a08&is=66793888&hm=dc20a50c7cadab0a15a215c19abcde6006fbef9911299ab82e452b7cf5242f57&")
-        {
-            ClientOptionsManager.CheckOptions();
-            HttpClient httpClient = new();
-            Dictionary<string, string> strs = new()
-            {
-                { "content", text },
-                { "username", name },
-                { "avatar_url", avatar }
-            };
-            TaskAwaiter<HttpResponseMessage> awaiter = httpClient.PostAsync(
-                Main.DebugwebURL, new FormUrlEncodedContent(strs)).GetAwaiter();
-            awaiter.GetResult();
-        }*/
     }
 
     class Logger
@@ -145,16 +151,7 @@ namespace TownOfHost
             SendToFile(text, LogLevel.Message, tag, escapeCRLF, lineNumber, fileName);
         public static void Exception(Exception ex, string tag, [CallerLineNumber] int lineNumber = 0, [CallerFilePath] string fileName = "") =>
             SendToFile(ex.ToString(), LogLevel.Error, tag, false, lineNumber, fileName);
-        static float OldDate = -1;
-        public static void CheckElapsed(string tag)
-        {
-            var Nowdate = DateTime.Now;
-            var NowTime = Nowdate.Millisecond + Nowdate.Second * 1000 + Nowdate.Minute * 100000 + Nowdate.Hour * 10000000;
-            var elapsed = OldDate < 0 ? "null" : $"{NowTime - OldDate}";
 
-            SendToFile($"{DateTime.Now:HH.mm.ss.fff} ({elapsed})", LogLevel.Info, tag);
-            OldDate = Nowdate.Millisecond + Nowdate.Second * 1000 + Nowdate.Minute * 100000 + Nowdate.Hour * 10000000;
-        }
         public static void CurrentMethod([CallerLineNumber] int lineNumber = 0, [CallerFilePath] string fileName = "")
         {
             StackFrame stack = new(1);

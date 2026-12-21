@@ -8,14 +8,11 @@ using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using UnityEngine;
 
-using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using static TownOfHost.Utils;
 using static TownOfHost.Translator;
 using static TownOfHost.PlayerCatch;
 using static TownOfHost.UtilsRoleText;
-using TownOfHost.Attributes;
-using Rewired;
 
 namespace TownOfHost
 {
@@ -24,7 +21,7 @@ namespace TownOfHost
     {
         public static DirectoryInfo GetLogFolder(bool auto = false)
         {
-            var folder = Directory.CreateDirectory($"{Application.persistentDataPath}/TownOfHost_K/Logs");
+            var folder = Directory.CreateDirectory($"{Application.persistentDataPath}/{Main.DataFolderName}/Logs");
             if (auto)
             {
                 folder = Directory.CreateDirectory($"{folder.FullName}/AutoLogs");
@@ -65,7 +62,7 @@ namespace TownOfHost
             string t = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
             string subver = CredentialsPatch.Subver.RemoveHtmlTags();
             if (subver != "") subver = $"({subver})";
-            string fileName = $"{path}/TownOfHost_K-v{Main.PluginVersion}{subver}-{t}.log";
+            string fileName = $"{path}/{Main.DataFolderName}-v{Main.PluginVersion}{subver}-{t}.log";
             FileInfo file = new(@$"{Environment.CurrentDirectory}/BepInEx/LogOutput.log");
             var logFile = file.CopyTo(fileName);
             return logFile.FullName;
@@ -181,17 +178,8 @@ namespace TownOfHost
                     CustomWinnerColor = GetRoleColorCode(CustomRoles.Crewmate);
                     break;
                 //特殊勝利
-                case CustomWinner.Terrorist: barColor = Color.red; break;
                 case CustomWinner.Lovers: barColor = GetRoleColor(CustomRoles.Lovers); break;
-                case CustomWinner.RedLovers: barColor = GetRoleColor(CustomRoles.RedLovers); break;
-                case CustomWinner.YellowLovers: barColor = GetRoleColor(CustomRoles.YellowLovers); break;
-                case CustomWinner.BlueLovers: barColor = GetRoleColor(CustomRoles.BlueLovers); break;
-                case CustomWinner.GreenLovers: barColor = GetRoleColor(CustomRoles.GreenLovers); break;
-                case CustomWinner.WhiteLovers: barColor = GetRoleColor(CustomRoles.WhiteLovers); break;
-                case CustomWinner.PurpleLovers: barColor = GetRoleColor(CustomRoles.PurpleLovers); break;
-                case CustomWinner.MadonnaLovers: barColor = GetRoleColor(CustomRoles.MadonnaLovers); break;
-                case CustomWinner.OneLove: CustomWinnerText = ColorString(GetRoleColor(CustomRoles.OneLove), GetString("OneLoveWin")); barColor = GetRoleColor(CustomRoles.OneLove); break;
-                case CustomWinner.MilkyWay: var MilkyWayColor = StringHelper.CodeColor(Roles.Neutral.Vega.TeamColor); CustomWinnerText = ColorString(MilkyWayColor, GetString("TeamMilkyWay")); barColor = MilkyWayColor; break;
+                case CustomWinner.PureLovers: barColor = GetRoleColor(CustomRoles.PureLovers); break;
                 case CustomWinner.TaskPlayerB:
                     if (winnerList.Count is 0) break;
                     if (winnerList.Count == 1)
@@ -214,45 +202,6 @@ namespace TownOfHost
                         }
                     }
                     break;
-                case CustomWinner.SuddenDeathRed:
-                    WinText = "Game Over";
-                    winColor = ModColors.Red;
-                    barColor = ModColors.Red;
-                    CustomWinnerText = GetString("SuddenDeathRed");
-                    CustomWinnerColor = ModColors.codered;
-                    break;
-
-                case CustomWinner.SuddenDeathBlue:
-                    WinText = "Game Over";
-                    winColor = ModColors.Blue;
-                    barColor = ModColors.Blue;
-                    CustomWinnerText = GetString("SuddenDeathBlue");
-                    CustomWinnerColor = ModColors.codeblue;
-                    break;
-
-                case CustomWinner.SuddenDeathYellow:
-                    WinText = "Game Over";
-                    winColor = ModColors.Yellow;
-                    barColor = ModColors.Yellow;
-                    CustomWinnerText = GetString("SuddenDeathYellow");
-                    CustomWinnerColor = ModColors.codeyellow;
-                    break;
-
-                case CustomWinner.SuddenDeathGreen:
-                    WinText = "Game Over";
-                    winColor = ModColors.Green;
-                    barColor = ModColors.Green;
-                    CustomWinnerText = GetString("SuddenDeathGreen");
-                    CustomWinnerColor = ModColors.codegreen;
-                    break;
-
-                case CustomWinner.SuddenDeathPurple:
-                    WinText = "Game Over";
-                    winColor = ModColors.Purple;
-                    barColor = ModColors.Purple;
-                    CustomWinnerText = GetString("SuddenDeathPurple");
-                    CustomWinnerColor = ModColors.codepurple;
-                    break;
                 //廃村処理
                 case CustomWinner.Draw:
                     WinText = GetString("ForceEnd");
@@ -270,26 +219,12 @@ namespace TownOfHost
                     CustomWinnerColor = StringHelper.ColorCode(Color.gray);
                     break;
             }
-            if (CustomWinnerHolder.WinnerTeam is not CustomWinner.None and not CustomWinner.Draw)
-                if (SuddenDeathMode.NowSuddenDeathMode && !SuddenDeathMode.NowSuddenDeathTemeMode)
-                {
-                    var winnerRole = (CustomRoles)CustomWinnerHolder.WinnerTeam;
-                    var winner = CustomWinnerHolder.WinnerIds.FirstOrDefault();
-                    var color = Color.white;
-                    if (Main.PlayerColors.TryGetValue(winner, out var co)) color = co;
-                    WinText = "Game Over";
-                    winColor = color;
-                    barColor = color;
-                    var name = "";
-                    if (Main.AllPlayerNames.ContainsKey(winner)) name = ColorString(Main.PlayerColors[winner], Main.AllPlayerNames[winner]);
-                    CustomWinnerText = "<size=60%>" + name + ColorString(GetRoleColor(winnerRole), $"({GetRoleName(winnerRole)})") + $"{GetString("Win")}</size>";
-                }
 
             foreach (var role in CustomWinnerHolder.AdditionalWinnerRoles)
             {
                 AdditionalWinnerText.Append('＆').Append(ColorString(GetRoleColor(role), GetRoleName(role)));
             }
-            if (CustomWinnerHolder.WinnerTeam is not CustomWinner.Draw and not CustomWinner.None and not CustomWinner.OneLove && !SuddenDeathMode.NowSuddenDeathMode)
+            if (CustomWinnerHolder.WinnerTeam is not CustomWinner.Draw and not CustomWinner.None and not CustomWinner.OneLove)
             {
                 CustomWinnerText = $"<{CustomWinnerColor}>{CustomWinnerText}{AdditionalWinnerText}{GetString("Win")}</color>";
             }
@@ -382,10 +317,6 @@ namespace TownOfHost
             if (Options.ExChatMonochrome.GetBool() || IsMonochrome) text = text.RemoveColorTags();
             SendMessage(text, PlayerId, checkl: true, setsize: true);
         }
-        public static void ShowLastWins(byte PlayerId = byte.MaxValue)
-        {
-            SendMessage("<size=0>", PlayerId, $"{SetEverythingUpPatch.LastWinsText}");
-        }
         public static void ShowKillLog(byte PlayerId = byte.MaxValue, bool IsMonochrome = false)
         {
             if (GameStates.IsInGame)
@@ -409,11 +340,6 @@ namespace TownOfHost
                     {
                         case CustomWinner.Draw: meg = GetString("ForceEnd"); break;
                         case CustomWinner.None: meg = GetString("EveryoneDied"); break;
-                        case CustomWinner.SuddenDeathRed: meg = GetString("SuddenDeathRed"); winnerColor = ModColors.Red; break;
-                        case CustomWinner.SuddenDeathBlue: meg = GetString("SuddenDeathBlue"); winnerColor = ModColors.Blue; break;
-                        case CustomWinner.SuddenDeathYellow: meg = GetString("SuddenDeathYellow"); winnerColor = ModColors.Yellow; break;
-                        case CustomWinner.SuddenDeathGreen: meg = GetString("SuddenDeathGreen"); winnerColor = ModColors.Green; break;
-                        case CustomWinner.SuddenDeathPurple: meg = GetString("SuddenDeathPurple"); winnerColor = ModColors.Purple; break;
                     }
 
                     var Star = "★";
@@ -423,41 +349,6 @@ namespace TownOfHost
                     SendMessage(send.RemoveDeltext("<b>").RemoveDeltext("</b>"), PlayerId, checkl: true, setsize: true);
                     break;
                 }
-            }
-            //SendMessage(/*EndGamePatch.KillLog*/, PlayerId);
-        }
-        public static void ShowAchievement(byte playerid)
-        {
-            if (GameStates.IsInGame)
-            {
-                SendMessage(GetString("CantUse.Achievement"), playerid);
-                return;
-            }
-            var key = playerid.GetPlayerControl().GetClient()?.ProductUserId ?? $"{GetPlayerInfoById(playerid).GetLogPlayerName()}";
-            if (Achievements.AllPlayerAchievements.TryGetValue(key, out var achievements) && achievements?.Count is not null and not 0)
-            {
-                var text = GetString("Achievement") + "<size=80%>";
-                foreach (var achievement in achievements)
-                {
-                    var mark = "";
-                    var color = "";
-                    switch (achievement.Difficulty)
-                    {
-                        case 0: mark += "◎"; color = "<#674020>"; break;
-                        case 1: mark += "◆"; color = "<#aacbf7>"; break;
-                        case 2: mark += "★"; color = "<#ffea4e>"; break;
-                        case 3: mark += "ф"; color = "<#17f7aa>"; break;
-                    }
-                    text += $"\n{color}{mark}" + "  ";
-                    text += $"～{Achievements.GetAchievementNames(achievement, "Title")}～</color>" +
-                    (achievement.role is CustomRoles.NotAssigned ? "" : $"<size=60%>({GetRoleColorAndtext(achievement.role)})</size>");
-                    text += $"<size=60%>{Achievements.GetAchievementNames(achievement, "Info")}</size>";
-                }
-                SendMessage(text, playerid);
-            }
-            else
-            {
-                SendMessage(GetString("Null.Achievement"), playerid);
             }
         }
         public static void Reset()
@@ -500,101 +391,131 @@ namespace TownOfHost
     #region WebHook
     public static class UtilsWebHook
     {
-        public static void WH_ShowActiveRoles()
+        /// <summary>
+        /// TOHW: 試合結果を文字にする(勝った陣営と、終了時の役職一覧)。ウェブフックで画像と一緒に送る
+        /// </summary>
+        public static string ResultText()
         {
-            StringBuilder sb;
-            if (GameModeManager.IsStandardClass())
+            string Plain(string t) => (t ?? "").RemoveHtmlTags().Trim();
+            // 等幅で見たときの幅(全角 = 2、半角 = 1)
+            int Width(string t) => t.Sum(ch => ch < 0x100 || (ch >= 0xff61 && ch <= 0xff9f) ? 1 : 2);
+            // 幅がそろうよう、後ろを空白で埋める(全角の空白で埋め、1 つ余ったら半角の空白)
+            string Pad(string t, int width)
             {
+                var rest = width - Width(t);
+                if (rest <= 0) return t;
+                return t + new string('　', rest / 2) + (rest % 2 == 1 ? " " : "");
+            }
 
-                sb = new StringBuilder("```cs\n").Append(GetString("Roles")).Append(':');
-                sb.AppendFormat("\n# {0}:{1}", GetRoleName(CustomRoles.GM), Options.EnableGM.GetString().RemoveHtmlTags());
-                CustomRoleTypes? rr = null;//☆インポスターも表示させるため
-                foreach (CustomRoles role in EnumHelper.GetAllValues<CustomRoles>())
-                {
-                    if (role is CustomRoles.GM or CustomRoles.NotAssigned) continue;
-                    if (rr == null && rr != role.GetCustomRoleTypes() && role.IsEnable())
-                    {
-                        rr = role.GetCustomRoleTypes();
-                        if (role.IsSubRole())
-                            sb.AppendFormat($"\n☆{GetString("Addons")}");
-                        else
-                        {
-                            sb.AppendFormat($"\n☆{GetString($"{rr}")}");
-                        }
-                    }
-                    if (role is CustomRoles.HASFox or CustomRoles.HASTroll) continue;
-                    var mark = "〇";
-                    switch (role.GetCustomRoleTypes())
-                    {
-                        case CustomRoleTypes.Impostor: mark = "Ⓘ"; break;
-                        case CustomRoleTypes.Crewmate: mark = "Ⓒ"; break;
-                        case CustomRoleTypes.Madmate: mark = "Ⓜ"; break;
-                        case CustomRoleTypes.Neutral: mark = "Ⓝ"; break;
-                    }
-                    if (role.IsSubRole())
-                    {
-                        if (role.IsBuffAddon()) mark = "Ⓐ";
-                        else if (role.IsDebuffAddon()) mark = "Ⓓ";
-                        else if (role.IsLovers()) mark = "Ⓛ";
-                        else if (role.IsGhostRole()) mark = "Ⓖ";
-                        else mark = "〇";
-                    }
-                    if (role.IsEnable()) sb.AppendFormat($"\n {mark}" + "\"{0}\"   {1}×{2}", role.GetCombinationName(false), $"{role.GetChance()}%", role.GetCount());
-                }
-            }
-            else
-            {
-                sb = new StringBuilder("```cs\n").Append(GetString(Options.CurrentGameMode.ToString()));
-                sb.Append("\n\n").Append(GetString("TaskPlayerB") + ":");
-                foreach (var pc in PlayerCatch.AllPlayerControls)
-                    sb.Append("\n  " + pc.name);
-            }
-            sb.Append("\n```");
-            Webhook.Send(sb.ToString());
-        }
-        public static void WH_ShowLastResult()
-        {
             var sb = new StringBuilder();
+            // 【試合結果】エアシップ　2026/12/20 21:30
+            var map = GetString("WebhookMap." + (MapNames)Main.NormalOptions.MapId);
+            sb.Append('【').Append(GetString("LastResult")).Append('】').Append(map).Append('　')
+              .Append(DateTime.Now.ToString("yyyy/MM/dd HH:mm")).Append('\n');
+            // インポスター陣営の勝利：勝利者1、勝利者2
+            var winners = Main.winnerList.Distinct()
+                .Select(id => Main.AllPlayerNames.TryGetValue(id, out var n) ? n : "???");
+            sb.Append(Plain(SetEverythingUpPatch.LastWinsText));
+            var winnerNames = string.Join("、", winners);
+            if (winnerNames.Length > 0) sb.Append('：').Append(winnerNames);
+            sb.Append('\n');
 
-            var winnerColor = ((CustomRoles)CustomWinnerHolder.WinnerTeam).GetRoleInfo()?.RoleColor ?? Palette.DisabledGrey;
-            var tb = Options.CurrentGameMode == CustomGameMode.TaskBattle;
-            sb.Append(GetString("LastResult"));
-            if (!tb) sb.Append("\n## ").Append(SetEverythingUpPatch.LastWinsText).Append('\n');
-            List<byte> cloneRoles = new(PlayerState.AllPlayerStates.Keys);
-            foreach (var id in Main.winnerList)
+            // 1 人ぶんの列: 名前・タスク・役職・生死
+            var rows = new Dictionary<byte, (string name, string progress, string role, string vital)>();
+            foreach (var id in PlayerState.AllPlayerStates.Keys)
             {
-                var sr = GetSubRolesText(id).RemoveColorTags() != "";
-                sb.Append("\n**★ ").Append(Main.AllPlayerNames[id] + "**");
-                if (!tb)
-                {
-                    sb.Append("\n┣  ").Append(GetVitalText(id)).Append('　');
-                    sb.Append(GetProgressText(id, ShowManegementText: false, gamelog: true).RemoveColorTags());
-                    sb.Append(sr ? "\n┣  " : "\n┗   ").Append(GetTrueRoleName(id, false).RemoveColorTags());
-                    if (sr) sb.Append("\n┗  ").Append(GetSubRolesText(id).RemoveColorTags());
-                }
-                else
-                {
-                    sb.Append('\n').Append($"{Main.AllPlayerNames[id]}{GetString("Win")}").Append('\n');
-                    sb.Append('　').Append(GetProgressText(id, ShowManegementText: false, gamelog: true).RemoveColorTags());
-                }
-                cloneRoles.Remove(id);
+                var name = Main.AllPlayerNames.TryGetValue(id, out var n) ? n : "???";
+                var progress = Plain(GetProgressText(id, ShowManegementText: false, gamelog: true)).Trim('(', ')', '（', '）', ' ');
+                var role = UtilsGameLog.LastLogRole.TryGetValue(id, out var r) ? r : GetTrueRoleName(id);
+                var sub = UtilsGameLog.LastLogSubRole.TryGetValue(id, out var m) ? m : GetSubRolesText(id, mark: true);
+                rows[id] = (name, progress.Length > 0 ? $"（{progress}）" : "", Plain(role + sub), Plain(GetVitalText(id, true)));
             }
-            foreach (var id in cloneRoles)
+            var nameWidth = rows.Values.Select(r => Width(r.name)).DefaultIfEmpty(0).Max() + 2;
+            var progressWidth = rows.Values.Select(r => Width(r.progress)).DefaultIfEmpty(0).Max();
+            var roleWidth = rows.Values.Select(r => Width(r.role)).DefaultIfEmpty(0).Max() + 2;
+            string Line(byte id)
             {
-                var sr = GetSubRolesText(id).RemoveColorTags() != "";
-                sb.Append("\n〇 ").Append(Main.AllPlayerNames[id]);
-                if (!tb)
-                {
-                    sb.Append("\n┣  ").Append(GetVitalText(id)).Append('　');
-                    sb.Append(GetProgressText(id, ShowManegementText: false, gamelog: true).RemoveColorTags());
-                    sb.Append(sr ? "\n┣  " : "\n┗   ").Append(GetTrueRoleName(id, false).RemoveColorTags());
-                    if (sr) sb.Append("\n┗  ").Append(GetSubRolesText(id).RemoveColorTags());
-                }
-                else
-                    sb.Append('　').Append(GetProgressText(id, gamelog: true).RemoveColorTags());
+                var r = rows[id];
+                return "　" + Pad(r.name, nameWidth) + Pad(r.progress, progressWidth) + Pad(r.role, roleWidth) + r.vital;
             }
-            Webhook.Send(sb.ToString());
-            Webhook.Send($"```\n{EndGamePatch.KillLog.RemoveHtmlTags()}\n```");
+
+            var groups = PlayerState.AllPlayerStates
+                .OrderBy(kv => kv.Key)
+                .GroupBy(kv => kv.Value.MainRole.GetCustomRoleTypes())
+                .ToDictionary(g => g.Key, g => g.Select(kv => kv.Key).ToList());
+            List<byte> Of(CustomRoleTypes type) => groups.TryGetValue(type, out var l) ? l : new();
+
+            sb.Append('\n').Append("■ ").Append(GetString("TeamCrewmate")).Append('\n');
+            foreach (var id in Of(CustomRoleTypes.Crewmate)) sb.Append(Line(id)).Append('\n');
+            sb.Append('\n').Append("■ ").Append(GetString("TeamImpostor")).Append('\n');
+            foreach (var id in Of(CustomRoleTypes.Impostor)) sb.Append(Line(id)).Append('\n');
+            // マッドもインポスター陣営の中に、インポスターの後ろに並べる
+            foreach (var id in Of(CustomRoleTypes.Madmate)) sb.Append(Line(id)).Append('\n');
+            sb.Append('\n').Append("■ ").Append(GetString("WebhookResultNeutral")).Append('\n');
+            foreach (var id in Of(CustomRoleTypes.Neutral)) sb.Append(Line(id)).Append('\n');
+
+            var text = sb.ToString().TrimEnd();
+            // Discord の1メッセージの上限(2000文字)に収める
+            if (text.Length > 1990) text = text[..1990];
+            return "```\n" + text + "\n```";
+        }
+
+        /// <summary>
+        /// 集計用の試合結果(JSON)。result.json として添付し、Discord の bot で読み取れるよう、決まった形・英語のキーで送る。<br/>
+        /// 形: {"type":"tohw-result","v":1,"version":..,"date":..,"map":..,"winner":..,
+        ///      "players":[{"name":..,"team":"Crewmate|Impostor|Madmate|Neutral","role":..,"roleName":..,
+        ///                  "win":true,"alive":true,"death":..,"deathOrder":1,"deathDay":1,"deathSec":..,"killer":..,"tasks":[済み,全部]}]}
+        /// </summary>
+        public static string ResultJson()
+        {
+            var players = PlayerState.AllPlayerStates.OrderBy(kv => kv.Key).Select(kv =>
+            {
+                var id = kv.Key;
+                var state = kv.Value;
+                var role = state.MainRole;
+                var task = state.taskState;
+                var p = new Dictionary<string, object>
+                {
+                    ["name"] = Main.AllPlayerNames.TryGetValue(id, out var n) ? n : "???",
+                    ["team"] = role.GetCustomRoleTypes().ToString(),
+                    ["role"] = role.ToString(),
+                    ["roleName"] = GetRoleName(role).RemoveHtmlTags(),
+                    ["win"] = Main.winnerList.Contains(id),
+                    ["alive"] = !state.IsDead,
+                };
+                if (state.IsDead)
+                {
+                    p["death"] = state.DeathReason.ToString();
+                    // 何番目に死んだか(1 = 最初)・何日目か・試合開始から何秒後か・誰に殺されたか
+                    if (state.DeathOrder > 0)
+                    {
+                        p["deathOrder"] = state.DeathOrder;
+                        p["deathDay"] = state.DeathDay;
+                        p["deathSec"] = state.DeathSeconds;
+                    }
+                    var killerId = state.RealKiller.killerid;
+                    if (killerId != byte.MaxValue && killerId != id && Main.AllPlayerNames.TryGetValue(killerId, out var killerName))
+                        p["killer"] = killerName;
+                }
+                if (task != null && task.hasTasks) p["tasks"] = new[] { task.CompletedTasksCount, task.AllTasksCount };
+                return p;
+            }).ToList();
+            var data = new Dictionary<string, object>
+            {
+                ["type"] = "tohw-result",
+                ["v"] = 1,
+                ["version"] = Main.PluginShowVersion,
+                ["date"] = DateTime.Now.ToString("yyyy-MM-ddTHH:mm:sszzz"),
+                ["map"] = ((MapNames)Main.NormalOptions.MapId).ToString(),
+                ["winner"] = CustomWinnerHolder.WinnerTeam.ToString(),
+                ["players"] = players,
+            };
+            // 添付ファイル(result.json)として送るので、長さの上限はない。読みやすいよう改行を入れる
+            return System.Text.Json.JsonSerializer.Serialize(data, new System.Text.Json.JsonSerializerOptions
+            {
+                Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+                WriteIndented = true,
+            });
         }
     }
 }

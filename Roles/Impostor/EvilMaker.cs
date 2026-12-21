@@ -1,6 +1,5 @@
 using AmongUs.GameOptions;
 using Hazel;
-using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
 
@@ -53,29 +52,16 @@ public sealed class EvilMaker : RoleBase, IImpostor, IUsePhantomButton
 
         var target = Player.GetKillTarget(true);
         if (target == null) return;
-        if ((target.GetCustomRole() is CustomRoles.SKMadmate or CustomRoles.King or CustomRoles.Merlin or CustomRoles.AlienHijack || target.IsTeammate(Player)) && !SuddenDeathMode.NowSuddenDeathMode) return;
+        if ((target.GetCustomRole() is CustomRoles.SKMadmate || target.IsTeammate(Player))) return;
 
         Used = true;
         AdjustKillCooldown = false;
-        if (SuddenDeathMode.NowSuddenDeathTemeMode)
-        {
-            target.SideKickChangeTeam(Player);
-        }
 
         _ = new LateTask(() => Player.SetKillCooldown(target: target), Main.LagTime, "", true);
         target.RpcProtectedMurderPlayer(Player);
         target.RpcProtectedMurderPlayer(target);
         UtilsGameLog.AddGameLog($"SideKick", string.Format(GetString("log.Sidekick"), UtilsName.GetPlayerColor(target, true) + $"({UtilsRoleText.GetTrueRoleName(target.PlayerId)})", UtilsName.GetPlayerColor(Player, true)));
-        target.RpcSetCustomRole(Player.Is(CustomRoles.JackalWolf) ? CustomRoles.Jackaldoll : CustomRoles.SKMadmate, log: null);
-        if (Player.Is(CustomRoles.JackalWolf))
-        {
-            if (!Utils.RoleSendList.Contains(target.PlayerId)) Utils.RoleSendList.Add(target.PlayerId);
-            Neutral.JackalDoll.Sidekick(target, Player);
-            UtilsOption.MarkEveryoneDirtySettings();
-            AdjustKillCooldown = true;
-            SendRPC();
-            return;
-        }
+        target.RpcSetCustomRole(CustomRoles.SKMadmate, log: null);
         NameColorManager.Add(Player.PlayerId, target.PlayerId, "#ff1919");
         NameColorManager.Add(target.PlayerId, Player.PlayerId, "#ff1919");
         if (!Utils.RoleSendList.Contains(target.PlayerId)) Utils.RoleSendList.Add(target.PlayerId);
@@ -97,7 +83,7 @@ public sealed class EvilMaker : RoleBase, IImpostor, IUsePhantomButton
     public override string GetLowerText(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)
     {
         seen ??= seer;
-        if (seen.PlayerId != seer.PlayerId || isForMeeting || !Used || Options.CanMakeMadmateCount.GetInt() <= PlayerCatch.SKMadmateNowCount || !Player.IsAlive()) return "";
+        if (seen.PlayerId != seer.PlayerId || isForMeeting || Used || Options.CanMakeMadmateCount.GetInt() <= PlayerCatch.SKMadmateNowCount || !Player.IsAlive()) return "";
 
         if (isForHud) return GetString("PhantomButtonSideKick");
         return $"<size=50%>{GetString("PhantomButtonSideKick")}</size>";

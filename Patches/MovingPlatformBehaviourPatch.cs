@@ -34,6 +34,13 @@ public static class MovingPlatformBehaviourPatch
     public static bool UsePrefix([HarmonyArgument(0)] PlayerControl player)
     {
         if (AmongUsClient.Instance.AmHost is false || GameStates.IsFreePlay) return true;
+        // TOHW: 死んだ人(乗る直前にキルされ、ラグで乗る操作だけが後から届いた人など)は乗せない。
+        // 乗せると昇降機だけが動き、ほかの人の画面で昇降機が使用中のまま残って、着いた先で使えなくなる
+        if (player == null || player.Data == null || player.Data.IsDead || !player.IsAlive() || player.inMovingPlat)
+        {
+            Logger.Info($"{player?.Data?.GetLogPlayerName()} は死んでいる(または使用中)ので、昇降機に乗せない", "MovingPlatform");
+            return false;
+        }
         // プレイヤーがぬーん使用不可状態のときに使用をブロック
         if (!PlayerState.GetByPlayerId(player.PlayerId).CanUseMovingPlatform)
         {

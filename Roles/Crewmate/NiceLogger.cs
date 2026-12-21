@@ -40,8 +40,6 @@ namespace TownOfHost.Roles.Crewmate
         Vector2 LogPos;
         Dictionary<int, PlayerControl> Log = new();
         static HashSet<NiceLogger> NiceLoggers = new();
-        int l1count;
-        List<int> n1count;
         enum Option
         {
             NiceLoggerCoolTime
@@ -53,8 +51,6 @@ namespace TownOfHost.Roles.Crewmate
             Log.Clear();
             Cooltime = 0f;
             SetRoom = "";
-            l1count = 0;
-            n1count = new();
 
             NiceLoggers.Add(this);
         }
@@ -89,7 +85,6 @@ namespace TownOfHost.Roles.Crewmate
             LogPos = logdoor.Key.transform.position;
             Cooltime = 0;
             SetRoom = GetString($"{logdoor.Key.Room}");
-            n1count.Add(logdoor.Key.Id);
 
             if (AmongUsClient.Instance.AmHost)
             {
@@ -174,7 +169,6 @@ namespace TownOfHost.Roles.Crewmate
                     {
                         logger.Log.Add(logger.Log.Count, player);
                         logger.Cooltime = 0f;
-                        logger.l1count++;
                     }
                 }
             }
@@ -195,20 +189,6 @@ namespace TownOfHost.Roles.Crewmate
         public override void ReceiveRPC(MessageReader reader)
         {
             Taskmode = reader.ReadBoolean();
-        }
-        public override void CheckWinner(GameOverReason reason)
-        {
-            if (5 <= n1count.Count) Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[0]);
-            Achievements.RpcCompleteAchievement(Player.PlayerId, 1, achievements[1], l1count);
-        }
-        public static Dictionary<int, Achievement> achievements = new();
-        [Attributes.PluginModuleInitializer]
-        public static void Load()
-        {
-            var n1 = new Achievement(RoleInfo, 0, 1, 0, 0);
-            var l1 = new Achievement(RoleInfo, 1, 100, 0, 1);
-            achievements.Add(0, n1);
-            achievements.Add(1, l1);
         }
     }
 }

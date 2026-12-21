@@ -8,15 +8,12 @@ using AmongUs.Data;
 using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
-using TownOfHost.Roles.Crewmate;
-using TownOfHost.Roles.Impostor;
 using TownOfHost.Roles.Neutral;
 using TownOfHost.Roles.AddOns.Common;
 using TownOfHost.Modules.ChatManager;
 
 namespace TownOfHost
 {
-
     [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.FixedUpdate))]
     class FixedUpdatePatch
     {
@@ -24,7 +21,6 @@ namespace TownOfHost
         static Dictionary<byte, string> oldname = new();
         private static StringBuilder Mark = new(20);
         private static StringBuilder Suffix = new(120);
-        //public static float test = 13.1f;
         public static void Postfix(PlayerControl __instance)
         {
             var player = __instance;
@@ -69,7 +65,7 @@ namespace TownOfHost
                     }
 
                     //梯子バグ対応策。
-                    if (isAlive && !((roleclass as Jumper)?.Jumping == true) && timer is 5)
+                    if (isAlive && timer is 5)
                     {
                         var nowpos = __instance.GetTruePosition();
                         if (state.LastKillPosition != new Vector2(100, 100))
@@ -107,6 +103,8 @@ namespace TownOfHost
                     {
                         FallFromLadder.FixedUpdate(player);
                     }
+                    // TOHW: はしご外しが外したはしごを使った人を転落させる
+                    Roles.Impostor.LadderBreaker.FixedUpdatePlayer(player);
                     VentManager.UpdateDesyncVentCleaning(player, roleclass);
                     DoubleTrigger.OnFixedUpdate(player);
                     (roleclass as IUsePhantomButton)?.FixedUpdate(player);
@@ -119,18 +117,11 @@ namespace TownOfHost
                     if (GameStates.InGame)
                     {
                         //サボ発生時に0sになるからイイヨネ..?
-                        //if (Main.IsActiveSabotage)
                         {
                             Main.SabotageActivetimer += Time.fixedDeltaTime;
                         }
 
                         //サドンデスモード
-                        if (SuddenDeathMode.NowSuddenDeathMode)
-                        {
-                            if (SuddenDeathMode.SuddenDeathTimeLimit.GetFloat() > 0) SuddenDeathMode.SuddenDeathReactor();
-                            if (SuddenDeathMode.SuddenPlayerArrow.GetBool()) SuddenDeathMode.ItijohoSend();
-                        }
-                        MurderMystery.OnFixedUpdate();
 
                         if (!GameStates.IsMeeting && timer is 7)
                         {
@@ -138,12 +129,12 @@ namespace TownOfHost
                             {
                                 Ldata.LoversSuicide();
                             }
-                            Lovers.MadonnLoversSuicide();
-                            Lovers.OneLoveSuicide();
                         }
                         if (DisableDevice.DoDisable)
                         {
                             DisableDevice.FixedUpdate();
+                            // TOHW: 機器の前にいる人だけに残り時間を出す
+                            DeviceTimeDisplay.HostUpdate();
                             //情報機器制限
                             if (DisableDevice.optTimeLimitDevices || DisableDevice.optTurnTimeLimitDevice)
                             {
@@ -176,10 +167,7 @@ namespace TownOfHost
                     }
 
                     VentManager.CheckVentLimit();
-                    SuddenDeathMode.UpdateTeam();
-                    StreamerInfo.FixUpdate();
                 }
-                //Utils.ApplySuffix(__instance);
             }
             //LocalPlayer専用
             if (__instance.AmOwner)
@@ -188,9 +176,9 @@ namespace TownOfHost
 
                 {
                     OcCoVentUsePatch.timer += Time.fixedDeltaTime;
-                    var kiruta = GameStates.IsInTask && !GameStates.Intro && ((__instance.Is(CustomRoles.Amnesiac) && !(roleclass as Amnesiac).Realized) || __instance.Is(CustomRoles.OneWolf));
+                    var kiruta = GameStates.IsInTask && !GameStates.Intro && (__instance.Is(CustomRoles.OneWolf));
                     //キルターゲットの上書き処理
-                    if (GameStates.IsInTask && !GameStates.Intro && ((!(__instance.Is(CustomRoleTypes.Impostor) || __instance.Is(CustomRoles.Egoist)) && (roleinfo?.IsDesyncImpostor ?? false)) || kiruta) && !__instance.Data.IsDead)
+                    if (GameStates.IsInTask && !GameStates.Intro && ((!(__instance.Is(CustomRoleTypes.Impostor)) && (roleinfo?.IsDesyncImpostor ?? false)) || kiruta) && !__instance.Data.IsDead)
                     {
                         PlayerControl target = null;
                         if (!__instance.CanUseKillButton()) target = null;
@@ -201,19 +189,6 @@ namespace TownOfHost
                 if (GameStates.task) GameStates.turntimer += Time.fixedDeltaTime;
             }
 
-            if (GameStates.InGame && !GameStates.Intro)
-            {
-                if (PlayerCatch.AllPlayerControls.Any(pc => pc.Is(CustomRoles.Monochromer)))
-                {
-                    if (Camouflage.PlayerSkins.TryGetValue(__instance.PlayerId, out var outfit))
-                    {
-                        __instance.Data.DefaultOutfit.ColorId = outfit.ColorId;
-                        __instance.Data.DefaultOutfit.HatId = outfit.HatId;
-                        __instance.Data.DefaultOutfit.SkinId = outfit.SkinId;
-                        __instance.Data.DefaultOutfit.VisorId = outfit.VisorId;
-                    }
-                }
-            }
 
             if (ReportDeadBodyPatch.DontReport.TryGetValue(__instance.PlayerId, out var data))
             {
@@ -253,18 +228,6 @@ namespace TownOfHost
                     }
                     else __instance.cosmetics.nameText.text = __instance?.Data?.PlayerName;
 
-                    if (SuddenDeathMode.SuddenTeamOption.GetBool())
-                    {
-                        var color = "#ffffff";
-                        if (SuddenDeathMode.TeamRed.Contains(__instance.PlayerId)) color = ModColors.codered;
-                        if (SuddenDeathMode.TeamBlue.Contains(__instance.PlayerId)) color = ModColors.codeblue;
-                        if (SuddenDeathMode.TeamYellow.Contains(__instance.PlayerId)) color = ModColors.codeyellow;
-                        if (SuddenDeathMode.TeamGreen.Contains(__instance.PlayerId)) color = ModColors.codegreen;
-                        if (SuddenDeathMode.TeamPurple.Contains(__instance.PlayerId)) color = ModColors.codepurple;
-
-                        __instance.cosmetics.nameText.text = $"{__instance.cosmetics.nameText.text}<color={color}>★</color>";
-                    }
-
                     var client = __instance.GetClient();
                     if (BanManager.CheckWhiteList(client?.FriendCode, client?.ProductUserId))
                         __instance.cosmetics.nameText.text = "<#feffe2>◎</color>" + __instance.cosmetics.nameText.text;
@@ -294,12 +257,6 @@ namespace TownOfHost
                     Mark.Clear();
                     Suffix.Clear();
 
-                    //見る側が双子で相方が双子の場合
-                    if (Twins.TwinsList.TryGetValue(PlayerControl.LocalPlayer.PlayerId, out var targetid) && seer.IsAlive())
-                    {
-                        if (targetid == target.PlayerId) RoleText.text = UtilsRoleText.GetRoleColorAndtext(CustomRoles.Twins) + RoleText.text;
-                    }
-
                     //名前を一時的に上書きするかのチェック
                     var TemporaryName = roleclass?.GetTemporaryName(ref name, ref nomarker, false, seer, target) ?? false;
 
@@ -320,23 +277,13 @@ namespace TownOfHost
                     else
                     {
                         var targetlover = target.GetLoverRole();
-                        var seerisonelover = seerSubrole.Contains(CustomRoles.OneLove);
-                        //ハートマークを付ける(会議中MOD視点)
                         if ((targetlover == seer.GetLoverRole() && targetlover is not CustomRoles.OneLove and not CustomRoles.NotAssigned)
                         || (seer.Data.IsDead && target.IsLovers() && targetlover != CustomRoles.OneLove))
                         {
                             Mark.Append(Utils.ColorString(UtilsRoleText.GetRoleColor(targetlover), "♥"));
                         }
-                        else
-                            if ((Lovers.OneLovePlayer.BelovedId == target.PlayerId && target.PlayerId != seer.PlayerId && seerisonelover)
-                            || (target.Is(CustomRoles.OneLove) && target.PlayerId != seer.PlayerId && seerisonelover)
-                            || (seer.Data.IsDead && target.Is(CustomRoles.OneLove) && !seerisonelover))
-                            {
-                                Mark.Append(Utils.ColorString(UtilsRoleText.GetRoleColor(CustomRoles.OneLove), "♡"));
-                            }
 
-                        if ((target.Is(CustomRoles.Connecting) && seerSubrole.Contains(CustomRoles.Connecting)
-                        && !target.Is(CustomRoles.WolfBoy) && seerRole is not WolfBoy)
+                        if ((target.Is(CustomRoles.Connecting) && seerSubrole.Contains(CustomRoles.Connecting))
                         || (target.Is(CustomRoles.Connecting) && seer.Data.IsDead))
                         {
                             Mark.Append($"<color={UtilsRoleText.GetRoleColorCode(CustomRoles.Connecting)}>Ψ</color>");
@@ -354,15 +301,6 @@ namespace TownOfHost
                         {
                             Mark.Append(seerRole?.GetMark(seer, target, false));
 
-                            if (target.Is(CustomRoles.Workhorse))
-                            {
-                                if (((seerRole as Alien)?.mode == Alien.AlienMode.ProgressKiller && Alien.ProgressWorkhorseseen)
-                                || ((seerRole as JackalAlien)?.mode == Alien.AlienMode.ProgressKiller == true && JackalAlien.ProgressWorkhorseseen)
-                                || ((seerRole as AlienHijack)?.mode == Alien.AlienMode.ProgressKiller && Alien.ProgressWorkhorseseen))
-                                {
-                                    Mark.Append($"<#0000ff>♦</color>");
-                                }
-                            }
                             Suffix.Append(seerRole?.GetSuffix(seer, target));
                         }
 
@@ -370,9 +308,8 @@ namespace TownOfHost
                         Suffix.Append(CustomRoleManager.GetSuffixOthers(seer, target));
 
                         if ((Utils.IsActive(SystemTypes.Comms) && Options.CommsCamouflage.GetBool())
-                        || (seer.Is(CustomRoles.Monochromer) && seer.IsAlive())
                         //|| Camouflager.NowUse
-                        || (SuddenDeathMode.SuddenCannotSeeName && !TemporaryName))
+                        )
                             RealName = $"<size=0>{RealName}</size> ";
                     }
                     bool? canseedeathreasoncolor = seer.PlayerId.CanDeathReasonKillerColor() == true ? true : null;

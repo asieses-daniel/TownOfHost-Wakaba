@@ -22,8 +22,8 @@ namespace TownOfHost.Patches
 
         public static Sprite GetRoleIcon(CustomRoles role)
         {
-            if (role.IsVanilla()) return RoleManager.Instance.GetRole(role.GetRoleTypes()).RoleIconSolid;
-            return UtilsSprite.LoadSprite($"TownOfHost.Resources.TOHK.Label.{role}.png", 30);
+            // TOHW: TOH-K の役職アイコン画像は使わず、元になっているバニラ役職のアイコンを出す
+            return RoleManager.Instance.GetRole(role.GetRoleTypes())?.RoleIconSolid;
         }
         public static string GetRoleText(CustomRoles role) => role.GetCombinationName(false).RemoveColorTags();
         public static int GetParentCount(OptionItem opt)
@@ -240,7 +240,7 @@ namespace TownOfHost.Patches
                 y -= 0.696f;
                 foreach (var (role, option) in Options.CustomRoleCounts)
                 {
-                    if (option.Tab != tab || !Event.CheckRole(role)) continue;
+                    if (option.Tab != tab) continue;
 
                     int chancePerGame = Options.GetRoleChance(role);
                     int numPerGame = Options.GetRoleCount(role);
@@ -346,7 +346,6 @@ namespace TownOfHost.Patches
         }
     }
 
-    //[HarmonyPatch(typeof(CategoryHeaderMasked))]
     public static class CategoryHeaderMaskedPatch
     {
         public static void SetHeader(this CategoryHeaderMasked header, string title, int maskLayer)
@@ -367,7 +366,6 @@ namespace TownOfHost.Patches
         }
     }
 
-    //[HarmonyPatch(typeof(ViewSettingsInfoPanel))]
     public static class ViewSettingsInfoPanelPatch
     {
         public static void SetInfo(this ViewSettingsInfoPanel viewPanel, string title, string valueString, int maskLayer)
@@ -379,7 +377,6 @@ namespace TownOfHost.Patches
         }
     }
 
-    //[HarmonyPatch(typeof(AdvancedRoleViewPanel))]
     public static class AdvancedRoleViewPanelPatch
     {
         public static float SetUp(this AdvancedRoleViewPanel viewPanel, CustomRoles role, float spacingY, int maskLayer)
@@ -423,7 +420,6 @@ namespace TownOfHost.Patches
         }
     }
 
-    //[HarmonyPatch(typeof(CategoryHeaderRoleVariant))]
     public static class CategoryHeaderRoleVariantPatch
     {
         public static void SetHeader(this CategoryHeaderRoleVariant header, CustomRoles role, int maskLayer)

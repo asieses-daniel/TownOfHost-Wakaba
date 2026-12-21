@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Epic.OnlineServices.RTC;
 using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using UnityEngine;
@@ -189,14 +188,6 @@ namespace TownOfHost
             => Do(i => UpdateValueEvent += handler);
 
         // 置き換え辞書
-        public OptionItem AddReplacement((string key, string value) kvp)
-            => Do(i =>
-            {
-                ReplacementDictionary ??= new();
-                ReplacementDictionary.Add(kvp.key, kvp.value);
-            });
-        public OptionItem RemoveReplacement(string key)
-            => Do(i => ReplacementDictionary?.Remove(key));
 
         // Getter
         public virtual string GetName(bool disableColor = false, bool isoption = false)
@@ -330,6 +321,8 @@ namespace TownOfHost
                 opt.TitleText.text = size + "<b>" + GetName(isoption: true) + "　" + mark + Fromtext + "</b></size>";
                 opt.ValueText.text = GetString();
                 opt.oldValue = opt.Value = CurrentValue;
+                // TOHW: 役職の一覧でタイルにしているときは、タイルの見た目をすぐ当て直す(FROM などが一瞬見えないように)
+                RoleTile.RefreshLook(this);
             }
             OptionShower.Update = true;
         }
@@ -432,7 +425,6 @@ namespace TownOfHost
         }
 
         public const int NumPresets = 7;
-        public const int PresetId = 0;
     }
 
     public enum TabGroup

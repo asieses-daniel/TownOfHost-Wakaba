@@ -1,4 +1,3 @@
-using System;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
@@ -53,7 +52,6 @@ namespace TownOfHost
         private static SpriteRenderer ModSprite = null;
         private static PassiveButton JoinGame = null;
         private static TextMeshPro RoomInfoText = null;
-        private static string versionInfo = string.Empty;
 
         [HarmonyPatch(nameof(FindGameMoreInfoPopup.SetupInfo))]
         public static void Postfix(FindGameMoreInfoPopup __instance, InnerNet.GameListing gameL)
@@ -84,7 +82,7 @@ namespace TownOfHost
                 ModSprite = GameObject.Instantiate(baseIcon, __instance.mapBackground.transform, false);
                 ModSprite.transform.position = baseIcon.transform.position;
                 ModSprite.transform.localScale = baseIcon.transform.localScale;
-                ModSprite.sprite = UtilsSprite.LoadSprite("TownOfHost.Resources.TOHK.Tab.TabIcon_MainSettings.png", 200f);
+                // TOHW: TOH-K のアイコン画像は使わず、元のアイコン(地域のアイコン)をそのまま使う
 
                 JoinGame = __instance.transform.FindChild("Join Game")?.GetComponent<PassiveButton>();
 

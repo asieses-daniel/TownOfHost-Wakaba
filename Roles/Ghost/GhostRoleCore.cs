@@ -12,15 +12,6 @@ class GhostRoleCore
     [Attributes.GameModuleInitializer]
     public static void Init()
     {
-        AsistingAngel.Init();
-        DemonicCrusher.Init();
-        DemonicTracker.Init();
-        DemonicVenter.Init();
-        DemonicSupporter.Init();
-        Ghostbuttoner.Init();
-        GhostNoiseSender.Init();
-        GhostReseter.Init();
-        GhostRumour.Init();
         GuardianAngel.Init();
         SpiritGuide.Init();
 
@@ -43,7 +34,6 @@ class GhostRoleCore
         Seeing.Init();
         Revenger.Init();
         Amanojaku.Init();
-        Guesser.Init();
         Autopsy.Init();
         Workhorse.Init();
         NonReport.Init();
@@ -59,7 +49,6 @@ class GhostRoleCore
         Transparent.Init();
         Clumsy.Init();
         OneWolf.Init();
-        Twins.Init();
         Stack.Init();
         Sunglasses.Init();
         Powerful.Init();
@@ -77,7 +66,6 @@ class GhostRoleCore
         ObjectOptionitem.Create(1_000_116, "Buff-Addon", true, null, TabGroup.Addons)
             .SetOptionName(() => "Buff Add-on").SetColor(UtilsRoleText.GetRoleColor(CustomRoles.Moon)).SetTag(CustomOptionTags.Role);
         //バフ(ゲッサー→特定陣営→会議効果→タスクターン)
-        Guesser.SetupCustomOption();
         Serial.SetupCustomOption();
         MagicHand.SetupCustomOption();
         Powerful.SetupCustomOption();
@@ -113,22 +101,7 @@ class GhostRoleCore
         Water.SetupCustomOption();
         Clumsy.SetupCustomOption();
         Slacker.SetupCustomOption();
-        //ゆーれーやくしょく
-        ObjectOptionitem.Create(1_000_118, "Madmate", true, null, TabGroup.GhostRoles)
-            .SetOptionName(() => "Mad Ghost").SetColor(ModColors.MadMateOrenge).SetTag(CustomOptionTags.Role);
-        DemonicTracker.SetupCustomOption();
-        DemonicCrusher.SetupCustomOption();
-        DemonicVenter.SetupCustomOption();
-        DemonicSupporter.SetupCustomOption();
-        ObjectOptionitem.Create(1_000_119, "Madmate", true, null, TabGroup.GhostRoles)
-            .SetOptionName(() => "Neutral Ghost").SetColor(ModColors.NeutralGray).SetTag(CustomOptionTags.Role);
-        AsistingAngel.SetupCustomOption();
-        ObjectOptionitem.Create(1_000_120, "Madmate", true, null, TabGroup.GhostRoles)
-            .SetOptionName(() => "Crew Ghost").SetColor(ModColors.CrewMateBlue).SetTag(CustomOptionTags.Role);
-        Ghostbuttoner.SetupCustomOption();
-        GhostNoiseSender.SetupCustomOption();
-        GhostReseter.SetupCustomOption();
-        GhostRumour.SetupCustomOption();
+        //ゆーれーやくしょく(TOHW: バニラ由来の役職のみ)
         GuardianAngel.SetupCustomOption();
         SpiritGuide.SetupCustomOption();
     }

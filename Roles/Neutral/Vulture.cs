@@ -51,7 +51,6 @@ public sealed class Vulture : RoleBase, IKillFlashSeeable, IAdditionalWinner
     )
     {
         EatCount = 0;
-        turneat = 0;
         staticEatedPlayers.Clear();
         Viperkilledplayers = new();
 
@@ -80,7 +79,6 @@ public sealed class Vulture : RoleBase, IKillFlashSeeable, IAdditionalWinner
     Dictionary<byte, Vector2> DiePlayerPos = new();//死体の矢印
     Dictionary<byte, float> Viperkilledplayers = new();//とける予定の死体
     static List<byte> staticEatedPlayers = new();//食べられたおにく
-    int turneat;
     enum OptionName
     {
         VultrueCanSeeKillFlushTaskCount,
@@ -117,11 +115,8 @@ public sealed class Vulture : RoleBase, IKillFlashSeeable, IAdditionalWinner
             Logger.Info($"{EatCount + 1}個目のお食事", "Vulture");
             reason = DontReportreson.Eat;
             EatCount++;
-            turneat++;
-            staticEatedPlayers.Add(target.PlayerId);
-            DiePlayerPos.Where(poss => poss.Key == target.PlayerId).Do(poss => GetArrow.Remove(Player.PlayerId, poss.Value));
+            ApplyEatPlayer(target.PlayerId);
             RpcEatPlayer(target.PlayerId);
-            Achievements.RpcCompleteAchievement(Player.PlayerId, 1, achievements[0]);
 
             //勝利の確認
             if (OptWinEatcount <= EatCount)
@@ -139,10 +134,6 @@ public sealed class Vulture : RoleBase, IKillFlashSeeable, IAdditionalWinner
                 var dummyshapetarget = PlayerCatch.AllPlayerControls.Where(pc => pc.PlayerId != Player.PlayerId).OrderBy(x => Guid.NewGuid()).FirstOrDefault(PlayerControl.LocalPlayer);
                 Player.RpcShapeshift(dummyshapetarget, true);
                 _ = new LateTask(() => Player.RpcShapeshift(Player, false), 1.5f + Main.LagTime, "", true);
-            }
-            if (turneat > 2)
-            {
-                Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[1]);
             }
 
             return true;
@@ -170,7 +161,7 @@ public sealed class Vulture : RoleBase, IKillFlashSeeable, IAdditionalWinner
     {
         //矢印の保存。万が一GetTruePositionがずれたことを考えてposで統一。
         var pos = info.AppearanceTarget.GetTruePosition();
-        DiePlayerPos.Add(info.AppearanceTarget.PlayerId, pos);
+        DiePlayerPos[info.AppearanceTarget.PlayerId] = pos;
         GetArrow.Add(Player.PlayerId, pos);
         //Viperの死体なら削除検知を
         if (info.AppearanceKiller.GetCustomRole() is CustomRoles.Viper) Viperkilledplayers.Add(info.AppearanceTarget.PlayerId, Viper.ViperDissolveTime);
@@ -235,21 +226,25 @@ public sealed class Vulture : RoleBase, IKillFlashSeeable, IAdditionalWinner
     {
         if (AmongUsClient.Instance.AmHost is false || Viperkilledplayers.Count is 0) return;
 
-        for (byte i = 0; i < Viperkilledplayers.Count; i++)
+        //キーはプレイヤーIDなのでコピーを回す
+        foreach (var id in Viperkilledplayers.Keys.ToArray())
         {
-            if (Viperkilledplayers.TryGetValue(i, out var timer))
-            {
-                timer -= Time.fixedDeltaTime;
-                Viperkilledplayers[i] = timer;
+            var timer = Viperkilledplayers[id] - Time.fixedDeltaTime;
+            Viperkilledplayers[id] = timer;
 
-                if (timer <= 0)
-                {
-                    Viperkilledplayers.Remove(i);
-                    DiePlayerPos.Where(poss => poss.Key == i).Do(poss => GetArrow.Remove(Player.PlayerId, poss.Value));
-                    RpcEatPlayer(i);//Eatcountも送られるけど多分。。。大丈夫。
-                }
+            if (timer <= 0)
+            {
+                Viperkilledplayers.Remove(id);
+                ApplyEatPlayer(id);//ホストもMODクライアントと同じ処理を
+                RpcEatPlayer(id);//Eatcountも送られるけど多分。。。大丈夫。
             }
         }
+    }
+    //食べられた(溶けた)死体の反映。ホスト・MODクライアント共通
+    void ApplyEatPlayer(byte targetId)
+    {
+        if (!staticEatedPlayers.Contains(targetId)) staticEatedPlayers.Add(targetId);
+        DiePlayerPos.Where(poss => poss.Key == targetId).Do(poss => GetArrow.Remove(Player.PlayerId, poss.Value));
     }
 
     public void RpcEatPlayer(byte targetId)
@@ -283,13 +278,13 @@ public sealed class Vulture : RoleBase, IKillFlashSeeable, IAdditionalWinner
         {
             case RPC_Types.EatPlayer:
                 EatCount = reader.ReadInt32();
-                var targetId = reader.ReadByte();
-                staticEatedPlayers.Add(targetId);
-                DiePlayerPos.Where(poss => poss.Key == targetId).Do(poss => GetArrow.Remove(Player.PlayerId, poss.Value));
+                ApplyEatPlayer(reader.ReadByte());
                 break;
             case RPC_Types.AddDiePlayerPos:
+                //書き込み順(id → 座標)で読む
+                var posTargetId = reader.ReadByte();
                 var playerPos = NetHelpers.ReadVector2(reader);
-                DiePlayerPos.Add(reader.ReadByte(), playerPos);
+                DiePlayerPos[posTargetId] = playerPos;
                 GetArrow.Add(Player.PlayerId, playerPos);
                 break;
             case RPC_Types.ClearDiePlayerPos:
@@ -304,14 +299,5 @@ public sealed class Vulture : RoleBase, IKillFlashSeeable, IAdditionalWinner
         EatPlayer,
         AddDiePlayerPos,
         ClearDiePlayerPos
-    }
-    public static Dictionary<int, Achievement> achievements = new();
-    [Attributes.PluginModuleInitializer]
-    public static void Load()
-    {
-        var n1 = new Achievement(RoleInfo, 0, 10, 0, 0);
-        var sp1 = new Achievement(RoleInfo, 1, 1, 0, 2, true);
-        achievements.Add(0, n1);
-        achievements.Add(1, sp1);
     }
 }

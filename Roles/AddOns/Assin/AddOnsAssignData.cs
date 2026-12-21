@@ -1,12 +1,10 @@
 using System;
 using System.Linq;
 using System.Collections.Generic;
-using HarmonyLib;
 
 using TownOfHost.Roles.Core;
 using static TownOfHost.Options;
 using static TownOfHost.Translator;
-using TownOfHost.Modules;
 
 namespace TownOfHost.Roles.AddOns.Common
 {
@@ -28,13 +26,10 @@ namespace TownOfHost.Roles.AddOns.Common
         AssignOptionItem NeutralAssignTarget;
         static readonly CustomRoles[] InvalidRoles =
         {
-            CustomRoles.Emptiness,
             CustomRoles.Phantom,
             CustomRoles.GuardianAngel,
             CustomRoles.SKMadmate,
             CustomRoles.Jackaldoll,
-            CustomRoles.HASFox,
-            CustomRoles.HASTroll,
             CustomRoles.GM,
             CustomRoles.TaskPlayerB,
             CustomRoles.SpiritGuide
@@ -100,11 +95,6 @@ namespace TownOfHost.Roles.AddOns.Common
                 if (!role.IsPresent()) continue;
                 var assignTargetList = AssignTargetList(data);
 
-                if (Options.CurrentGameMode is CustomGameMode.SuddenDeath && SuddenDeathMode.SuddenSharingRoles.GetBool() && assignTargetList.Count != 0)
-                {
-                    assignTargetList.Clear();
-                    PlayerCatch.AllPlayerControls.Do(p => assignTargetList.Add(p));
-                }
                 foreach (var pc in assignTargetList)
                 {
                     PlayerState.GetByPlayerId(pc.PlayerId).SetSubRole(role);
@@ -133,11 +123,6 @@ namespace TownOfHost.Roles.AddOns.Common
                     {
                         if (crewmates.Count == 0) break;
                         var selectedCrewmate = crewmates[rnd.Next(crewmates.Count)];
-                        if (data.Role is CustomRoles.Amnesia && selectedCrewmate.Is(CustomRoles.King))
-                        {
-                            crewmates.Remove(selectedCrewmate);
-                            continue;
-                        }
                         candidates.Add(selectedCrewmate);
                         crewmates.Remove(selectedCrewmate);
                     }

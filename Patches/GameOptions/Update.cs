@@ -3,7 +3,6 @@ using HarmonyLib;
 using TownOfHost.Roles.Core;
 using UnityEngine;
 using static TownOfHost.GameSettingMenuStartPatch;
-using static TownOfHost.Translator;
 
 namespace TownOfHost
 {
@@ -11,6 +10,24 @@ namespace TownOfHost
     public class GameOptionsMenuUpdatePatch
     {
         private static float _timer = 1f;
+
+        /// <summary>TOHW: ボタンの文字を、見えているボタンの絵の真ん中(縦横とも)に置く</summary>
+        static void CenterButtonText(PassiveButton button)
+        {
+            if (!button.gameObject.activeInHierarchy) return;
+            SpriteRenderer sprite = null;
+            foreach (var renderer in button.GetComponentsInChildren<SpriteRenderer>())
+            {
+                if (renderer.enabled) { sprite = renderer; break; }
+            }
+            if (!sprite) return;
+            var text = button.buttonText;
+            text.alignment = TMPro.TextAlignmentOptions.Center;
+            var textCenter = text.rectTransform.TransformPoint(text.rectTransform.rect.center);
+            var spriteCenter = sprite.bounds.center;
+            var pos = text.transform.position;
+            text.transform.position = new Vector3(pos.x + spriteCenter.x - textCenter.x, pos.y + spriteCenter.y - textCenter.y, pos.z);
+        }
         public static void Postfix(GameOptionsMenu __instance)
         {
             _timer += Time.deltaTime;
@@ -19,52 +36,28 @@ namespace TownOfHost
 
             try
             {
-                if (priset)
+                if (activeonly)
                 {
-                    search.transform.localScale = priset.transform.localScale = new Vector3(0.4f, 0.4f, 0f);
-
-                    activeonly.transform.localPosition = new Vector3(-2.05f, 3.3f);
+                    // TOHW: 左上の歯車ボタンを消したので、空いた分だけ左に寄せている
+                    activeonly.transform.localPosition = new Vector3(-2.05f - 2.15f, 3.3f);
                     activeonly.transform.localScale = new Vector3(0.6f, 0.6f, 0f);
-
-                    searchtext.enabled = search.textArea.text == "";
-                    prisettext.enabled = priset.textArea.text == "";
-
-                    var active = ModSettingsButton?.selected ?? false;
-
-                    searchtext.gameObject.SetActive(active);
-                    prisettext.gameObject.SetActive(active);
-                    search.gameObject.SetActive(active);
-                    priset.gameObject.SetActive(active);
-                    activeonly.gameObject.SetActive(active);
+                    activeonly.gameObject.SetActive(ModSettingsButton?.selected ?? false);
                 }
-                if (timer > 0)
+                if (webhookButton)
                 {
-                    timer -= Time.fixedDeltaTime;
+                    // TOHW: 「有効なMap設定/役職のみ表示する」の右隣に置く。送れるのはホストだけ
+                    webhookButton.transform.localPosition = new Vector3(-2.05f - 2.15f + 2.15f, 3.3f);
+                    webhookButton.transform.localScale = new Vector3(0.6f, 0.6f, 0f);
+                    webhookButton.gameObject.SetActive((ModSettingsButton?.selected ?? false) && AmongUsClient.Instance.AmHost);
+                    CenterButtonText(webhookButton);
                 }
-                else if (timer > -10)
+                if (discordButton)
                 {
-                    timer = -100;
-
-                    var rand = IRandom.Instance;
-                    int rect = IRandom.Instance.Next(1, 101);
-                    if (rect < 40)
-                        GameSettingMenuChangeTabPatch.meg = GetString("ModSettingInfo0");
-                    else if (rect < 50)
-                        GameSettingMenuChangeTabPatch.meg = GetString("ModSettingInfo10");
-                    else if (rect < 60)
-                        GameSettingMenuChangeTabPatch.meg = GetString("ModSettingInfo1");
-                    else if (rect < 70)
-                        GameSettingMenuChangeTabPatch.meg = GetString("ModSettingInfo2");
-                    else if (rect < 80)
-                        GameSettingMenuChangeTabPatch.meg = GetString("ModSettingInfo3");
-                    else if (rect < 90)
-                        GameSettingMenuChangeTabPatch.meg = GetString("ModSettingInfo4");
-                    else if (rect < 95)
-                        GameSettingMenuChangeTabPatch.meg = GetString("ModSettingInfo5");
-                    else if (rect < 99)
-                        GameSettingMenuChangeTabPatch.meg = GetString("ModSettingInfo6");
-                    else
-                        GameSettingMenuChangeTabPatch.meg = GetString("ModSettingInfo7");
+                    // TOHW: 配役設定の送信ボタンの右隣に置く。開けるのはホストだけ
+                    discordButton.transform.localPosition = new Vector3(-2.05f - 2.15f + 2.15f * 2, 3.3f);
+                    discordButton.transform.localScale = new Vector3(0.6f, 0.6f, 0f);
+                    discordButton.gameObject.SetActive((ModSettingsButton?.selected ?? false) && AmongUsClient.Instance.AmHost);
+                    CenterButtonText(discordButton);
                 }
 
                 var isOnline = AmongUsClient.Instance.NetworkMode == NetworkModes.OnlineGame;
@@ -84,6 +77,17 @@ namespace TownOfHost
 
             if (NowRoleTab is not CustomRoles.NotAssigned)
             {
+                // TOHW: 詳細画面で出現率を 0% にしたら、役職を無効にしたとみなして一覧に戻る
+                // (無効のまま「>」から開いたときは戻さず、一度有効にしてから 0% にしたときだけ戻す)
+                if (Options.CustomRoleSpawnChances.TryGetValue(NowRoleTab, out var nowRoleOption)
+                    && RoleTile.IsTileOption(nowRoleOption) && RoleTile.CanToggle(nowRoleOption)
+                    && RoleTile.CheckTurnedOff(nowRoleOption.GetBool())
+                    && rolebutton.TryGetValue(NowRoleTab, out var backButton))
+                {
+                    // NowRoleTab が決まっているときにこのボタンを押すと、一覧に戻る
+                    backButton.OnClick.Invoke();
+                    return;
+                }
                 float numItems = __instance.Children.Count;
                 var offset = 2.7f;
                 var y = 0.713f;
@@ -98,6 +102,8 @@ namespace TownOfHost
                         }
                         continue;
                     }
+                    // TOHW: 一覧でタイルにしていた出現率の行を、行の見た目に戻す
+                    RoleTile.ToRow(option);
                     var p = option;
                     var parentrole = option.ParentRole;
                     while (p.Parent != null)
@@ -124,10 +130,6 @@ namespace TownOfHost
                     var parent = option.Parent;
                     var opt = option.OptionBehaviour.LabelBackground;
                     var isroleoption = option.CustomRole is not CustomRoles.NotAssigned;
-                    /*if (isroleoption && rolebutton.TryGetValue(option.CustomRole, out var button))
-                    {
-                        button.gameObject.SetActive(false);
-                    }*/
                     if (roleInfobutton.TryGetValue(option.CustomRole, out var infobutton))
                     {
                         if (!infobutton.isActiveAndEnabled)
@@ -249,7 +251,7 @@ namespace TownOfHost
                         var chm = option.OptionHedder.GetComponent<CategoryHeaderMasked>();
                         chm.Background.color = UtilsRoleText.GetRoleColor(NowRoleTab);
                         chm.Title.text = NowRoleTab.IsBuffAddon() || NowRoleTab.IsDebuffAddon() || NowRoleTab.IsLovers() ||
-                        NowRoleTab is CustomRoles.Amanojaku or CustomRoles.Twins ? "<b>Assign Setting</b>" : "<b>Role Setting</b>";
+                        NowRoleTab is CustomRoles.Amanojaku ? "<b>Assign Setting</b>" : "<b>Role Setting</b>";
                         if (NowRoleTab.IsCombinationRole()) chm.Title.text = $"<b>{NowRoleTab} Setting</b>";
                         if (henabled) offset -= -0.23f;
                     }
@@ -291,6 +293,8 @@ namespace TownOfHost
                 float numItems = __instance.Children.Count;
                 var offset = 2.7f;
                 var y = 0.713f;
+                // TOHW: 今のタイルの行で、次に置く列(-1 はタイルの行がない、-2 は見出しの直後)
+                var tileCol = -1;
 
                 foreach (var option in OptionItem.AllOptions)
                 {
@@ -311,12 +315,14 @@ namespace TownOfHost
                             while (option.Parent != null && henabled)
                             {
                                 hi++;
-                                henabled = heparent.GetBool();
+                                // TOHW: 親が隠れている(別のマップの項目など)ときは、子も隠す
+                                henabled = heparent.GetBool() && !heparent.IsHiddenOn(Options.CurrentGameMode);
                                 heparent = heparent.Parent;
                             }
                             option.OptionHedder.gameObject.SetActive(henabled);
                             if (henabled)
                             {
+                                tileCol = -2;
                                 offset -= option.IsHeader ? 0.68f : 0.45f;
                                 option.OptionHedder.transform.localPosition = new Vector3(
                                     option.OptionHedder.transform.localPosition.x,//0.952f,
@@ -365,7 +371,8 @@ namespace TownOfHost
                             crOptions[option.ParentRole].Remove(option.OptionBehaviour);
                         }
                     }
-                    if (!isroleoption && option.ParentRole is not CustomRoles.NotAssigned && option.Name is not "Maximum")
+                    // TOHW: 役職タブでは配役数も一覧に出さず、詳細画面で設定する
+                    if (!isroleoption && option.ParentRole is not CustomRoles.NotAssigned && (option.Name is not "Maximum" || RoleTile.IsTileTab(option.Tab)))
                     {
                         option.OptionBehaviour?.gameObject?.SetActive(false);
                         continue;
@@ -392,10 +399,6 @@ namespace TownOfHost
                                     enabled = v is not null && option.Parent.GetBool();
                                 }
                         }
-                        if (!Event.CheckRole(option.CustomRole))
-                        {
-                            enabled = false;
-                        }
                     }
                     var opt = option.OptionBehaviour.LabelBackground;
                     if (isroleoption && rolebutton.TryGetValue(option.CustomRole, out var button))
@@ -403,7 +406,8 @@ namespace TownOfHost
                         button.gameObject.SetActive(!(2f < (opt.transform.position.y - roletaby) ||
                         (opt.transform.position.y - roletaby) <= -2));
 
-                        if (roleInfobutton.TryGetValue(option.CustomRole, out var infobutton))
+                        // TOHW: タイルでは「?」を出さない(詳細画面で出す)
+                        if (!RoleTile.IsTileOption(option) && roleInfobutton.TryGetValue(option.CustomRole, out var infobutton))
                         {
                             if (!infobutton.isActiveAndEnabled) infobutton.gameObject.SetActive(true);
                         }
@@ -430,7 +434,8 @@ namespace TownOfHost
                     while (parent != null && enabled)
                     {
                         i++;
-                        enabled = parent.GetBool();
+                        // TOHW: 親が隠れている(マップを変えて、前のマップの項目になったときなど)ときは、子も隠す
+                        enabled = parent.GetBool() && !parent.IsHiddenOn(Options.CurrentGameMode);
                         parent = parent.Parent;
                     }
 
@@ -465,8 +470,23 @@ namespace TownOfHost
                     }
 
                     option.OptionBehaviour.gameObject.SetActive(enabled);
-                    if (enabled)
+                    if (enabled && RoleTile.IsTileOption(option))
                     {
+                        // TOHW: 役職はタイルにして、Columns 個ずつ横に並べる
+                        if (tileCol < 0 || tileCol >= RoleTile.Columns)
+                        {
+                            // 見出しの直後は、見出しの帯に重ならないよう元の役職の行と同じだけ下げる
+                            offset -= tileCol == -2 ? RoleTile.RowHeightAfterHeader : RoleTile.RowHeight;
+                            tileCol = 0;
+                        }
+                        var tilePos = option.OptionBehaviour.transform.localPosition;
+                        option.OptionBehaviour.transform.localPosition = new Vector3(tilePos.x, offset - 1.5f, tilePos.z);
+                        RoleTile.ToTile(option, tileCol);
+                        tileCol++;
+                    }
+                    else if (enabled)
+                    {
+                        tileCol = -1;
                         opt.color = color;
                         opt.size = size;
                         offset -= option.IsHeader ? 0.68f : 0.45f;
@@ -514,20 +534,6 @@ namespace TownOfHost
             }
             if (allButton?.active == true)
                 allButton?.SetActive(false);
-        }
-    }
-    [HarmonyPatch(typeof(FreeChatInputField), nameof(FreeChatInputField.UpdateCharCount))]
-    class BlockUpdateCharCount
-    {
-        public static bool Prefix(FreeChatInputField __instance)
-        {
-            if (__instance.transform.name is "SearchSet" or "PresetSet")
-            {
-                __instance.textArea.characterLimit = 20;
-                __instance.charCountText.text = $"{__instance.textArea.text.Length}/20";
-                return false;
-            }
-            return true;
         }
     }
 }

@@ -101,9 +101,8 @@ namespace TownOfHost
         {
             var option = OptionItem.AllOptions.FirstOrDefault(opt => opt.OptionBehaviour == __instance);
             if (option == null) return true;
-            //if (option.Id == 1 && option.CurrentValue == 1 && !Main.TaskBattleOptionv) option.CurrentValue++;
             if (option.Name == "KickModClient") Main.LastKickModClient.Value = true;
-            if (option.Name is "Role" or "SuddenRedTeamRole" or "SuddenBlueTeamRole" or "SuddenYellowTeamRole" or "SuddenGreenTeamRole" or "SuddenPurpleTeamRole")
+            if (option.Name is "Role")
             {
                 var ch = true;
                 var v = option.CurrentValue;
@@ -116,7 +115,7 @@ namespace TownOfHost
                         continue;
                     }
 
-                    if ((Options.CustomRoleSpawnChances.TryGetValue(role, out var op) && (op?.GetBool() ?? false)) || role is CustomRoles.Crewmate or CustomRoles.Impostor or CustomRoles.Madmate or CustomRoles.Opportunist or CustomRoles.Arsonist or CustomRoles.Braid or CustomRoles.NotAssigned)//マッド/オポチュは処理落ち対策。
+                    if ((Options.CustomRoleSpawnChances.TryGetValue(role, out var op) && (op?.GetBool() ?? false)) || role is CustomRoles.Crewmate or CustomRoles.Impostor or CustomRoles.Madmate or CustomRoles.Arsonist or CustomRoles.NotAssigned)//マッド/オポチュは処理落ち対策。
                     {
                         ch = false;
                         option.SetValue(v);
@@ -188,10 +187,9 @@ namespace TownOfHost
         {
             var option = OptionItem.AllOptions.FirstOrDefault(opt => opt.OptionBehaviour == __instance);
             if (option == null) return true;
-            //if (option.Id == 1 && option.CurrentValue == 0 && !Main.TaskBattleOptionv) option.CurrentValue--;
             if (option.Name == "KickModClient") Main.LastKickModClient.Value = false;
 
-            if (option.Name is "Role" or "SuddenRedTeamRole" or "SuddenBlueTeamRole" or "SuddenYellowTeamRole" or "SuddenGreenTeamRole" or "SuddenPurpleTeamRole")
+            if (option.Name is "Role")
             {
                 var ch = true;
                 var v = option.CurrentValue;
@@ -203,11 +201,10 @@ namespace TownOfHost
 
                     if (!UtilsRoleInfo.GetRoleByInputName((option as StringOptionItem).GetString(v).RemoveHtmlTags(), out var role, true))
                     {
-                        role = CustomRoles.Opportunist;
                         continue;
                     }
 
-                    if ((Options.CustomRoleSpawnChances.TryGetValue(role, out var op) && (op?.GetBool() ?? false)) || role is CustomRoles.Crewmate or CustomRoles.Impostor or CustomRoles.Madmate or CustomRoles.Opportunist or CustomRoles.Arsonist or CustomRoles.Braid or CustomRoles.NotAssigned)//マッド/オポチュは処理落ち対策。
+                    if ((Options.CustomRoleSpawnChances.TryGetValue(role, out var op) && (op?.GetBool() ?? false)) || role is CustomRoles.Crewmate or CustomRoles.Impostor or CustomRoles.Madmate or CustomRoles.Arsonist or CustomRoles.NotAssigned)//マッド/オポチュは処理落ち対策。
                     {
                         ch = false;
                         option.SetValue(v);

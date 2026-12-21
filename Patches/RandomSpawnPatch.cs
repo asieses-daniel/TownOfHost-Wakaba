@@ -3,10 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
 using Hazel;
-using TownOfHost.Modules;
 using TownOfHost.Roles.AddOns.Common;
 using TownOfHost.Roles.Core;
-using TownOfHost.Roles.Core.Interfaces;
 using UnityEngine;
 
 namespace TownOfHost
@@ -71,7 +69,6 @@ namespace TownOfHost
     }
     class RandomSpawn
     {
-        private static Dictionary<byte, int> NumOfTP = new();
 
         [HarmonyPatch(typeof(CustomNetworkTransform), nameof(CustomNetworkTransform.HandleRpc))]
         public class CustomNetworkTransformHandleRpcPatch
@@ -231,28 +228,10 @@ namespace TownOfHost
                 //最初のスポーンと判定
                 var roleClass = player.GetRoleClass();
                 roleClass?.OnSpawn(MeetingStates.FirstMeeting);
-                if (SuddenDeathMode.SuddenKillcooltime.GetBool() && Modules.SuddenDeathMode.NowSuddenDeathMode)
-                {
-                    var killcool = SuddenDeathMode.SuddenKillcooltime.GetFloat();
-                    foreach (var pc in PlayerCatch.AllPlayerControls)
-                    {
-                        if (pc != null)
-                        {
-                            if (pc.GetRoleClass() is IKiller killer && killer.CalculateKillCooldown() != Options.DefaultKillCooldown)
-                            {
-                                killcool = killer.CalculateKillCooldown();
-                            }
-                            pc.SetKillCooldown(killcool, delay: true);
-                        }
-                    }
-                }
-                else
-                {
-                    if (Options.FixFirstKillCooldown.GetBool() && !MeetingStates.MeetingCalled &&
-                        Options.CurrentGameMode != CustomGameMode.TaskBattle
-                    ) player.SetKillCooldown(Main.AllPlayerKillCooldown[player.PlayerId], delay: true);
-                    else if (Options.CurrentGameMode != CustomGameMode.TaskBattle && MeetingStates.FirstMeeting) player.SetKillCooldown(10f, delay: true);
-                }
+                if (Options.FixFirstKillCooldown.GetBool() && !MeetingStates.MeetingCalled &&
+                    Options.CurrentGameMode != CustomGameMode.TaskBattle
+                ) player.SetKillCooldown(Main.AllPlayerKillCooldown[player.PlayerId], delay: true);
+                else if (Options.CurrentGameMode != CustomGameMode.TaskBattle && MeetingStates.FirstMeeting) player.SetKillCooldown(10f, delay: true);
                 if (MeetingStates.FirstMeeting) player.RpcResetAbilityCooldown();
                 GameStates.Intro = false;
                 GameStates.AfterIntro = true;
@@ -264,10 +243,6 @@ namespace TownOfHost
                 {
                     new AirshipSpawnMap().FirstTeleport(player);
                 }
-                //else// if (!MeetingStates.FirstMeeting && Options.BlackOutwokesitobasu.GetBool())
-                //{
-                //    AirshipSpawnMap.VpRandomTeleport(player);
-                //}
             }
             PlayerState.GetByPlayerId(player.PlayerId).HasSpawned = true;
         }
@@ -279,7 +254,6 @@ namespace TownOfHost
             var hasData = spawnMaps.TryGetValue((MapNames)Main.NormalOptions.MapId, out var mapData);
 
             return hasData && mapData.Points.Count > 0;
-
         }
         public static bool IsRandomSpawn(bool checkCustomSpawn = true)
         {
@@ -608,7 +582,6 @@ namespace TownOfHost
         {
             public override Dictionary<OptionItem, Vector2> Positions { get; } = new()
             {
-
                 [Options.RandomSpawnPolusOfficeLeft] = new(19.5f, -18.0f),
                 [Options.RandomSpawnPolusOfficeRight] = new(26.0f, -17.0f),
                 [Options.RandomSpawnPolusAdmin] = new(24.0f, -22.5f),
@@ -650,13 +623,6 @@ namespace TownOfHost
                 [Options.RandomSpawnAirshipToilet] = new(30.9f, 6.8f),
                 [Options.RandomSpawnAirshipShowers] = new(21.2f, -0.8f)
             };
-            public static void VpRandomTeleport(PlayerControl pc)
-            {
-                var spawnPoints = CustomNetworkTransformHandleRpcPatch.decupleVanillaSpawnPositions;
-                var location = spawnPoints.ToArray().OrderBy(i => Guid.NewGuid()).First();
-                Logger.Info($"{pc.Data.GetLogPlayerName()}:{location}", "VpRandomSpawn");
-                pc.RpcSnapToForced(new Vector2(location.x / 10, location.y / 10));
-            }
         }
         public class FungleSpawnMap : SpawnMap
         {

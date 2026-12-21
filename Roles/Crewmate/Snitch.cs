@@ -86,9 +86,7 @@ public class Snitch : RoleBase
     private static bool IsSnitchTarget(PlayerControl target)
     {
         return target.Is(CustomRoleTypes.Impostor)
-            || (CanFindNeutralKiller && target.IsNeutralKiller())
-            || (CanFindNeutralKiller && target.Is(CustomRoles.GrimReaper))
-            || target.Is(CustomRoles.WolfBoy);
+            || (CanFindNeutralKiller && target.IsNeutralKiller());
     }
 
     /// <summary>
@@ -107,8 +105,6 @@ public class Snitch : RoleBase
 
         //キラーじゃなければ無し
         if (!IsSnitchTarget(seer)) return "";
-        if (seer.Is(CustomRoles.WolfBoy)) return "";
-        //タスクが進んでいなければ無し
         if (ExposedList.Count == 0) return "";
 
         if (seer.PlayerId == seen.PlayerId)
@@ -125,7 +121,6 @@ public class Snitch : RoleBase
         {
             //seenがタスク終わりそうなスニッチの時
             return Utils.ColorString(RoleInfo.RoleColor, "★");
-
         }
         //その他seenなら無し
         return "";
@@ -154,7 +149,7 @@ public class Snitch : RoleBase
         foreach (var targetId in TargetList)
         {
             var arrow = TargetArrow.GetArrows(seer, targetId);
-            arrows += CanGetColoredArrow ? Utils.ColorString(PlayerCatch.GetPlayerById(targetId).Is(CustomRoles.WolfBoy) ? Palette.ImpostorRed : TargetColorlist[targetId], arrow) : arrow;
+            arrows += CanGetColoredArrow ? Utils.ColorString(TargetColorlist[targetId], arrow) : arrow;
         }
         return arrows;
     }
@@ -195,22 +190,14 @@ public class Snitch : RoleBase
             IsComplete = true;
             foreach (var targetId in TargetList)
             {
-                NameColorManager.Add(Player.PlayerId, targetId, PlayerCatch.GetPlayerById(targetId).Is(CustomRoles.WolfBoy) ? "#ff1919" : "");
+                NameColorManager.Add(Player.PlayerId, targetId, "");
 
                 if (EnableTargetArrow)
                     TargetArrow.Add(Player.PlayerId, targetId);
             }
-            Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[0]);
             update = true;
         }
         if (update) UtilsNotifyRoles.NotifyRoles();
         return true;
-    }
-    public static Dictionary<int, Achievement> achievements = new();
-    [Attributes.PluginModuleInitializer]
-    public static void Load()
-    {
-        var n1 = new Achievement(RoleInfo, 0, 1, 0, 0);
-        achievements.Add(0, n1);
     }
 }

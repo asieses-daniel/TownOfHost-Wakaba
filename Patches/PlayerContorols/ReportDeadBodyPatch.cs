@@ -1,12 +1,9 @@
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using HarmonyLib;
 
 using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.AddOns.Common;
-using TownOfHost.Roles.Impostor;
-using TownOfHost.Roles.Neutral;
 using static TownOfHost.Roles.Core.RoleBase;
 
 namespace TownOfHost
@@ -19,18 +16,12 @@ namespace TownOfHost
         public static Dictionary<byte, string> ChengeMeetingInfo;
         public static Dictionary<byte, List<NetworkedPlayerInfo>> WaitReport = new();
         static bool Wait;
-        public static uint reporternetid;
-        public static byte targetid;
-        //public static Dictionary<byte, Vector2> Pos = new();
+        /// <summary>緊急ボタンの会議で、ボタンを押した人として見せる人 (OnReportDeadBody の中で役職が設定する)</summary>
+        public static PlayerControl ShownButtonReporter;
         public static bool Prefix(PlayerControl __instance, [HarmonyArgument(0)] NetworkedPlayerInfo target)
         {
             if (GameStates.IsMeeting || GameStates.IsLobby || Wait) return false;
             if (CustomWinnerHolder.WinnerTeam is not CustomWinner.Default) return false;
-            if (SuddenDeathMode.NowSuddenDeathMode)
-            {
-                CheckMeeting(__instance, target);
-                return false;
-            }
             Logger.Info($"{__instance.GetNameWithRole().RemoveHtmlTags()} => {target?.Object?.GetNameWithRole()?.RemoveHtmlTags() ?? "null"}", "ReportDeadBody");
 
             var State = PlayerState.GetByPlayerId(__instance.PlayerId);
@@ -40,14 +31,12 @@ namespace TownOfHost
                 return false;
             }
 
-            if (Options.CurrentGameMode is CustomGameMode.HideAndSeek or CustomGameMode.TaskBattle or CustomGameMode.MurderMystery || Options.IsStandardHAS)
+            if (Options.CurrentGameMode is CustomGameMode.TaskBattle)
             {
                 GameStates.CalledMeeting = false;
-                MurderMystery.OnReportDeadBody(__instance, target);
                 return false;
             }
             GameStates.CalledMeeting = true;
-            if (Options.IsStandardHAS && target != null && __instance == target.Object) return true; //[StandardHAS] ボタンでなく、通報者と死体が同じなら許可
 
             if (!CanReport[__instance.PlayerId])
             {
@@ -82,26 +71,11 @@ namespace TownOfHost
             //=============================================
             //以下、ボタンが押されることが確定したものとする。
             //=============================================
-            ShapeKiller.SetDummyReport(ref __instance, target);
 
             WaitMeeting(__instance, target);
 
             return false;
         }
-        public static async void ChangeLocalNameAndRevert(string name, int time)
-        {
-            //async Taskじゃ警告出るから仕方ないよね。
-            var revertName = PlayerControl.LocalPlayer.name;
-            PlayerControl.LocalPlayer.RpcSetNameEx(name);
-            await Task.Delay(time);
-            PlayerControl.LocalPlayer.RpcSetNameEx(revertName);
-        }
-        /// <summary>
-        /// 死者でもReportさせるやーつ
-        /// </summary>
-        /// <param name="reporter">通報者</param>
-        /// <param name="target">死体(null=button)</param>
-        /// <param name="Cancelcheck">属性等のチェック入れるか</param>
         public static void ExReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target = null, bool? Cancelcheck = true, string Meetinginfo = "", string colorcode = "#000000")
         {
             if (!AmongUsClient.Instance.AmHost) return;
@@ -123,7 +97,6 @@ namespace TownOfHost
             GameStates.CalledMeeting = true;
             PlayerControlRpcUseZiplinePatch.OnMeeting(reporter, target);
 
-            ShapeKiller.SetDummyReport(ref reporter, target);
             WaitMeeting(reporter, target, Meetinginfo, colorcode);
         }
         public static Dictionary<byte, (float time, DontReportreson reason)> DontReport = new();
@@ -156,28 +129,8 @@ namespace TownOfHost
             var check = false;
             if (target != null)
             {
-                if (repoter.GetRoleClass() is MassMedia massMedia)
-                {
-                    if (massMedia.Targetid == target.PlayerId)
-                        DontAddonCheck = true;
-                }
                 if (repoter.GetCustomRole() is CustomRoles.Vulture)
                     DontAddonCheck = true;
-            }
-            if (SuddenDeathMode.NowSuddenDeathMode)
-            {
-                foreach (var role in CustomRoleManager.AllActiveRoles.Values)
-                {
-                    if (role.CancelReportDeadBody(repoter, target, ref reason))
-                    {
-                        Logger.Info($"{role}によって会議はキャンセルされました。{reason}", "ReportDeadBody");
-                        GameStates.CalledMeeting = false;
-                        AddDontrepo(repoter, reason, false);
-                        check = true;
-                    }
-                }
-                RpcCancelMeeting(repoter, null);
-                return false;
             }
 
             //サボタージュ中でボタンの時、キャンセルする
@@ -305,11 +258,9 @@ namespace TownOfHost
         {
             if (!AmongUsClient.Instance.AmHost) return;
 
-            reporternetid = reporter.NetId;
-            targetid = target?.PlayerId ?? byte.MaxValue;
             Wait = true;
             GameStates.task = false;
-            bool IsMeetingBlackout = Options.ExCallMeetingBlackout.GetBool() || CustomRoles.Monochromer.IsEnable() || GameStates.AlreadyDied;
+            bool IsMeetingBlackout = Options.ExCallMeetingBlackout.GetBool() || GameStates.AlreadyDied;
             IsMeetingBlackout &= (Options.firstturnmeeting && MeetingStates.FirstMeeting) is false;
 
             DisableDevice.StartMeeting();
@@ -374,6 +325,18 @@ namespace TownOfHost
                 UtilsNotifyRoles.ExtendedMeetingText = $"<color={colorcode}><u>★" + GetString(Meetinginfo) + "</u></color>";
                 RpcSyncMeetingInfo(reporter, target, null, UtilsNotifyRoles.ExtendedMeetingText);
             }
+
+            // ボタンを押した人の見た目を差し替える (ボタン狂信者など)
+            var shownReporter = reporter;
+            if (target == null && Meetinginfo == "" && ShownButtonReporter != null && meetingInfo == UtilsNotifyRoles.ExtendedMeetingText)
+            {
+                shownReporter = ShownButtonReporter;
+                MeetingHudPatch.Oniku = Translator.GetString("Meeting.Button") + "\n　" + string.Format(Translator.GetString("Meeting.Shoushu"), UtilsName.GetPlayerColor(shownReporter.PlayerId, true));
+                UtilsNotifyRoles.ExtendedMeetingText = "<u>★".Color(Palette.PlayerColors[Camouflage.PlayerSkins[shownReporter.PlayerId].ColorId]) + "<#ffffff>" + Translator.GetString("MI.Bot") + "</u></color>";
+                RpcSyncMeetingInfo(shownReporter, target);
+            }
+            ShownButtonReporter = null;
+
             _ = new LateTask(() =>
             {
                 foreach (var pc in PlayerCatch.AllPlayerControls)
@@ -397,13 +360,13 @@ namespace TownOfHost
 
                 MeetingTimeManager.OnReportDeadBody();
                 InnerNetClientPatch.DontTouch = true;
-                MeetingRoomManager.Instance.AssignSelf(reporter, target);
-                DestroyableSingleton<HudManager>.Instance.OpenMeetingRoom(reporter);
-                reporter.StartMeeting(target);
+                MeetingRoomManager.Instance.AssignSelf(shownReporter, target);
+                DestroyableSingleton<HudManager>.Instance.OpenMeetingRoom(shownReporter);
+                shownReporter.StartMeeting(target);
                 _ = new LateTask(() =>
                 {
                     CustomRpcSender.Create("StartMeeting")
-                    .AutoStartRpc(reporter.NetId, RpcCalls.StartMeeting)
+                    .AutoStartRpc(shownReporter.NetId, RpcCalls.StartMeeting)
                     .Write(target?.PlayerId ?? byte.MaxValue)
                     .EndRpc()
                     .SendMessage();

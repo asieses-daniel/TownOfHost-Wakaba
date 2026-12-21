@@ -3,3 +3,10 @@ obj/
 bin/
 FodyWeavers.xsd
 memo.md
+# TOHW: 身内の名前を含む役職名の切り替え(公開しない)
+Private/
+# TOHW: プリセットの保存ファイル(ゲームの TOH_WAKABA_DATA に置くもの。リポジトリには入れない)
+WakabaPresets*.json
+# TOHW: 配布用 ZIP を作るスクリプト一式は git で管理しない
+Tools/Distribution/
+TOH_WAKABA_DATA/

@@ -3,11 +3,8 @@ using System.Linq;
 using System.Text;
 using System.Collections.Generic;
 using UnityEngine;
-using AmongUs.GameOptions;
 
-using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
-using TownOfHost.Roles.Impostor;
 using TownOfHost.Roles.AddOns.Common;
 using TownOfHost.Roles.AddOns.Impostor;
 using TownOfHost.Roles.AddOns.Neutral;
@@ -17,13 +14,10 @@ using static TownOfHost.Translator;
 using static TownOfHost.Utils;
 using static TownOfHost.PlayerCatch;
 using static TownOfHost.UtilsTask;
-using TownOfHost.Roles.Core.Descriptions;
-using TownOfHost.Roles.Neutral;
 namespace TownOfHost
 {
     public static class UtilsRoleText
     {
-
         /// <summary>
         /// seerが自分であるときのseenのRoleName + ProgressText
         /// </summary>
@@ -50,11 +44,10 @@ namespace TownOfHost
             //デフォルト値
             bool enabled = seer == seen
                         || seen.Is(CustomRoles.GM)
-                        || (Main.VisibleTasksCount && !seer.Is(CustomRoles.AsistingAngel) && !seer.IsAlive() && (!seer.IsGhostRole() || Options.GhostRoleCanSeeOtherRoles.GetBool()) && (Options.GhostCanSeeOtherRoles.GetBool() || !Options.GhostOptions.GetBool()))
+                        || (Main.VisibleTasksCount && !seer.IsAlive() && (Options.GhostCanSeeOtherRoles.GetBool() || !Options.GhostOptions.GetBool()))
                         || (Options.InsiderMode.GetBool() && seerrole.IsImpostor())
                         || (Options.CanSeeImpostorRole.GetBool() && seerrole.IsImpostor() && seen.GetCustomRole().IsImpostor())
                         || (Options.ImpostorCanSeeSKMadmate.GetBool() && seerrole.IsImpostor() && seen.Is(CustomRoles.SKMadmate))
-                        || seen.Is(CustomRoles.MadonnaLovers) && seer.Is(CustomRoles.MadonnaLovers) && Madonna.IsKnowRole
                         ;
 
             foreach (var data in ColorLovers.Alldatas.Values)
@@ -65,7 +58,7 @@ namespace TownOfHost
             //属性が見れるか
             bool addon = seer == seen
                         || seen.Is(CustomRoles.GM)
-                        || (Main.VisibleTasksCount && !seer.Is(CustomRoles.AsistingAngel) && !seer.IsAlive() && (!seer.IsGhostRole() || Options.GhostRoleCanSeeOtherRoles.GetBool()) && (Options.GhostCanSeeOtherRoles.GetBool() || !Options.GhostOptions.GetBool()))
+                        || (Main.VisibleTasksCount && !seer.IsAlive() && (Options.GhostCanSeeOtherRoles.GetBool() || !Options.GhostOptions.GetBool()))
                         || (Options.InsiderMode.GetBool() && seerrole.IsImpostor());
 
             var (roleColor, roleText) = GetTrueRoleNameData(seen.PlayerId, addon);
@@ -118,12 +111,6 @@ namespace TownOfHost
                             roleText = GetRoleString("Amanojaku") + roleText;
                             roleColor = GetRoleColor(CustomRoles.Amanojaku);
                             break;
-                        case CustomRoles.OneLove:
-                            if (showSubRoleMarks) roleText = ColorString(GetRoleColor(CustomRoles.OneLove), GetString("OneLove")) + $" {roleText}";
-                            break;
-                        case CustomRoles.Twins:
-                            roleText = GetRoleColorAndtext(CustomRoles.Twins) + roleText;
-                            break;
                         case CustomRoles.Faction:
                             roleText = GetRoleColorAndtext(CustomRoles.Faction) + roleText;
                             break;
@@ -152,9 +139,8 @@ namespace TownOfHost
                     if (subRole <= CustomRoles.NotAssigned) continue;
                     switch (subRole)
                     {
-                        case CustomRoles.Guesser: sb.Append(Guesser.SubRoleMark); break;
                         case CustomRoles.Serial: sb.Append(Serial.SubRoleMark); break;
-                        case CustomRoles.Connecting: if (main != CustomRoles.WolfBoy) sb.Append(Connecting.SubRoleMark); break;
+                        case CustomRoles.Connecting: sb.Append(Connecting.SubRoleMark); break;
                         case CustomRoles.Watching: sb.Append(Watching.SubRoleMark); break;
                         case CustomRoles.PlusVote: sb.Append(PlusVote.SubRoleMark); break;
                         case CustomRoles.Tiebreaker: sb.Append(Tiebreaker.SubRoleMark); break;
@@ -210,7 +196,6 @@ namespace TownOfHost
                 {
                     if (data != null)
                     {
-                        if (data.GiveGuesser.GetBool()) Subrole.Add(CustomRoles.Guesser);
                         if (data.GiveWatching.GetBool()) Subrole.Add(CustomRoles.Watching);
                         if (data.GivePlusVote.GetBool()) Subrole.Add(CustomRoles.PlusVote);
                         if (data.GiveTiebreaker.GetBool()) Subrole.Add(CustomRoles.Tiebreaker);
@@ -221,7 +206,6 @@ namespace TownOfHost
                         if (data.GiveManagement.GetBool()) Subrole.Add(CustomRoles.Management);
                         if (data.GiveSeeing.GetBool()) Subrole.Add(CustomRoles.Seeing);
                         if (data.GiveOpener.GetBool()) Subrole.Add(CustomRoles.Opener);
-                        //if (data.GiveAntiTeleporter.GetBool()) Subrole.Add(CustomRoles.AntiTeleporter);
                         if (!data.IsImpostor)
                         {
                             if (data.GiveLighting.GetBool()) Subrole.Add(CustomRoles.Lighting);
@@ -240,7 +224,6 @@ namespace TownOfHost
                     if (state.SubRoles.Any(x => x is CustomRoles.LastImpostor))
                     {
                         if (LastImpostor.GiveAutopsy.GetBool()) Subrole.Add(CustomRoles.Autopsy);
-                        if (LastImpostor.giveguesser) Subrole.Add(CustomRoles.Guesser);
                         if (LastImpostor.GiveManagement.GetBool()) Subrole.Add(CustomRoles.Management);
                         if (LastImpostor.GiveSeeing.GetBool()) Subrole.Add(CustomRoles.Seeing);
                         if (LastImpostor.GiveTiebreaker.GetBool()) Subrole.Add(CustomRoles.Tiebreaker);
@@ -249,7 +232,6 @@ namespace TownOfHost
                     if (state.SubRoles.Any(x => x is CustomRoles.LastNeutral))
                     {
                         if (LastNeutral.GiveAutopsy.GetBool()) Subrole.Add(CustomRoles.Autopsy);
-                        if (LastNeutral.GiveGuesser.GetBool()) Subrole.Add(CustomRoles.Guesser);
                         if (LastNeutral.GiveManagement.GetBool()) Subrole.Add(CustomRoles.Management);
                         if (LastNeutral.GiveSeeing.GetBool()) Subrole.Add(CustomRoles.Seeing);
                         if (LastNeutral.GiveTiebreaker.GetBool()) Subrole.Add(CustomRoles.Tiebreaker);
@@ -280,11 +262,6 @@ namespace TownOfHost
                 {
                     (color, text) = GetRoleNameData(missrole, Subrole, state.GhostRole, showSubRoleMarks);
                 }
-                if (state.MainRole is CustomRoles.Amnesiac)
-                {
-                    if (roleClass is Amnesiac amnesiac && !amnesiac.Realized)
-                        (color, text) = GetRoleNameData(Amnesiac.IsWolf ? CustomRoles.WolfBoy : CustomRoles.Sheriff, Subrole, state.GhostRole, showSubRoleMarks);
-                }
             }
             return (color, text);
         }
@@ -306,14 +283,12 @@ namespace TownOfHost
         {
             if (role.IsMadmate() && MadmateOrange) return ModColors.MadMateOrenge;
             if (!Main.roleColors.TryGetValue(role, out var hexColor)) hexColor = role.GetRoleInfo()?.RoleColorCode ?? "#cccccc";
-            if (role is CustomRoles.Amnesiac && Amnesiac.IsWolf) hexColor = CustomRoles.WolfBoy.GetRoleInfo()?.RoleColorCode ?? "#727171";
             _ = ColorUtility.TryParseHtmlString(hexColor, out Color c);
             return c;
         }
         public static string GetRoleColorCode(CustomRoles role, bool Madcolor = false)
         {
             if (!Main.roleColors.TryGetValue(role, out var hexColor)) hexColor = role.GetRoleInfo()?.RoleColorCode;
-            if (role is CustomRoles.Amnesiac && Amnesiac.IsWolf) hexColor = CustomRoles.WolfBoy.GetRoleInfo()?.RoleColorCode ?? "#727171";
             if (role.IsMadmate() && Madcolor) hexColor = "#ff7f50";
             return hexColor;
         }
@@ -350,9 +325,9 @@ namespace TownOfHost
                 ProgressText.Append(roleClass.GetProgressText(comms, gamelog));
             }
             if (player.CanMakeMadmate()) ProgressText.Append(ColorString(Palette.ImpostorRed.ShadeColor(0.5f), $"[{Options.CanMakeMadmateCount.GetInt() - PlayerCatch.SKMadmateNowCount}]"));
-            if (player.GetCustomRole() is CustomRoles.Jackal or CustomRoles.JackalAlien or CustomRoles.JackalMafia or CustomRoles.JackalWolf && JackalDoll.GetSideKickCount() > 0)
+            if (player.GetCustomRole() is CustomRoles.Jackal && Roles.Neutral.JackalDoll.GetSideKickCount() > 0)
             {
-                ProgressText.Append(ColorString(GetRoleColor(CustomRoles.Jackal), $"[{JackalDoll.GetSideKickCount() - JackalDoll.NowSideKickCount}]"));
+                ProgressText.Append(ColorString(GetRoleColor(CustomRoles.Jackal), $"[{Roles.Neutral.JackalDoll.GetSideKickCount() - Roles.Neutral.JackalDoll.NowSideKickCount}]"));
             }
 
             return ProgressText.ToString();
@@ -361,12 +336,14 @@ namespace TownOfHost
         {
             seen ??= seer;
             var comms = IsActive(SystemTypes.Comms);
+            // TOHW: アナログ村人は通信妨害の影響を受けない(タスク数が隠れない)
+            if (comms && seer.Is(CustomRoles.AnalogVillager)) comms = false;
             var seerisAlive = seer.IsAlive();
             bool enabled = seer == seen
-                        || (Main.VisibleTasksCount && !seer.Is(CustomRoles.AsistingAngel) && !seerisAlive && (!seer.IsGhostRole() || Options.GhostRoleCanSeeOtherTasks.GetBool()) && (Options.GhostCanSeeOtherTasks.GetBool() || !Options.GhostOptions.GetBool()));
+                        || (Main.VisibleTasksCount && !seerisAlive && (Options.GhostCanSeeOtherTasks.GetBool() || !Options.GhostOptions.GetBool()));
             string text = GetProgressText(seen.PlayerId, comms, ShowManegementText);
 
-            if ((Options.GhostCanSeeNumberOfButtonsOnOthers.GetBool() || !Options.GhostOptions.GetBool()) && !seerisAlive && !seer.Is(CustomRoles.AsistingAngel) && (!seer.IsGhostRole() || Options.GhostRoleCanSeeNumberOfButtonsOnOthers.GetBool()))
+            if ((Options.GhostCanSeeNumberOfButtonsOnOthers.GetBool() || !Options.GhostOptions.GetBool()) && !seerisAlive)
                 text += $"[{PlayerState.GetByPlayerId(seen.PlayerId).NumberOfRemainingButtons}]";
 
             //seer側による変更
@@ -376,10 +353,6 @@ namespace TownOfHost
             seen.GetRoleClass()?.OverrideProgressTextAsSeen(seer, ref enabled, ref text);
 
             var progress = enabled ? text : "";
-            if (SuddenDeathMode.NowSuddenDeathMode && seer == seen)
-            {
-                progress += SuddenDeathMode.SuddenDeathProgersstext(seer);
-            }
             return progress;
         }
         public static string GetTaskProgressText(byte playerId, bool comms = false, bool ShowManegementText = true, bool hide = false)
@@ -398,6 +371,8 @@ namespace TownOfHost
             var state = PlayerState.GetByPlayerId(playerId);
             var isalive = pc.IsAlive();
             if (state == null) return "";
+            // TOHW: タスクが届く前に数えて 0/0 になっていたら、ここで数え直す
+            state.taskState?.RefreshCount(pc);
 
             //隠すなら??表示
             if (hide) return $"<#5c5c5c>(??/??)</color>";
@@ -445,7 +420,7 @@ namespace TownOfHost
             var isHasntTask = state == null || state.taskState == null || !state.taskState.hasTasks;
             if (ShowManegementText && !pc.Is(CustomRoles.Amnesia) && missrole is CustomRoles.NotAssigned)
             {
-                if (!isalive && Options.GhostCanSeeAllTasks.GetBool() && !pc.Is(CustomRoles.AsistingAngel) && (!pc.IsGhostRole() || Options.GhostRoleCanSeeAllTasks.GetBool()))//死んでて霊界がタスク進捗を見れるがON
+                if (!isalive && Options.GhostCanSeeAllTasks.GetBool())//死んでて霊界がタスク進捗を見れるがON
                 {
                     if (isHasntTask) return AllTaskstext(false, false, false, comms, true);
                     else return ColorString(TextColor, $"({Completed}/{state.taskState.GetNeedCountOrAll()})") + AllTaskstext(false, false, false, comms, true);
@@ -471,37 +446,6 @@ namespace TownOfHost
             }
             if (isHasntTask) return "";
             else return ColorString(TextColor, $"({Completed}/{state.taskState.GetNeedCountOrAll()})");
-        }
-        public static (string, Color) GetRoleTextHideAndSeek(RoleTypes oRole, CustomRoles hRole)
-        {
-            string text = "Invalid";
-            Color color = Color.red;
-            switch (oRole)
-            {
-                case RoleTypes.Impostor:
-                case RoleTypes.Shapeshifter:
-                    text = "Impostor";
-                    color = Palette.ImpostorRed;
-                    break;
-                default:
-                    switch (hRole)
-                    {
-                        case CustomRoles.Crewmate:
-                            text = "Crewmate";
-                            color = Color.white;
-                            break;
-                        case CustomRoles.HASFox:
-                            text = "Fox";
-                            color = Color.magenta;
-                            break;
-                        case CustomRoles.HASTroll:
-                            text = "Troll";
-                            color = Color.green;
-                            break;
-                    }
-                    break;
-            }
-            return (text, color);
         }
         public static string GetSubRolesText(byte id, bool disableColor = false, bool amkesu = false, bool mark = false, bool onlyaddon = false)
         {
@@ -550,7 +494,6 @@ namespace TownOfHost
                     {
                         if (data != null)
                         {
-                            if (data.GiveGuesser.GetBool()) Subrole.Add(CustomRoles.Guesser);
                             if (data.GiveWatching.GetBool()) Subrole.Add(CustomRoles.Watching);
                             if (data.GivePlusVote.GetBool()) Subrole.Add(CustomRoles.PlusVote);
                             if (data.GiveTiebreaker.GetBool()) Subrole.Add(CustomRoles.Tiebreaker);
@@ -561,7 +504,6 @@ namespace TownOfHost
                             if (data.GiveManagement.GetBool()) Subrole.Add(CustomRoles.Management);
                             if (data.GiveSeeing.GetBool()) Subrole.Add(CustomRoles.Seeing);
                             if (data.GiveOpener.GetBool()) Subrole.Add(CustomRoles.Opener);
-                            //if (data.GiveAntiTeleporter.GetBool()) Subrole.Add(CustomRoles.AntiTeleporter);
                             if (!data.IsImpostor)
                             {
                                 if (data.GiveLighting.GetBool()) Subrole.Add(CustomRoles.Lighting);
@@ -580,7 +522,6 @@ namespace TownOfHost
                         if (state.SubRoles.Any(x => x is CustomRoles.LastImpostor))
                         {
                             if (LastImpostor.GiveAutopsy.GetBool()) Subrole.Add(CustomRoles.Autopsy);
-                            if (LastImpostor.giveguesser) Subrole.Add(CustomRoles.Guesser);
                             if (LastImpostor.GiveManagement.GetBool()) Subrole.Add(CustomRoles.Management);
                             if (LastImpostor.GiveSeeing.GetBool()) Subrole.Add(CustomRoles.Seeing);
                             if (LastImpostor.GiveTiebreaker.GetBool()) Subrole.Add(CustomRoles.Tiebreaker);
@@ -589,7 +530,6 @@ namespace TownOfHost
                         if (state.SubRoles.Any(x => x is CustomRoles.LastNeutral))
                         {
                             if (LastNeutral.GiveAutopsy.GetBool()) Subrole.Add(CustomRoles.Autopsy);
-                            if (LastNeutral.GiveGuesser.GetBool()) Subrole.Add(CustomRoles.Guesser);
                             if (LastNeutral.GiveManagement.GetBool()) Subrole.Add(CustomRoles.Management);
                             if (LastNeutral.GiveSeeing.GetBool()) Subrole.Add(CustomRoles.Seeing);
                             if (LastNeutral.GiveTiebreaker.GetBool()) Subrole.Add(CustomRoles.Tiebreaker);
@@ -620,9 +560,6 @@ namespace TownOfHost
                 foreach (var subrole in state.SubRoles)
                     switch (subrole)
                     {
-                        case CustomRoles.Twins:
-                            sb.Append(GetRoleColorAndtext(CustomRoles.Twins));
-                            break;
                         case CustomRoles.Faction:
                             sb.Append(GetRoleColorAndtext(CustomRoles.Faction));
                             break;
@@ -670,11 +607,8 @@ namespace TownOfHost
                         {
                             CountTypes.Impostor => GetRoleColorAndtext(CustomRoles.Impostor),
                             CountTypes.Jackal => GetRoleColorAndtext(CustomRoles.Jackal),
-                            CountTypes.GrimReaper => GetRoleColorAndtext(CustomRoles.GrimReaper),
                             CountTypes.Crew => GetRoleColorAndtext(CustomRoles.Crewmate),
-                            CountTypes.Remotekiller => GetRoleColorAndtext(CustomRoles.Remotekiller),
                             CountTypes.Fox => GetRoleColorAndtext(CustomRoles.Fox),
-                            CountTypes.MilkyWay => Roles.Neutral.Vega.TeamText,
                             _ => "...?",
                         };
                         return string.Format(GetString("fortuihourole"), playername, team, GetString("fortuihouisrole"));
@@ -682,48 +616,6 @@ namespace TownOfHost
             }
 
             return string.Format(GetString("fortuihou"), playername);
-        }
-        public static string GetWikitext(CustomRoles role)
-        {
-            if (role < CustomRoles.NotAssigned)
-            {
-                return "";
-            }
-            else
-            {
-                var builder = new StringBuilder(256);
-                //役職とイントロ
-                builder.Append("# ").Append(Translator.GetRoleString(role.ToString()));
-
-                if (role.IsGhostRole())
-                {
-                    builder.Append($"\n陣営　　：\n");
-                    builder.Append($"判定　　：守護天使<br>\n");
-                }
-                else
-                {
-                    builder.Append($"\n区別：<br>\n");
-                }
-                builder.Append($"\n\n\n");
-                builder.Append($"\n## 役職概要\n{GetString($"{role}InfoLong")}<br>\n");
-                builder.Append($"\n## 能力\n ()<br>\n◎→ワンクリ\n△→キル\n★→常時発動\n◇→ベント\n※→自投票\n▽→タスク\n▶→その他のアビリティ\n");
-
-                //設定
-                var sb = new StringBuilder();
-                if (Options.CustomRoleSpawnChances.TryGetValue(role, out var op))
-                    RoleDescription.wikiOption(op, ref sb);
-
-                if (sb.ToString().RemoveHtmlTags() is not null and not "")
-                {
-                    builder.Append($"\n## 設定\n").Append("|設定名|(設定値 / デフォルト値)|説明|\n").Append("|-----|----------------------|----|\n");
-                    builder.Append($"{sb.ToString().RemoveHtmlTags()}\n");
-                }
-
-                builder.Append($"\n## 補足説明/仕様\n");
-                builder.Append($"\n## 勝利条件\n");
-
-                return builder.ToString().RemoveColorTags();
-            }
         }
     }
 }

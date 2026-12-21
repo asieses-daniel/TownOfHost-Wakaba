@@ -54,7 +54,6 @@ public sealed class PonkotuTeller : RoleBase, ISelfVoter
             Max = FortuneTeller.OptionMaximum.GetFloat();
 
             IsAbilityUseVote = FortuneTeller.OptionAbilityUseVote.GetBool();
-            spflug = 0;
         }
         GameTell = new();
     }//fix
@@ -82,8 +81,6 @@ public sealed class PonkotuTeller : RoleBase, ISelfVoter
     float MeetingUsedcount;
     Dictionary<byte, CustomRoles> Divination = new();
     Dictionary<byte, CustomRoles> GameTell = new();
-
-    int spflug = 0;
     enum Option
     {
         TellerCollectRect,
@@ -116,6 +113,8 @@ public sealed class PonkotuTeller : RoleBase, ISelfVoter
     }
     private void SendRPC(byte targetId, CustomRoles role)
     {
+        // ホストでも占い結果を保持する(送るだけだとホスト視点で名前の下に出ない)
+        Divination[targetId] = role;
         using var sender = CreateSender();
         sender.Writer.Write(count);
         sender.Writer.Write(targetId);
@@ -193,9 +192,6 @@ public sealed class PonkotuTeller : RoleBase, ISelfVoter
             var lasttext = GetString("Skill.Tellerfin") + (role.IsCrewmate() ? "!" : "...");
             if (MeisFT.GetBool()) Utils.SendMessage(string.Format(GetString("Skill.Teller"), UtilsName.GetPlayerColor(target, true), TellRole ? "<b>" + GetString($"{role}").Color(UtilsRoleText.GetRoleColor(role)) + "</b>" : GetString($"{role.GetCustomRoleTypes()}")) + lasttext + $"\n\n" + (onemeetingmaximum != 0 ? string.Format(GetString("RemainingOneMeetingCount"), Math.Min(onemeetingmaximum - MeetingUsedcount, Max - count)) : string.Format(GetString("RemainingCount"), Max - count) + (Votemode == AbilityVoteMode.SelfVote ? "\n\n" + GetString("VoteSkillFin") : "")), Player.PlayerId);
             else Utils.SendMessage(string.Format(GetString("Skill.Teller"), UtilsName.GetPlayerColor(target, true), TellRole ? "<b>" + GetString($"{role}").Color(UtilsRoleText.GetRoleColor(role)) + "</b>" : GetString($"{role.GetCustomRoleTypes()}")) + $"..?" + $"\n\n" + (onemeetingmaximum != 0 ? string.Format(GetString("RemainingOneMeetingCount"), Math.Min(onemeetingmaximum - MeetingUsedcount, Max - count)) : string.Format(GetString("RemainingCount"), Max - count) + (Votemode == AbilityVoteMode.SelfVote ? "\n\n" + GetString("VoteSkillFin") : "")), Player.PlayerId);
-
-            if (0 <= spflug && !target.GetCustomRole().IsCrewmate())
-                spflug++;
         }
         else
         {
@@ -211,13 +207,6 @@ public sealed class PonkotuTeller : RoleBase, ISelfVoter
             SendRPC(votedForId, role);
             if (MeisFT.GetBool()) Utils.SendMessage(string.Format(GetString("Skill.Teller"), UtilsName.GetPlayerColor(target, true), TellRole ? "<b>" + GetString($"{role}").Color(UtilsRoleText.GetRoleColor(role)) + "</b>" : GetString($"{role.GetCustomRoleTypes()}")) + lasttext + $"\n\n" + (onemeetingmaximum != 0 ? string.Format(GetString("RemainingOneMeetingCount"), Math.Min(onemeetingmaximum - MeetingUsedcount, Max - count)) : string.Format(GetString("RemainingCount"), Max - count) + (Votemode == AbilityVoteMode.SelfVote ? "\n\n" + GetString("VoteSkillFin") : "")), Player.PlayerId);
             else Utils.SendMessage(string.Format(GetString("Skill.Teller"), UtilsName.GetPlayerColor(target, true), TellRole ? "<b>" + GetString($"{role}").Color(UtilsRoleText.GetRoleColor(role)) + "</b>" : GetString($"{role.GetCustomRoleTypes()}")) + $"..?" + $"\n\n" + (onemeetingmaximum != 0 ? string.Format(GetString("RemainingOneMeetingCount"), Math.Min(onemeetingmaximum - MeetingUsedcount, Max - count)) : string.Format(GetString("RemainingCount"), Max - count) + (Votemode == AbilityVoteMode.SelfVote ? "\n\n" + GetString("VoteSkillFin") : "")), Player.PlayerId);
-
-            bool Iscrewmate = target.GetCustomRole().IsCrewmate();
-            if (Iscrewmate != role.IsCrewmate())
-            {
-                Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[0]);
-            }
-            spflug = -100;
         }
     }
     public override CustomRoles Misidentify() => Awakened ? (MeisFT.GetBool() ? CustomRoles.FortuneTeller : CustomRoles.NotAssigned) : CustomRoles.Crewmate;
@@ -241,19 +230,5 @@ public sealed class PonkotuTeller : RoleBase, ISelfVoter
             else return GetString(role.GetCustomRoleTypes().ToString());
         }
         return "";
-    }
-    public override void CheckWinner(GameOverReason reason)
-    {
-        if (2 <= spflug && Player.IsWinner(CustomWinner.Crewmate) && Optioncollect.GetInt() <= 50)
-            Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[2]);
-    }
-    public static Dictionary<int, Achievement> achievements = new();
-    [Attributes.PluginModuleInitializer]
-    public static void Load()
-    {
-        var n1 = new Achievement(RoleInfo, 0, 1, 0, 0);
-        var sp1 = new Achievement(RoleInfo, 1, 1, 0, 2);
-        achievements.Add(0, n1);
-        achievements.Add(1, sp1);
     }
 }

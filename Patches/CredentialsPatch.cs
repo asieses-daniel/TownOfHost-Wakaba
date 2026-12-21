@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 using HarmonyLib;
 using TMPro;
@@ -8,8 +8,6 @@ using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using TownOfHost.Templates;
 using static TownOfHost.Translator;
-using System.Linq;
-using System.Collections.Generic;
 
 namespace TownOfHost
 {
@@ -20,8 +18,6 @@ namespace TownOfHost
         private static TextMeshPro pingTrackerCredential = null;
         private static AspectPosition pingTrackerCredentialAspectPos = null;
         private static float deltaTime = 0.0f;
-        public static bool a = false;
-        public static List<float> fpss = new();
 
         [HarmonyPatch(typeof(PingTracker), nameof(PingTracker.Update))]
         class PingTrackerUpdatePatch
@@ -64,11 +60,7 @@ namespace TownOfHost
 
                         switch (Options.CurrentGameMode)
                         {
-                            case CustomGameMode.StandardHAS: sb.Append($"\r\n").Append(Utils.ColorString(Color.yellow, GetString("StandardHAS"))); break;
-                            case CustomGameMode.HideAndSeek: sb.Append($"\r\n").Append(Utils.ColorString(Color.red, GetString("HideAndSeek"))); break;
                             case CustomGameMode.TaskBattle: sb.Append($"\r\n").Append(Utils.ColorString(Color.cyan, GetString("TaskBattle"))); break;
-                            case CustomGameMode.SuddenDeath: sb.Append("\r\n").Append(Utils.ColorString(UtilsRoleText.GetRoleColor(CustomRoles.Comebacker), GetString("SuddenDeathMode"))); break;
-                            case CustomGameMode.MurderMystery: sb.Append("\r\n").Append($"<#1a389c>{GetString("MurderMystery")}"); break;
                         }
                         if (Options.EnableGM.OptionMeGetBool()) sb.Append($"\r\n").Append(Utils.ColorString(UtilsRoleText.GetRoleColor(CustomRoles.GM), GetString("GM")));
                         if (!GameStates.IsModHost) sb.Append($"\r\n").Append(Utils.ColorString(Color.red, GetString("Warning.NoModHost")));
@@ -102,8 +94,6 @@ namespace TownOfHost
 
                     if (GameStates.IsLobby)
                     {
-                        if (Options.IsStandardHAS && !CustomRoles.Sheriff.IsEnable() && !CustomRoles.SerialKiller.IsEnable() && CustomRoles.Egoist.IsEnable())
-                            sb.Append($"\r\n").Append(Utils.ColorString(Color.red, GetString("Warning.EgoistCannotWin")));
                     }
 
                     pingTrackerCredential.text = sb.ToString();
@@ -116,7 +106,6 @@ namespace TownOfHost
                     float fps = 1.0f / deltaTime;
                     __instance.text.text += $"({AmongUsClient.Instance.Ping / 1000f}秒/{serverName}/FPS: {Mathf.Ceil(fps)})\n";
                     __instance.text.alignment = TextAlignmentOptions.Top;
-                    if (a) fpss.Add(fps);
                 }
                 else __instance.text.alignment = TextAlignmentOptions.TopLeft;
 #endif
@@ -179,19 +168,6 @@ namespace TownOfHost
                     SpecialEventText.text = $"何とは言いませんが、特別な日ですね。\n<size=15%>\n\n末永く爆発しろ</size>";
                     SpecialEventText.color = UtilsRoleText.GetRoleColor(CustomRoles.Lovers);
                 }
-                MainMenuManagerPatch.Statistics_TMP = TMPTemplate.Create(
-                "Statistisc",
-                "",
-                Color.white,
-                3f,
-                TextAlignmentOptions.TopLeft,
-                false,
-                null
-                );
-                {
-                    MainMenuManagerPatch.Statistics_TMP.transform.localPosition = new Vector3(0.8f, 1.7f);
-                }
-                CreateStreameMenu.CreateText();
             }
         }
 
@@ -200,27 +176,37 @@ namespace TownOfHost
             var Debugver = "";
             if (Main.DebugVersion) Debugver = $"<{Main.ModColor}>☆Debug☆</color>";
             Subver = "";
-            Main.credentialsText = $"<{Main.ModColor}>{Main.ModName}</color> v{Main.PluginShowVersion}" + Debugver;
+            if (FindAGameManager._instance)
+            {
+                Main.credentialsText = $"<{Main.ModColor}>{Main.ModName}</color> v{Main.PluginShowVersion}" + Debugver;
 #if DEBUG
-            if (!GameStates.InGame) Main.credentialsText += $"\n<{Main.ModColor}>{ThisAssembly.Git.Branch}({ThisAssembly.Git.Commit})</color>";
+                if (!GameStates.InGame) Main.credentialsText += $"\n<{Main.ModColor}>{ThisAssembly.Git.Branch}({ThisAssembly.Git.Commit})</color>";
+#endif
+                var findGameCredentials = TMPTemplate.Create(
+                    "TOHCredentialsText",
+                    Main.credentialsText,
+                    fontSize: 2f,
+                    alignment: TextAlignmentOptions.Right,
+                    setActive: true);
+                findGameCredentials.transform.position = new Vector3(2.5f, -2.858f, 5f);
+#if DEBUG
+                findGameCredentials.transform.position += new Vector3(0, 0.185f);
+#endif
+                return findGameCredentials;
+            }
+
+            // TOHW: メインメニューでは背景の画像と重ならないよう、上部のヘッダー(名前と友達ボタンの間)に短く表示する
+            Main.credentialsText = $"<{Main.ModColor}>TOH-W</color> {Main.PluginShowVersion}" + Debugver;
+#if DEBUG
+            if (!GameStates.InGame) Main.credentialsText += $" <size=60%><{Main.ModColor}>{ThisAssembly.Git.Branch}({ThisAssembly.Git.Commit})</color></size>";
 #endif
             var credentials = TMPTemplate.Create(
                 "TOHCredentialsText",
                 Main.credentialsText,
-                fontSize: 2f,
+                fontSize: 2.5f,
                 alignment: TextAlignmentOptions.Right,
                 setActive: true);
-            credentials.transform.position = new Vector3(2.3419f, 2.29f, -5f);
-#if DEBUG
-            if (!GameStates.InGame) credentials.transform.position -= new Vector3(0f, 0.1218f, 0f);
-#endif
-            if (FindAGameManager._instance)
-            {
-                credentials.transform.position = new Vector3(2.5f, -2.858f, 5f);
-#if DEBUG
-                credentials.transform.position += new Vector3(0, 0.185f);
-#endif
-            }
+            credentials.transform.position = new Vector3(0.95f, 2.63f, -5f);
             return credentials;
         }
 
@@ -241,7 +227,68 @@ namespace TownOfHost
                 logoTransform.parent = rightpanel;
                 logoTransform.localPosition = new(0f, 0.15f, 1f);
                 logoTransform.localScale *= 1.0f;
-                TohkLogo.sprite = UtilsSprite.LoadSprite(Event.April || Event.Special ? "TownOfHost.Resources.TOHK.TownOfHost-K_A.png" : "TownOfHost.Resources.TOHK.TownOfHost-K.png", 300f);
+                // TOH-Kのロゴ画像は使わず、Mod名を文字で表示する
+                // (ほかのボタンや表示がこのオブジェクトを親にしているので、オブジェクト自体は残す)
+                TohkLogo.sprite = null;
+                var aspectScaler = rightpanel.parent?.parent;
+                SetBackgroundImage(aspectScaler);
+                HideFrames(aspectScaler);
+                AddMenuBackdrops(rightpanel);
+            }
+            /// <summary>
+            /// TOHW: 「プレイ」などを押したときに右側に出るメニューの後ろに、半透明の黒い板を敷く<br/>
+            /// (見出しの文字や線が背景の画像と重なって見えにくくならないようにする)
+            /// </summary>
+            static void AddMenuBackdrops(Transform blackScreen)
+            {
+                var blackScreenRenderer = blackScreen?.GetComponent<SpriteRenderer>();
+                if (blackScreenRenderer == null) return;
+                foreach (var menuName in new[] { "GameModeButtons", "AccountButtons", "OnlineButtons", "EnterCodeButtons", "ReedemCode" })
+                {
+                    var menu = blackScreen.Find(menuName);
+                    if (menu == null) continue;
+                    var backdrop = new GameObject("WakabaMenuBackdrop").AddComponent<SpriteRenderer>();
+                    backdrop.transform.SetParent(menu, false);
+                    backdrop.sprite = blackScreenRenderer.sprite;
+                    backdrop.color = new Color(0f, 0f, 0f, 0.6f);
+                    // 元の黒い画面と同じ場所・大きさにして、メニューの中身より奥に置く
+                    var screenScale = blackScreen.lossyScale;
+                    var menuScale = menu.lossyScale;
+                    // 左のボタンに重ならないよう、少し小さくして右に寄せる
+                    backdrop.transform.localScale = new(screenScale.x / menuScale.x * 0.92f, screenScale.y / menuScale.y * 0.95f, 1f);
+                    backdrop.transform.position = new(blackScreen.position.x + 0.3f, blackScreen.position.y, menu.position.z + 1.5f);
+                }
+            }
+            /// <summary>TOHW: 背景(宇宙船の画像)をタイトル画像(ロゴ入り)に差し替え、画面いっぱいに表示する</summary>
+            static void SetBackgroundImage(Transform aspectScaler)
+            {
+                var background = aspectScaler?.Find("BackgroundTexture")?.GetComponent<SpriteRenderer>();
+                if (background == null || background.sprite == null) return;
+                var image = UtilsSprite.LoadSprite("TownOfHost.Resources.Wakaba.MenuImage.png", 100f);
+                if (image == null) return;
+                // 元の背景と同じ大きさになるようにする(元の背景は画面に合わせて拡大される)
+                var original = background.sprite;
+                var originalWidth = original.rect.width / original.pixelsPerUnit;
+                var texture = image.texture;
+                background.sprite = Sprite.Create(texture, new(0, 0, texture.width, texture.height), new(0.5f, 0.5f), texture.width / originalWidth);
+                // 元の背景は窓の部分がくり抜かれていて、奥の星空が見えるようになっているので、くり抜きをやめる
+                background.maskInteraction = SpriteMaskInteraction.None;
+            }
+            /// <summary>TOHW: 左右のパネルの枠と、右側の黒い画面を消して背景の画像が見えるようにする</summary>
+            static void HideFrames(Transform aspectScaler)
+            {
+                if (aspectScaler == null) return;
+                static void HideRenderer(Transform t)
+                {
+                    var sr = t?.GetComponent<SpriteRenderer>();
+                    if (sr != null) sr.enabled = false;
+                }
+                var rightPanel = aspectScaler.Find("RightPanel");
+                HideRenderer(rightPanel);
+                HideRenderer(rightPanel?.Find("MaskedBlackScreen"));
+                HideRenderer(rightPanel?.Find("ScreenCover"));
+                rightPanel?.Find("WindowShine")?.gameObject.SetActive(false);
+                HideRenderer(aspectScaler.Find("LeftPanel"));
             }
         }
         [HarmonyPatch(typeof(ModManager), nameof(ModManager.LateUpdate))]

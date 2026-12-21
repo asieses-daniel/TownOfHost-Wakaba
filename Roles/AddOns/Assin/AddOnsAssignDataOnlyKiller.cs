@@ -1,12 +1,10 @@
 using System;
 using System.Linq;
 using System.Collections.Generic;
-using HarmonyLib;
 
 using TownOfHost.Roles.Core;
 using static TownOfHost.Options;
 using static TownOfHost.Translator;
-using TownOfHost.Modules;
 
 namespace TownOfHost.Roles.AddOns.Common
 {
@@ -27,12 +25,9 @@ namespace TownOfHost.Roles.AddOns.Common
         static readonly CustomRoles[] InvalidRoles =
         {
             CustomRoles.Phantom,
-            CustomRoles.Emptiness,
             CustomRoles.GuardianAngel,
             CustomRoles.SKMadmate,
-            CustomRoles.HASFox,
             CustomRoles.Jackaldoll,
-            CustomRoles.HASTroll,
             CustomRoles.GM,
             CustomRoles.TaskPlayerB,
             CustomRoles.SpiritGuide
@@ -93,11 +88,6 @@ namespace TownOfHost.Roles.AddOns.Common
                 if (!role.IsPresent()) continue;
                 var assignTargetList = AssignTargetList(data);
 
-                if (CurrentGameMode is CustomGameMode.SuddenDeath && SuddenDeathMode.SuddenSharingRoles.GetBool() && assignTargetList.Count != 0)
-                {
-                    assignTargetList.Clear();
-                    PlayerCatch.AllPlayerControls.Do(p => assignTargetList.Add(p));
-                }
 
                 foreach (var pc in assignTargetList)
                 {
@@ -121,7 +111,7 @@ namespace TownOfHost.Roles.AddOns.Common
                 if (crewmateMaximum > 0)
                 {
                     var crewmates = validPlayers.Where(pc
-                        => pc.GetCustomRole() is CustomRoles.Sheriff or CustomRoles.SwitchSheriff or CustomRoles.WolfBoy).ToList();
+                        => pc.GetCustomRole() is CustomRoles.Sheriff or CustomRoles.SwitchSheriff or CustomRoles.TaskSheriff).ToList();
                     for (var i = 0; i < crewmateMaximum; i++)
                     {
                         if (crewmates.Count == 0) break;
@@ -149,32 +139,13 @@ namespace TownOfHost.Roles.AddOns.Common
                     }
                 }
             }
-            /*
-                        if (data.MadmateMaximum != null)
-                        {
-                            var MadmateMaximum = data.MadmateMaximum.GetInt();
-                            if (MadmateMaximum > 0)
-                            {
-                                var Madmates = validPlayers.Where(pc
-                                    => pc.Is()).ToList();
-                                for (var i = 0; i < MadmateMaximum; i++)
-                                {
-                                    if (Madmates.Count == 0) break;
-                                    var selectedMadmate = Madmates[rnd.Next(Madmates.Count)];
-                                    candidates.Add(selectedMadmate);
-                                    Madmates.Remove(selectedMadmate);
-                                }
-                            }
-                        }
-            */
             if (data.NeutralMaximum != null)
             {
                 var neutralMaximum = data.NeutralMaximum.GetInt();
                 if (neutralMaximum > 0)
                 {
                     var neutrals = validPlayers.Where(pc
-                        => pc.IsNeutralKiller() ||
-                        pc.Is(CustomRoles.GrimReaper)).ToList();
+                        => pc.IsNeutralKiller()).ToList();
                     for (var i = 0; i < neutralMaximum; i++)
                     {
                         if (neutrals.Count == 0) break;
@@ -191,8 +162,8 @@ namespace TownOfHost.Roles.AddOns.Common
                 {
                     var neutrals = validPlayers.Where(pc
                         => data.NeutralAssignTarget.GetBool() ? data.NeutralAssignTarget.RoleValues[AssignOptionItem.Getpresetid()].Contains(pc.GetCustomRole())
-                        : (pc.IsNeutralKiller() || pc.Is(CustomRoles.GrimReaper))).ToList();
-                    neutrals = neutrals.Where(pc => pc.IsNeutralKiller() || pc.Is(CustomRoles.GrimReaper)).ToList();
+                        : (pc.IsNeutralKiller())).ToList();
+                    neutrals = neutrals.Where(pc => pc.IsNeutralKiller()).ToList();
                     for (var i = 0; i < neutralMaximum; i++)
                     {
                         if (neutrals.Count == 0) break;

@@ -1,12 +1,10 @@
 using System;
 using System.Linq;
 using System.Collections.Generic;
-using HarmonyLib;
 
 using TownOfHost.Roles.Core;
 using static TownOfHost.Options;
 using static TownOfHost.Translator;
-using TownOfHost.Modules;
 
 namespace TownOfHost.Roles.AddOns.Common
 {
@@ -27,19 +25,14 @@ namespace TownOfHost.Roles.AddOns.Common
         static readonly CustomRoles[] InvalidRoles =
         {
             CustomRoles.Phantom,
-            CustomRoles.Emptiness,
             CustomRoles.GuardianAngel,
             CustomRoles.SKMadmate,
             CustomRoles.Jackaldoll,
-            CustomRoles.HASFox,
-            CustomRoles.HASTroll,
             CustomRoles.GM,
             CustomRoles.TaskPlayerB,
             CustomRoles.SpiritGuide
         };
         static readonly IEnumerable<CustomRoles> ValidRoles = CustomRolesHelper.AllRoles.Where(role => !InvalidRoles.Contains(role));
-        static CustomRoles[] ImpostorRoles = ValidRoles.Where(role => role.IsImpostor()).ToArray();
-        static CustomRoles[] MadmateRoles = ValidRoles.Where(role => role.IsMadmate()).ToArray();
 
         public AddOnsAssignDataTeamImp(int idStart, CustomRoles role, bool assignCrew, bool assignMadmate, bool assignImpostor)
         {
@@ -86,11 +79,6 @@ namespace TownOfHost.Roles.AddOns.Common
                 if (!role.IsPresent()) continue;
                 var assignTargetList = AssignTargetList(data);
 
-                if (CurrentGameMode is CustomGameMode.SuddenDeath && SuddenDeathMode.SuddenSharingRoles.GetBool() && assignTargetList.Count != 0)
-                {
-                    assignTargetList.Clear();
-                    PlayerCatch.AllPlayerControls.Do(p => assignTargetList.Add(p));
-                }
                 foreach (var pc in assignTargetList)
                 {
                     PlayerState.GetByPlayerId(pc.PlayerId).SetSubRole(role);
@@ -106,22 +94,6 @@ namespace TownOfHost.Roles.AddOns.Common
             var rnd = IRandom.Instance;
             var candidates = new List<PlayerControl>();
             var validPlayers = PlayerCatch.AllPlayerControls.Where(pc => ValidRoles.Contains(pc.GetCustomRole()));
-            if (data.CrewmateMaximum != null)
-            {
-                var CrewmateMaximum = data.CrewmateMaximum.GetInt();
-                if (CrewmateMaximum > 0)
-                {
-                    var Crewmates = validPlayers.Where(pc
-                        => pc.Is(CustomRoles.WolfBoy)).ToList();
-                    for (var i = 0; i < CrewmateMaximum; i++)
-                    {
-                        if (Crewmates.Count == 0) break;
-                        var selectedImpostor = Crewmates[rnd.Next(Crewmates.Count)];
-                        candidates.Add(selectedImpostor);
-                        Crewmates.Remove(selectedImpostor);
-                    }
-                }
-            }
             if (data.ImpostorMaximum != null)
             {
                 var impostorMaximum = data.ImpostorMaximum.GetInt();

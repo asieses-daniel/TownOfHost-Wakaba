@@ -5,7 +5,6 @@ using AmongUs.GameOptions;
 
 using TownOfHost.Roles.Core;
 using static TownOfHost.Translator;
-using TownOfHost.Roles.Crewmate;
 
 namespace TownOfHost.Roles.Ghost
 {
@@ -84,24 +83,6 @@ namespace TownOfHost.Roles.Ghost
 
                     if (!AntiBlackout.IsSet)
                     {
-                        if (role is CustomRoles.DemonicSupporter)
-                        {
-                            if (!IsDead)
-                            {
-                                pc.RpcSetRole(RoleTypes.ImpostorGhost, true);
-                            }
-                            else
-                            {
-                                _ = new LateTask(() =>
-                                    {
-                                        if (!GameStates.CalledMeeting)
-                                        {
-                                            pc.RpcSetRole(RoleTypes.ImpostorGhost, true);
-                                        }
-                                    }, 1.4f, "Fix sabotage");
-                            }
-                            return;
-                        }
                         if (!IsDead)
                         {
                             pc.RpcSetRole(role is CustomRoles.SpiritGuide ? RoleTypes.SpiritGuide : RoleTypes.GuardianAngel, true);
@@ -143,7 +124,7 @@ namespace TownOfHost.Roles.Ghost
                 var pc = AP[rnd.Next(AP.Count)];
 
                 //ラバー or 天邪鬼の場合、勝利条件がくっっっっっそややこしなるから付与しない
-                if (pc.IsLovers() || pc.Is(CustomRoles.Amanojaku) || (pc.GetRoleClass() as Staff)?.EndedTaskInAlive is false)
+                if (pc.IsLovers() || pc.Is(CustomRoles.Amanojaku))
                 {
                     AP.Remove(pc);
                     continue;

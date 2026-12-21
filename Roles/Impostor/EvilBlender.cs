@@ -129,6 +129,7 @@ public sealed class EvilBlender : RoleBase, IImpostor, IUsePhantomButton
         // サボタージュ発生!!
         UseingId = Player.PlayerId;
         IsUsed = true;
+        SendRPC();
         Main.IsActiveSabotage = true;
         Main.SabotageType = SystemTypes.Hallway;
         Main.LastSab = Player.PlayerId;
@@ -206,7 +207,6 @@ public sealed class EvilBlender : RoleBase, IImpostor, IUsePhantomButton
     }
     void SabotageCheck()
     {
-        var i = 0;
         ICollection<byte> dellist = [];
         foreach (var data in PlayerRooms)
         {
@@ -235,9 +235,6 @@ public sealed class EvilBlender : RoleBase, IImpostor, IUsePhantomButton
             {
                 if (pc.inVent) pc.MyPhysics.RpcBootFromVent(VentilationSystemUpdateSystemPatch.NowVentId.TryGetValue(pc.PlayerId, out var ventid) ? ventid : 0);
                 CustomRoleManager.OnCheckMurder(Player, pc, pc, pc, true, true, 10, CustomDeathReason.Suffocation);
-                i++;
-                if (i == 3) Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[0]);
-                if (pc.PlayerId == Player.PlayerId) Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[2]);
                 continue;
             }
         }
@@ -289,6 +286,17 @@ public sealed class EvilBlender : RoleBase, IImpostor, IUsePhantomButton
         return "";
     }
 
+    // 使用済みかをMODクライアントへ伝える(能力ボタンの表示用)
+    void SendRPC()
+    {
+        using var sender = CreateSender();
+        sender.Writer.Write(IsUsed);
+    }
+    public override void ReceiveRPC(MessageReader reader)
+    {
+        IsUsed = reader.ReadBoolean();
+    }
+
     //flug 1 : playerroomの追加　2 : playerroomの削除
     void SendPublicRpc(byte playerid, int flug, SystemTypes? room)
     {
@@ -312,6 +320,8 @@ public sealed class EvilBlender : RoleBase, IImpostor, IUsePhantomButton
         {
             case 0:
                 UseingId = reader.ReadByte();
+                // 使用開始/終了のたびに前回の部屋を消す(開始時は直後に flug 1 が届く)
+                PlayerRooms.Clear();
                 if (UseingId == byte.MaxValue) break;
                 if (UseingId.GetPlayerControl()?.GetRoleClass() is EvilBlender EvilBlender)
                 {
@@ -320,16 +330,12 @@ public sealed class EvilBlender : RoleBase, IImpostor, IUsePhantomButton
                 break;
             case 1:
                 var roombyte = reader.ReadByte();
-                PlayerRooms.Add(PlayerControl.LocalPlayer.PlayerId, (SystemTypes)roombyte);
+                PlayerRooms[PlayerControl.LocalPlayer.PlayerId] = (SystemTypes)roombyte;
                 break;
             case 2:
                 PlayerRooms.Remove(PlayerControl.LocalPlayer.PlayerId);
                 break;
         }
-    }
-    void IKiller.OnMurderPlayerAsKiller(MurderInfo info)
-    {
-        if (UseingId == Player.PlayerId) Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[1]);
     }
     public override string GetAbilityButtonText()
     {
@@ -339,16 +345,5 @@ public sealed class EvilBlender : RoleBase, IImpostor, IUsePhantomButton
     {
         text = "EvilBlender_AbilityButton";
         return true;
-    }
-    public static Dictionary<int, Achievement> achievements = new();
-    [Attributes.PluginModuleInitializer]
-    public static void Load()
-    {
-        var n1 = new Achievement(RoleInfo, 0, 1, 0, 0);
-        var n2 = new Achievement(RoleInfo, 1, 1, 0, 0);
-        var l1 = new Achievement(RoleInfo, 2, 1, 0, 1);
-        achievements.Add(0, n1);
-        achievements.Add(1, n2);
-        achievements.Add(2, l1);
     }
 }

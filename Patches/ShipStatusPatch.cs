@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
-using TownOfHost.Modules;
-using UnityEngine;
 
 namespace TownOfHost
 {
@@ -15,19 +13,6 @@ namespace TownOfHost
             //ここより上、全員が実行する
             if (!AmongUsClient.Instance.AmHost) return;
             //ここより下、ホストのみが実行する
-            if ((Options.CurrentGameMode == CustomGameMode.HideAndSeek || Options.IsStandardHAS) && GameStates.introDestroyed)
-            {
-                if (Options.HideAndSeekKillDelayTimer > 0)
-                {
-                    Options.HideAndSeekKillDelayTimer -= Time.fixedDeltaTime;
-                }
-                else if (!float.IsNaN(Options.HideAndSeekKillDelayTimer))
-                {
-                    UtilsOption.MarkEveryoneDirtySettings();
-                    Options.HideAndSeekKillDelayTimer = float.NaN;
-                    Logger.Info("キル能力解禁", "HideAndSeek");
-                }
-            }
         }
     }
     [HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.UpdateSystem), typeof(SystemTypes), typeof(PlayerControl), typeof(byte))]
@@ -73,8 +58,7 @@ namespace TownOfHost
     {
         public static bool Prefix(ShipStatus __instance)
         {
-            if (Options.CurrentGameMode is CustomGameMode.HideAndSeek or CustomGameMode.StandardHAS or CustomGameMode.SuddenDeath or CustomGameMode.MurderMystery) return false;
-            if (Options.CurrentGameMode != CustomGameMode.Standard || SuddenDeathMode.NowSuddenDeathMode) return false;
+            if (Options.CurrentGameMode != CustomGameMode.Standard) return false;
 
             if (Options.AfterTurnCantCloseDoor.GetBool())
             {
@@ -93,7 +77,6 @@ namespace TownOfHost
             Logger.Info("-----------ゲーム開始-----------", "Phase");
             if (GameStates.IsFreePlay && CustomSpawnEditor.ActiveEditMode) return;
 
-            if (GameStates.IsModHost && Main.UseWebHook.Value) UtilsWebHook.WH_ShowActiveRoles();
             PlayerCatch.CountAlivePlayers(true);
             TaskBattle.IsRTAMode = Options.CurrentGameMode == CustomGameMode.TaskBattle && PlayerCatch.AllPlayerControls.Count() == (Options.EnableGM.GetBool() ? 2 : 1);
             //RTAモードじゃないならLateTaskを作らない

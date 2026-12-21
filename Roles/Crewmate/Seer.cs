@@ -37,7 +37,6 @@ public sealed class Seer : RoleBase, IKillFlashSeeable
         FirstMindelay = OptionFirstMindelay.GetFloat();
         cantaskcount = OptionCanTaskcount.GetInt();
 
-        Receivedcount = 0;
         lateTaskdatas = [];
     }
     ICollection<(LateTask latetask, float mintime)> lateTaskdatas;
@@ -52,7 +51,6 @@ public sealed class Seer : RoleBase, IKillFlashSeeable
     static OptionItem OptionCanTaskcount;
     static int cantaskcount;
     bool Awakened;
-    int Receivedcount;
 
     enum OptionName
     {
@@ -101,13 +99,11 @@ public sealed class Seer : RoleBase, IKillFlashSeeable
                     Logger.Info($"{info?.AppearanceTarget?.Data?.GetLogPlayerName() ?? "???"}のフラッシュを受け取ろうとしたけどなんかし防いだぜ", "seer");
                     return;
                 }
-                if (Player.IsAlive()) Receivedcount++;
                 Player.KillFlash();
             }, addDelay + delays.Mindelay, "SeerDelayKillFlash", null);
             lateTaskdatas.Add((lateTask, delays.Mindelay));
             return null;
         }
-        if (Player.IsAlive()) Receivedcount++;
         return canseekillflash;
     }
     public bool GetDelay(out (float Maxdelay, float Mindelay) delays)
@@ -130,8 +126,6 @@ public sealed class Seer : RoleBase, IKillFlashSeeable
 
         delays = (lastMaxdelay - ((lastMaxdelay - FirstMaxdelay) * proportion),
         lastMindelay - ((lastMindelay - FirstMindelay) * proportion));
-        /*delays = (Mathf.Max(lastMaxdelay, FirstMaxdelay) - (Mathf.Abs((lastMaxdelay - FirstMaxdelay) * 10) * proportion * 0.001f),
-        Mathf.Max(lastMindelay, FirstMindelay) - Mathf.Abs((lastMindelay - FirstMindelay) * 10) * proportion * 0.001f);*/
 
         if (delays.Maxdelay < 0) delays.Maxdelay = 0;
         if (delays.Mindelay < 0) delays.Mindelay = 0;
@@ -172,21 +166,16 @@ public sealed class Seer : RoleBase, IKillFlashSeeable
         lateTaskdatas.Clear();
     }
     public override CustomRoles Misidentify() => Awakened ? CustomRoles.NotAssigned : CustomRoles.Crewmate;
-    public override void CheckWinner(GameOverReason reason)
+    public override bool OnCompleteTask(uint taskid)
     {
-        Achievements.RpcCompleteAchievement(Player.PlayerId, 1, achievements[0], Receivedcount);
-        Achievements.RpcCompleteAchievement(Player.PlayerId, 1, achievements[1], Receivedcount);
-        Achievements.RpcCompleteAchievement(Player.PlayerId, 1, achievements[2], Receivedcount);
-    }
-    public static System.Collections.Generic.Dictionary<int, Achievement> achievements = new();
-    [Attributes.PluginModuleInitializer]
-    public static void Load()
-    {
-        var n1 = new Achievement(RoleInfo, 0, 5, 0, 0);
-        var l1 = new Achievement(RoleInfo, 1, 15, 0, 1);
-        var sp1 = new Achievement(RoleInfo, 2, 50, 0, 2, true);
-        achievements.Add(0, n1);
-        achievements.Add(1, l1);
-        achievements.Add(2, sp1);
+        // 能力覚醒: 設定したタスク数を終えたら役職が分かるようにする(占い師と同じ)
+        if (MyTaskState.HasCompletedEnoughCountOfTasks(cantaskcount))
+        {
+            if (Awakened == false)
+                if (!Utils.RoleSendList.Contains(Player.PlayerId))
+                    Utils.RoleSendList.Add(Player.PlayerId);
+            Awakened = true;
+        }
+        return true;
     }
 }

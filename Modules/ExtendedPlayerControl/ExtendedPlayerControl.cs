@@ -9,13 +9,11 @@ using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
 using TownOfHost.Roles.Impostor;
-using TownOfHost.Roles.Neutral;
 using TownOfHost.Roles.AddOns.Impostor;
 using TownOfHost.Roles.AddOns.Neutral;
 using TownOfHost.Roles.AddOns.Common;
 
 using static TownOfHost.Translator;
-using TownOfHost.Roles.Madmate;
 
 namespace TownOfHost
 {
@@ -102,6 +100,12 @@ namespace TownOfHost
                 {
                     player.ResetKillCooldown();
                 }
+                // TOHW: バーサーカーの自動キルをキルボタンのクールと合わせる
+                if (AmongUsClient.Instance.AmHost && player.GetRoleClass() is Roles.Impostor.Berserker berserker)
+                    berserker.OnSetKillCooldown(0f <= time ? time : Main.AllPlayerKillCooldown[player.PlayerId]);
+                // TOHW: ベントウォーカーの「ベントの中でもキルクールを進める」の見積もりを合わせる
+                if (AmongUsClient.Instance.AmHost && player.GetRoleClass() is Roles.Impostor.VentWalker ventWalker)
+                    ventWalker.OnSetKillCooldown(0f <= time ? time : Main.AllPlayerKillCooldown[player.PlayerId]);
                 if (0f <= time)
                 {
                     Main.AllPlayerKillCooldown[player.PlayerId] = time * 2;
@@ -190,7 +194,6 @@ namespace TownOfHost
         {
             var roleClass = player.GetRoleClass();
             var role = player.GetCustomRole();
-            if (role is CustomRoles.Amnesiac && Amnesiac.IsWolf) return UtilsRoleText.GetRoleColor(CustomRoles.WolfBoy);
 
             if (player.Is(CustomRoles.Amnesia))
             {
@@ -235,7 +238,6 @@ namespace TownOfHost
         {
             if (pc == null || GameStates.IsLobby) return;
             int clientId = pc.GetClientId();
-            // Logger.Info($"{pc}", "ReactorFlash");
             var systemtypes = Utils.GetCriticalSabotageSystemType();
             float FlashDuration = Options.KillFlashDuration.GetFloat();
 
@@ -281,9 +283,7 @@ namespace TownOfHost
         }
         public static bool CanUseSabotageButton(this PlayerControl pc)
         {
-            if (Options.CurrentGameMode is CustomGameMode.SuddenDeath or CustomGameMode.MurderMystery) return false;
             if (pc.GetPlayerState() is null) return false;
-            if (pc.Is(CustomRoles.DemonicSupporter)) return true;
             if (pc.Is(CustomRoles.Amnesia) && !pc.Is(CustomRoleTypes.Impostor)) return false;
             if (GameStates.IsMeeting) return false;
 
@@ -325,28 +325,10 @@ namespace TownOfHost
             {
                 role = target.GetCustomRole();
             }
-            if (role is CustomRoles.SKMadmate)
-            {
-                role = Options.MadTellOpt() is CustomRoles.NotAssigned ? role : Options.MadTellOpt();
-            }
             return role;
         }
         public static void ResetKillCooldown(this PlayerControl player)
         {
-            if (SuddenDeathMode.NowSuddenDeathMode)
-            {
-                var roleclass = player.GetRoleClass();
-                var killcool = SuddenDeathMode.SuddenKillcooltime.GetFloat();
-                if (roleclass is IKiller killer && killer.CalculateKillCooldown() != Options.DefaultKillCooldown)
-                {
-                    killcool = killer.CalculateKillCooldown();
-                }
-                if (player.GetPlayerState().Killcount <= 0 && 0 < killcool)
-                {
-                    Main.AllPlayerKillCooldown[player.PlayerId] = killcool;
-                    return;
-                }
-            }
             if (!Main.AllPlayerKillCooldown.ContainsKey(player.PlayerId)) Main.AllPlayerKillCooldown.Add(player.PlayerId, Options.DefaultKillCooldown);
             Main.AllPlayerKillCooldown[player.PlayerId] = (player.GetRoleClass() as IKiller)?.CalculateKillCooldown() ?? Options.DefaultKillCooldown; //キルクールをデフォルトキルクールに変更
             if (player.Is(CustomRoles.Serial))
@@ -364,7 +346,7 @@ namespace TownOfHost
             var role = player.GetCustomRole();
 
             if (
-            (Options.CanMakeMadmateCount.GetInt() <= PlayerCatch.SKMadmateNowCount && (player.Is(CustomRoleTypes.Impostor) || player.Is(CustomRoles.Egoist))) ||
+            (Options.CanMakeMadmateCount.GetInt() <= PlayerCatch.SKMadmateNowCount && (player.Is(CustomRoleTypes.Impostor))) ||
             player == null ||
             (player.Data.Role.Role != RoleTypes.Shapeshifter) || role.GetRoleInfo()?.BaseRoleType.Invoke() != RoleTypes.Shapeshifter)
             {
@@ -418,12 +400,8 @@ namespace TownOfHost
                 var tage = playerInfo.Object;
 
                 if (tage == null || tage.inVent || !tage.IsAlive()) continue;
-                if (!SuddenDeathMode.NowSuddenDeathTemeMode && IsOneclick && tage.GetCustomRole().GetCustomRoleTypes() == roletype && roletype is CustomRoleTypes.Impostor
-                && !tage.Is(CustomRoles.OneWolf) && !pc.Is(CustomRoles.OneWolf) && !pc.Is(CustomRoles.Amnesiac)) continue;
-                if (SuddenDeathMode.NowSuddenDeathTemeMode)
-                {
-                    if (SuddenDeathMode.IsSameteam(pc.PlayerId, tage.PlayerId)) continue;
-                }
+                if (IsOneclick && tage.GetCustomRole().GetCustomRoleTypes() == roletype && roletype is CustomRoleTypes.Impostor
+                && !tage.Is(CustomRoles.OneWolf) && !pc.Is(CustomRoles.OneWolf)) continue;
 
                 var vector = tage.GetTruePosition() - psi;
                 float dis = vector.magnitude;
@@ -443,24 +421,10 @@ namespace TownOfHost
         {
             return
                 role is
-                CustomRoles.Egoist or
-                CustomRoles.Banker or
-                CustomRoles.DoppelGanger or
-                CustomRoles.Jackal or
-                CustomRoles.JackalMafia or
-                CustomRoles.JackalAlien or
-                CustomRoles.JackalWolf or
-                CustomRoles.Remotekiller or
-                CustomRoles.CountKiller or
-                CustomRoles.Fool or
-                CustomRoles.Altair;
+                CustomRoles.Jackal;
         }
         public static bool IsNeutralKiller(this PlayerControl player)
         {
-            if (player.GetRoleClass() is BakeCat bakeCat) return bakeCat.Team is not ISchrodingerCatOwner.TeamType.None;
-            if (player.GetRoleClass() is MadBetrayer) return MadBetrayer.IsMadmate() is false;
-
-
             return player.GetCustomRole().IsNeutralKiller();
         }
         public static bool KnowDeathReason(this PlayerControl seer, PlayerControl seen)
@@ -471,7 +435,7 @@ namespace TownOfHost
                 return false;
             }
             // seerが死亡済で，霊界から死因が見える設定がON
-            if (!seer.IsAlive() && (Options.GhostCanSeeDeathReason.GetBool() || !Options.GhostOptions.GetBool()) && !seer.Is(CustomRoles.AsistingAngel) && (!seer.IsGhostRole() || Options.GhostRoleCanSeeDeathReason.GetBool()))
+            if (!seer.IsAlive() && (Options.GhostCanSeeDeathReason.GetBool() || !Options.GhostOptions.GetBool()))
             {
                 return true;
             }
@@ -497,7 +461,7 @@ namespace TownOfHost
 
             // IDeathReasonSeeable未対応役職はこちら
             return check ||
-            (seer.Is(CustomRoleTypes.Madmate) && Options.MadmateCanSeeDeathReason.GetBool())
+            (seer.Is(CustomRoles.MadSnitch) && Options.MadmateCanSeeDeathReason.GetBool())
             || (seer.Is(CustomRoles.Autopsy) && (!Utils.IsActive(SystemTypes.Comms) || Autopsy.CanUseActiveComms.GetBool()));
         }
         public static string GetRoleDesc(this PlayerControl player, bool InfoLong = false)
@@ -525,19 +489,10 @@ namespace TownOfHost
                         Prefix = mafia.CanUseKillButton() ? "After" : "Before";
                         break;
                     case CustomRoles.MadSnitch:
-                    case CustomRoles.MadGuardian:
                         text = CustomRoles.Madmate.ToString();
                         Prefix = player.GetPlayerTaskState().IsTaskFinished ? "" : "Before";
                         break;
                 }
-
-            if (role is CustomRoles.Amnesiac)
-            {
-                if (roleClass is Amnesiac amnesiac && !amnesiac.Realized)
-                {
-                    text = Amnesiac.IsWolf ? CustomRoles.WolfBoy.ToString() : CustomRoles.Sheriff.ToString();
-                }
-            }
 
             var Info = (role.IsVanilla() ? "Blurb" : "Info") + (InfoLong ? "Long" : "");
             if (player.IsGhostRole())
@@ -547,17 +502,6 @@ namespace TownOfHost
                 {
                     return Utils.ColorString(UtilsRoleText.GetRoleColor(state.GhostRole), GetString($"{state.GhostRole}Info"));
                 }
-            }
-            if (SuddenDeathMode.NowSuddenDeathMode)
-            {
-                var suddeninfo = "<size=60%>" + GetString($"{Prefix}{text}{Info}") + "\n</size>";
-                suddeninfo += "<size=80%>" + GetString("SuddenDeathModeInfo") + "</size>";
-                return suddeninfo;
-            }
-            if (Options.CurrentGameMode is CustomGameMode.MurderMystery && role.IsVanilla())
-            {
-                var mminfo = GetString($"{Prefix}{text}Info_MM");
-                return mminfo;
             }
             return GetString($"{Prefix}{text}{Info}");
         }
@@ -576,8 +520,6 @@ namespace TownOfHost
             {
                 Main.HostKill.TryAdd(target.PlayerId, State.DeathReason);
             }
-            if (!(AntiBlackout.IsCached || GameStates.CalledMeeting || GameStates.ExiledAnimate))
-                Twins.TwinsSuicide();
 
             if (Options.GhostIgnoreTasks.GetBool())
             {
@@ -706,9 +648,9 @@ namespace TownOfHost
         {
             var plrole = player.GetCustomRole();
             var tgrole = target.GetCustomRole();
-            if (plrole.IsImpostor() || plrole is CustomRoles.Egoist)
+            if (plrole.IsImpostor())
             {
-                return tgrole.IsImpostor() || tgrole is CustomRoles.Egoist;
+                return tgrole.IsImpostor();
             }
             if (player.Is(CountTypes.Jackal))
             {
@@ -742,19 +684,12 @@ namespace TownOfHost
 
             if (IsOneclick && !player.AmOwner) return player.TryGetKilltarget(true);
 
-            if (player.AmOwner && GameStates.IsInTask && !GameStates.Intro && !(playerrole.IsImpostor() || playerrole is CustomRoles.Egoist) && (playerrole.GetRoleInfo()?.IsDesyncImpostor ?? false) && !player.Data.IsDead)
+            if (player.AmOwner && GameStates.IsInTask && !GameStates.Intro && !(playerrole.IsImpostor()) && (playerrole.GetRoleInfo()?.IsDesyncImpostor ?? false) && !player.Data.IsDead)
             {
                 return player.TryGetKilltarget();
             }
             var players = player.GetPlayersInAbilityRangeSorted(false);
             return players.Count <= 0 ? null : players[0];
-        }
-        public static bool IsWinner(this PlayerControl player, CustomWinner? team = null)
-        {
-            if (CustomWinnerHolder.WinnerIds.Contains(player.PlayerId) && !CustomWinnerHolder.CantWinPlayerIds.Contains(player.PlayerId))
-                return team.HasValue ? CustomWinnerHolder.winners.Contains(team.Value) || CustomWinnerHolder.AdditionalWinnerRoles.Contains((CustomRoles)team.Value)
-                                        : true;
-            return false;
         }
 
         //アプデ対応の参考

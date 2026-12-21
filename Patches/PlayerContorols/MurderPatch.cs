@@ -4,7 +4,6 @@ using UnityEngine;
 
 using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
-using TownOfHost.Roles.Impostor;
 
 namespace TownOfHost
 
@@ -33,6 +32,9 @@ namespace TownOfHost
             {
                 // キル失敗
                 __instance.RpcMurderPlayer(target, false);
+                // TOHW: 動揺中のキル失敗でキルクールが最初からになるので、動揺が明けたらすぐキルできるように戻す
+                if (TownOfHost.Roles.Crewmate.ComedyBoss.IsStunned(__instance))
+                    __instance.SetKillCooldown(UnityEngine.Mathf.Max(TownOfHost.Roles.Crewmate.ComedyBoss.StunRemaining(__instance.PlayerId), 0.1f));
             }
 
             return false;
@@ -92,12 +94,6 @@ namespace TownOfHost
             }
             TimeSinceLastKill[killer.PlayerId] = 0f;
 
-            // HideAndSeek_キルボタンが使用可能か
-            if ((Options.CurrentGameMode == CustomGameMode.HideAndSeek || Options.IsStandardHAS) && Options.HideAndSeekKillDelayTimer > 0)
-            {
-                Logger.Info("HideAndSeekの待機時間中だったため、キルをキャンセルしました。", "CheckMurder");
-                return false;
-            }
             if (GameModeManager.IsStandardClass() && Options.firstturnmeeting && MeetingStates.FirstMeeting)
             {
                 Logger.Info(killer.GetNameWithRole().RemoveHtmlTags() + "が強制会議前にキルしようとしたから弾いたぞ！", "CheckMurder");
@@ -129,7 +125,6 @@ namespace TownOfHost
             }
             if (isProtectedByHost)
             {
-                //logger.Info("守護されているため，キルはホストによってキャンセルされました");
             }
             if (isFailed)
             {
@@ -160,7 +155,6 @@ namespace TownOfHost
                         target.RpcShapeshift(target, false);
                     }
                 }
-                //if (!Camouflager.NowUse) Camouflage.RpcSetSkin(target, ForceRevert: true, RevertToDefault: true);
             }
         }
         public static void Postfix(PlayerControl __instance, [HarmonyArgument(0)] PlayerControl target, bool __state)
@@ -182,7 +176,6 @@ namespace TownOfHost
     {
         public static void Postfix(PlayerControl __instance, [HarmonyArgument(0)] PlayerControl target)
         {
-            //if (__instance == target) return;
             Logger.Info($"{__instance.GetNameWithRole().RemoveHtmlTags()} => {target.GetNameWithRole().RemoveHtmlTags()}", "ProtectPlayer");
         }
     }

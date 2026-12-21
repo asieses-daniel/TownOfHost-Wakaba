@@ -136,27 +136,16 @@ class ShowFilter
                     {
                         rolelist.Add(CustomRoles.Crewmate);
                         rolelist.Add(CustomRoles.Impostor);
-                        rolelist.Add(CustomRoles.Merlin);
-                        rolelist.Add(CustomRoles.Braid);
-                        rolelist.Add(CustomRoles.Fool);
                     }
                     Options.CustomRoleSpawnChances.Keys.Do(r => rolelist.Add(r));
                     foreach (var customrole in rolelist)
                     {
                         if (customrole.IsMainRole() is false && !role.addon) continue;
-                        if (customrole is CustomRoles.SKMadmate or CustomRoles.Emptiness or CustomRoles.HASFox or CustomRoles.HASTroll) continue;
+                        if (customrole is CustomRoles.SKMadmate) continue;
                         if (IsFilterOption is false && !role.addon)
                         {
-                            if ((customrole is CustomRoles.Merlin && CustomRoles.Assassin.IsEnable()) ||
-                                (customrole is CustomRoles.Braid && CustomRoles.Driver.IsEnable()) ||
-                                (customrole is CustomRoles.Fool && CustomRoles.Nue.IsEnable())
-                                )
-                            { }
-                            else
-                            {
-                                if (customrole.IsEnable() is false && !(customrole is CustomRoles.Crewmate or CustomRoles.Impostor) &&
-                                        !activeroles.Contains(customrole)) continue;
-                            }
+                            if (customrole.IsEnable() is false && !(customrole is CustomRoles.Crewmate or CustomRoles.Impostor) &&
+                                    !activeroles.Contains(customrole)) continue;
                         }
                         if (NotAssign.Contains(customrole)) continue;
                         if (!customrole.IsAddOn() && !(customrole is CustomRoles.Amanojaku))
@@ -166,7 +155,6 @@ class ShowFilter
                             if (roletype is CustomRoleTypes.Madmate && role.mad is false) continue;
                             if (roletype is CustomRoleTypes.Crewmate && role.crew is false) continue;
                             if (roletype is CustomRoleTypes.Neutral && role.neu is false) continue;
-                            if (!Event.CheckRole(customrole)) continue;
                         }
                         // ボタン生成
                         var ToggleButton = Object.Instantiate(mouseMoveToggle, Scrollbargameobject.GetComponentInParent<Scroller>().Inner.transform);
@@ -234,7 +222,7 @@ class ShowFilter
                                 TabGroup.ImpostorRoles => data.Key.IsImpostor(),
                                 TabGroup.MadmateRoles => data.Key.IsMadmate(),
                                 TabGroup.NeutralRoles => data.Key.IsNeutral(),
-                                TabGroup.CrewmateRoles => data.Key.IsCrewmate(),
+                                TabGroup.CrewmateRoles => data.Key.IsCrewmate() || data.Key is CustomRoles.MadSnitch or CustomRoles.MadBreaker,
                                 TabGroup.GhostRoles => data.Key.IsGhostRole(),
                                 TabGroup.Addons => data.Key.IsAddOn(),
                                 TabGroup.Combinations => data.Key.IsCombinationRole(),
@@ -268,7 +256,7 @@ class ShowFilter
                                 TabGroup.ImpostorRoles => data.Key.IsImpostor(),
                                 TabGroup.MadmateRoles => data.Key.IsMadmate(),
                                 TabGroup.NeutralRoles => data.Key.IsNeutral(),
-                                TabGroup.CrewmateRoles => data.Key.IsCrewmate(),
+                                TabGroup.CrewmateRoles => data.Key.IsCrewmate() || data.Key is CustomRoles.MadSnitch or CustomRoles.MadBreaker,
                                 TabGroup.GhostRoles => data.Key.IsGhostRole(),
                                 TabGroup.Addons => data.Key.IsAddOn(),
                                 TabGroup.Combinations => data.Key.IsCombinationRole(),
@@ -338,7 +326,7 @@ class ShowFilter
                 TabGroup.ImpostorRoles => buttongameobjectdata.Key.IsImpostor(),
                 TabGroup.MadmateRoles => buttongameobjectdata.Key.IsMadmate(),
                 TabGroup.NeutralRoles => buttongameobjectdata.Key.IsNeutral(),
-                TabGroup.CrewmateRoles => buttongameobjectdata.Key.IsCrewmate(),
+                TabGroup.CrewmateRoles => buttongameobjectdata.Key.IsCrewmate() || buttongameobjectdata.Key is CustomRoles.MadSnitch or CustomRoles.MadBreaker,
                 TabGroup.GhostRoles => buttongameobjectdata.Key.IsGhostRole(),
                 TabGroup.Addons => buttongameobjectdata.Key.IsAddOn(),
                 TabGroup.Combinations => buttongameobjectdata.Key.IsCombinationRole(),

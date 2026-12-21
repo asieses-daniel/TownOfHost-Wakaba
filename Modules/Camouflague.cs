@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using TownOfHost.Roles.Core;
 
 namespace TownOfHost
@@ -59,7 +58,6 @@ namespace TownOfHost
                     if (!IsCamouflage && !pc.IsAlive())
                     {
                         return;
-                        //pc.RpcSetPet("");
                     }
                 }
                 UtilsNotifyRoles.NotifyRoles(NoCache: true);
@@ -118,8 +116,6 @@ namespace TownOfHost
 
             if (newOutfit.Compare(target.Data.DefaultOutfit) && force is false) return;
 
-            //Logger.Info($"newOutfit={newOutfit.GetString()}", "RpcSetSkin");
-
             var sender = CustomRpcSender.Create(name: $"Camouflage.RpcSetSkin({target.Data.GetLogPlayerName()})");
 
             target.SetColor(newOutfit.ColorId);
@@ -128,25 +124,6 @@ namespace TownOfHost
                 .Write(newOutfit.ColorId)
                 .EndRpc();
 
-            /*
-            target.SetHat(newOutfit.HatId, newOutfit.ColorId);
-            sender.AutoStartRpc(target.NetId, (byte)RpcCalls.SetHatStr)
-                .Write(newOutfit.HatId)
-                .Write(target.GetNextRpcSequenceId(RpcCalls.SetHatStr))
-                .EndRpc();
-
-            target.SetSkin(newOutfit.SkinId, newOutfit.ColorId);
-            sender.AutoStartRpc(target.NetId, (byte)RpcCalls.SetSkinStr)
-                .Write(newOutfit.SkinId)
-                .Write(target.GetNextRpcSequenceId(RpcCalls.SetSkinStr))
-                .EndRpc();
-
-            target.SetVisor(newOutfit.VisorId, newOutfit.ColorId);
-            sender.AutoStartRpc(target.NetId, (byte)RpcCalls.SetVisorStr)
-                .Write(newOutfit.VisorId)
-                .Write(target.GetNextRpcSequenceId(RpcCalls.SetVisorStr))
-                .EndRpc();
-                */
 
             sender.SendMessage();
             if (ventplayr.Contains(target.PlayerId)) ventplayr.Remove(target.PlayerId);

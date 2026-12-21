@@ -1,10 +1,7 @@
-using System.Collections.Generic;
 using AmongUs.GameOptions;
 using Hazel;
 using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
-using TownOfHost.Roles.Impostor;
-using TownOfHost.Roles.Neutral;
 
 namespace TownOfHost.Roles.Vanilla;
 
@@ -77,9 +74,6 @@ public sealed class Judge : RoleBase
         LimitAbility--;
         var AlienTairo = false;
         var targetroleclass = votefor.GetRoleClass();
-        if ((targetroleclass as Alien)?.CheckSheriffKill(votefor) == true) AlienTairo = true;
-        if ((targetroleclass as JackalAlien)?.CheckSheriffKill(votefor) == true) AlienTairo = true;
-        if ((targetroleclass as AlienHijack)?.CheckSheriffKill(votefor) == true) AlienTairo = true;
 
         if (AntiBlackout.OverrideExiledPlayer())
         {
@@ -114,10 +108,10 @@ public sealed class Judge : RoleBase
 
         return role.GetCustomRoleTypes() switch
         {
-            CustomRoleTypes.Impostor => role is not CustomRoles.Tairou,
+            CustomRoleTypes.Impostor => true,
             CustomRoleTypes.Madmate => OptionCanKillMadMate.GetBool(),
             CustomRoleTypes.Neutral => OptionCanKillNeutrals.GetBool(),
-            CustomRoleTypes.Crewmate => role is CustomRoles.WolfBoy,
+            CustomRoleTypes.Crewmate => false,
             _ => false
         };
     }/*死んだら誤爆にするか悩む。

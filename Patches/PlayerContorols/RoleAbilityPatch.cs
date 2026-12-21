@@ -8,11 +8,10 @@ using AmongUs.GameOptions;
 
 using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
-using TownOfHost.Roles.Core.Interfaces;
 using TownOfHost.Roles.Ghost;
+using TownOfHost.Roles.Core.Interfaces;
 using TownOfHost.Roles.AddOns.Common;
 using TownOfHost.Patches.ISystemType;
-using TownOfHost.Roles.Neutral;
 
 namespace TownOfHost
 
@@ -38,18 +37,20 @@ namespace TownOfHost
                 __instance.RpcRejectShapeshift();
                 return false;
             }
+            // TOHW: お笑い番長にツッコミを入れられて動揺している間は変身できない
+            if (Roles.Crewmate.ComedyBoss.IsStunned(__instance))
+            {
+                __instance.RpcRejectShapeshift();
+                return false;
+            }
 
             var shapeshifter = __instance;
             var shapeshifting = shapeshifter.PlayerId != target.PlayerId;
             // 変身したとき一番近い人をマッドメイトにする処理
-            if ((shapeshifter.CanMakeMadmate() ||
-            (shapeshifter.Is(CustomRoles.JackalWolf) && JackalWolf.OptionHaveRole.GetRole().CanMakeMadmate() && (JackalDoll.GetSideKickCount() <= JackalDoll.NowSideKickCount)))
-            && shapeshifting)
+            if (shapeshifter.CanMakeMadmate() && shapeshifting)
             {
                 var sidekickable = roleclass as ISidekickable;
                 var targetRole = sidekickable?.SidekickTargetRole ?? CustomRoles.SKMadmate;
-                if (shapeshifter.Is(CustomRoles.JackalWolf)) targetRole = CustomRoles.Jackaldoll;
-                //var targetm = shapeshifter.GetKillTarget();
                 Vector2 shapeshifterPosition = shapeshifter.transform.position;//変身者の位置
                 Dictionary<PlayerControl, float> mpdistance = new();
                 float dis;
@@ -63,31 +64,16 @@ namespace TownOfHost
                 }
                 if (mpdistance.Count != 0)
 
-                //if (targetm != null && !targetm.Is(targetRole) && !targetm.Is(CustomRoleTypes.Impostor))
                 {
-                    //shapeshifter.RpcShapeshift(shapeshifter, false);
                     var min = mpdistance.OrderBy(c => c.Value).FirstOrDefault();//一番値が小さい
                     PlayerControl targetm = min.Key;
-                    if (!(targetm.GetCustomRole() is CustomRoles.King or CustomRoles.Merlin or CustomRoles.AlienHijack))
                     {
-                        if (SuddenDeathMode.NowSuddenDeathTemeMode)
-                        {
-                            targetm.SideKickChangeTeam(shapeshifter);
-                        }
                         UtilsGameLog.AddGameLog("SideKick", string.Format(Translator.GetString("log.Sidekick"), UtilsName.GetPlayerColor(targetm, true) + $"({UtilsRoleText.GetTrueRoleName(targetm.PlayerId)})", UtilsName.GetPlayerColor(shapeshifter, true)));
                         targetm.RpcSetCustomRole(targetRole);
                         Logger.Info($"Make SKMadmate:{targetm.name}", "Shapeshift");
                         shapeshifter.RpcProtectedMurderPlayer(targetm);
                         targetm.RpcProtectedMurderPlayer(shapeshifter);
                         targetm.RpcProtectedMurderPlayer(targetm);
-                        if (targetRole is CustomRoles.Jackaldoll)
-                        {
-                            JackalDoll.Sidekick(targetm, shapeshifter);
-                            if (!Utils.RoleSendList.Contains(targetm.PlayerId)) Utils.RoleSendList.Add(targetm.PlayerId);
-                            PlayerState.GetByPlayerId(targetm.PlayerId).SetCountType(CountTypes.Crew);
-                            UtilsOption.MarkEveryoneDirtySettings();
-                        }
-                        else
                         {
                             PlayerCatch.SKMadmateNowCount++;
 
@@ -98,8 +84,6 @@ namespace TownOfHost
                             UtilsGameLog.LastLogRole[targetm.PlayerId] += "<b>⇒" + Utils.ColorString(UtilsRoleText.GetRoleColor(targetm.GetCustomRole()), Translator.GetString($"{targetm.GetCustomRole()}")) + "</b>" + UtilsRoleText.GetSubRolesText(targetm.PlayerId);
                             UtilsOption.MarkEveryoneDirtySettings();
                             UtilsNotifyRoles.NotifyRoles();
-                            //shapeshifter.RpcRejectShapeshift();
-                            //return false;
                         }
                     }
                 }
@@ -220,7 +204,6 @@ namespace TownOfHost
     }
     #endregion
     #region Phantom
-    //[HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.CheckVanish))]
     class PlayerControlPhantomPatch
     {
         public static bool CheckVanish(PlayerControl __instance)
@@ -252,12 +235,6 @@ namespace TownOfHost
             var writer = CustomRpcSender.Create("Phantom OneClick", SendOption.None);
             writer.StartMessage(__instance.GetClientId());
 
-            /*モーションのせいで1.5秒位ベント、キル不可になるのが...
-            writer.StartRpc(__instance.NetId, (byte)RpcCalls.StartVanish)
-                .EndRpc();
-            writer.StartRpc(__instance.NetId, (byte)RpcCalls.StartAppear)
-                .Write(true)//falseにしたら動かない。多分ベント用
-                .EndRpc();*/
             if (ResetCooldown is not null)
             {
                 writer.StartRpc(__instance.NetId, (byte)RpcCalls.SetRole)
@@ -310,11 +287,6 @@ namespace TownOfHost
             timer = 0;
 
             if (CoEnterVentPatch.VentPlayers.ContainsKey(user.PlayerId)) return true;
-
-            if (Options.CurrentGameMode == CustomGameMode.HideAndSeek && Options.IgnoreVent.GetBool())
-                return false;
-
-            if (user.Is(CustomRoles.DemonicVenter)) return true;
 
             var roleClass = user.GetRoleClass();
             var pos = __instance.transform.position;
@@ -387,17 +359,6 @@ namespace TownOfHost
                     return true;
                 }
 
-                if (Options.CurrentGameMode == CustomGameMode.HideAndSeek && Options.IgnoreVent.GetBool())
-                    __instance.RpcBootFromVent(id);
-
-                if (user.Is(CustomRoles.DemonicVenter))
-                {
-                    if (!OldOnEnterVent.TryAdd(user.PlayerId, true))
-                    {
-                        OldOnEnterVent[user.PlayerId] = true;
-                    }
-                    return true;
-                }
                 var roleClass = user.GetRoleClass();
                 var pos = __instance.transform.position;
                 if (Amnesia.CheckAbilityreturn(user)) roleClass = null;
@@ -444,9 +405,6 @@ namespace TownOfHost
                         }
                         //多分負荷あれだし、テープで無理やり戻した感じだから参考にしない方がいい、
 
-                        /*MessageWriter writer = AmongUsClient.Instance.StartRpcImmediately(__instance.NetId, (byte)RpcCalls.BootFromVent, SendOption.None, -1);
-                        writer.WritePacked(127);
-                        AmongUsClient.Instance.FinishRpcImmediately(writer);*/
 
                         int clientId = user.GetClientId();
                         {
@@ -486,11 +444,13 @@ namespace TownOfHost
 
                 //マッドでベント移動できない設定なら矢印を消す
                 if ((!roleClass?.CanVentMoving(__instance, id) ?? false) ||
-                    (user.GetCustomRole().IsMadmate() && !Options.MadmateCanMovedByVent.GetBool()))
+                    (user.Is(CustomRoles.MadSnitch) && !Options.MadmateCanMovedByVent.GetBool()) ||
+                    (user.Is(CustomRoles.MadBreaker) && !TownOfHost.Roles.Madmate.MadBreaker.OptionCanMovedByVent.GetBool()))
                 {
                     if (!MadBool && user.PlayerId == PlayerControl.LocalPlayer.PlayerId)
                         MadBool = true;
                     int clientId = user.GetClientId();
+                    var enterTime = Time.time;
                     _ = new LateTask(() =>
                     {
                         MessageWriter writer2 = AmongUsClient.Instance.StartRpcImmediately(__instance.NetId, (byte)RpcCalls.BootFromVent, SendOption.None, clientId);
@@ -499,6 +459,11 @@ namespace TownOfHost
                     }, 0.1f, "Vent- BootFromVent", true);
                     _ = new LateTask(() =>
                     {
+                        // TOHW: 入った直後に本人がベントから出ていたら、入れ直さない(出たのにまた中へ戻されてしまう)
+                        // (ホスト本人は、自分へ送った追い出しでも出る処理が動くので見ない)
+                        if (!__instance.myPlayer.AmOwner
+                            && ExitVentPatch.LastExitTime.TryGetValue(__instance.myPlayer.PlayerId, out var exitTime) && exitTime >= enterTime) return;
+                        if (GameStates.CalledMeeting || GameStates.IsMeeting || !__instance.myPlayer.IsAlive()) return;
                         VentPlayers.TryAdd(__instance.myPlayer.PlayerId, 0);
                         MessageWriter writer2 = AmongUsClient.Instance.StartRpcImmediately(__instance.NetId, (byte)RpcCalls.EnterVent, SendOption.None, clientId);
                         writer2.Write(id);
@@ -508,7 +473,6 @@ namespace TownOfHost
                 }
                 CustomRoleManager.OnEnterVent(__instance, id);
             }
-            //if (Options.MaxInVentMode.GetBool())
             VentPlayers.TryAdd(__instance.myPlayer.PlayerId, 0);
             return true;
         }
@@ -516,6 +480,9 @@ namespace TownOfHost
         {
             //役職処理はここで行ってしまうと色々とめんどくさくなるので上で。
             var user = pp.myPlayer;
+
+            // TOHW: お笑い番長にツッコミを入れられて動揺している間はベントを使えない
+            if (Roles.Crewmate.ComedyBoss.IsStunned(user)) return false;
 
             if (!(user.Data.Role.Role == RoleTypes.Engineer || user.GetCustomRole().GetRoleInfo()?.BaseRoleType.Invoke() == RoleTypes.Engineer))//エンジニアでなく
             {
@@ -542,10 +509,13 @@ namespace TownOfHost
     [HarmonyPatch(typeof(PlayerPhysics), nameof(PlayerPhysics.CoExitVent))]
     class ExitVentPatch
     {
+        /// <summary>TOHW: 本人がベントから出る操作をした最後の時刻(入った直後の入れ直しを止めるのに使う)</summary>
+        public static Dictionary<byte, float> LastExitTime = new();
         public static bool Prefix(PlayerPhysics __instance)
         {
             if (AmongUsClient.Instance.AmHost is false) return true;
             CoEnterVentPatch.VentPlayers.Remove(__instance.myPlayer.PlayerId);
+            LastExitTime[__instance.myPlayer.PlayerId] = Time.time;
 
             var player = __instance.myPlayer;
 
@@ -573,34 +543,6 @@ namespace TownOfHost
 
             if (Camouflage.IsCamouflage)
             {
-                /* 
-                var sender = CustomRpcSender.Create(name: $"Camouflage.RpcSetSkin({player.Data.GetLogPlayerName()})");
-                byte color = (byte)ModColors.PlayerColor.Gray;
-
-                player.SetColor(color);
-                sender.AutoStartRpc(player.NetId, (byte)RpcCalls.SetColor)
-                    .Write(player.Data.NetId)
-                    .Write(color)
-                    .EndRpc();
-
-                player.SetHat("", color);
-                sender.AutoStartRpc(player.NetId, (byte)RpcCalls.SetHatStr)
-                    .Write("")
-                    .Write(player.GetNextRpcSequenceId(RpcCalls.SetHatStr))
-                    .EndRpc();
-
-                player.SetSkin("", color);
-                sender.AutoStartRpc(player.NetId, (byte)RpcCalls.SetSkinStr)
-                    .Write("")
-                    .Write(player.GetNextRpcSequenceId(RpcCalls.SetSkinStr))
-                    .EndRpc();
-
-                player.SetVisor("", color);
-                sender.AutoStartRpc(player.NetId, (byte)RpcCalls.SetVisorStr)
-                    .Write("")
-                    .Write(player.GetNextRpcSequenceId(RpcCalls.SetVisorStr))
-                    .EndRpc();
-                sender.SendMessage();*/
             }
             else if (Camouflage.ventplayr.Contains(player.PlayerId))
                 Camouflage.RpcSetSkin(player, force: null);
@@ -636,19 +578,11 @@ namespace TownOfHost
 
             if (__instance.IsGhostRole())
             {
-                Ghostbuttoner.UseAbility(__instance);
-                GhostNoiseSender.UseAbility(__instance, target);
-                GhostReseter.UseAbility(__instance, target);
-                GhostRumour.UseAbility(__instance, target);
                 GuardianAngel.UseAbility(__instance, target);
-                DemonicTracker.UseAbility(__instance, target);
-                DemonicCrusher.UseAbility(__instance);
-                DemonicVenter.UseAbility(__instance, target);
-                AsistingAngel.UseAbility(__instance, target);
                 return false;
             }
 
-            if (__instance.GetCustomRole() is CustomRoles.Sheriff or CustomRoles.WolfBoy or CustomRoles.SwitchSheriff)
+            if (__instance.GetCustomRole() is CustomRoles.Sheriff or CustomRoles.SwitchSheriff or CustomRoles.TaskSheriff)
             {
                 if (__instance.Data.IsDead)
                 {

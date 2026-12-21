@@ -19,7 +19,7 @@ using System.IO;
 [assembly: AssemblyInformationalVersionAttribute(TownOfHost.Main.PluginVersion)]
 namespace TownOfHost
 {
-    [BepInPlugin(PluginGuid, "Town Of Host-K", PluginVersion)]
+    [BepInPlugin(PluginGuid, "Town Of Host-Wakaba", PluginVersion)]
     [BepInIncompatibility("jp.ykundesu.supernewrolesnext")]
     [BepInIncompatibility("jp.ykundesu.supernewroles")]
     [BepInIncompatibility("me.yukieiji.extremeroles")]
@@ -29,17 +29,21 @@ namespace TownOfHost
     {
         // == プログラム設定 / Program Config ==
         // modの名前 / Mod Name (Default: Town Of Host)
-        public static readonly string ModName = "Town Of Host-K";
+        public static readonly string ModName = "Town Of Host-Wakaba";
         // modの色 / Mod Color (Default: #00bfff)
-        public static readonly string ModColor = "#00c1ff";
+        public static readonly string ModColor = "#8fd14f";
+        /// <summary>部屋の案内チャットの送り主名。名前が長く2行になると本文に重なるので、小さくして1行に収める</summary>
+        public static string RoomUseTitle => $"<size=70%><{ModColor}>【This Room Use \"{ModName}\"】</color></size>";
         // 公開ルームを許可する / Allow Public Room (Default: true)
-        public static readonly bool AllowPublicRoom = true;
+        // プライベートフォークのため公開ルームは不可 / Private fork: public rooms are not allowed
+        public static readonly bool AllowPublicRoom = false;
         // フォークID / ForkId (Default: OriginalTOH)
-        public static readonly string ForkId = "TOH-K";
+        public static readonly string ForkId = "TOH-Wakaba";
         // Discordボタンを表示するか / Show Discord Button (Default: true)
-        public static readonly bool ShowDiscordButton = true;
+        // 問い合わせはGitHub Issuesのみのため非表示 / Hidden: support is via GitHub Issues only
+        public static readonly bool ShowDiscordButton = false;
         // Discordサーバーの招待リンク / Discord Server Invite URL (Default: https://discord.gg/W5ug6hXB9V)
-        public static readonly string DiscordInviteUrl = "https://discord.gg/5DPqH8seFq";
+        public static readonly string DiscordInviteUrl = "";
         // ==========
         public const string OriginalForkId = "OriginalTOH"; // Don't Change The Value. / この値を変更しないでください。
         // == 認証設定 / Authentication Config ==
@@ -58,10 +62,13 @@ namespace TownOfHost
 
         // ==========
         //Sorry for many Japanese comments.
-        public const string PluginGuid = "com.kymario.townofhost-k";
-        public const string PluginVersion = "51.14.33.1";//ほんとはx.y.z表記にしたかったけどx.y.z.km.ks表記だと警告だされる
-        public const string PluginShowVersion = "51.14.33.1";
-        public const string ModVersion = ".14.33.1";//リリースver用バージョン変更
+        public const string PluginGuid = "com.asieses-daniel.townofhost-wakaba";
+        // Town Of Host-Wakaba 独自のバージョン(TOH-Kの番号とは無関係) / Wakaba's own version (unrelated to TOH-K's numbering)
+        public const string PluginVersion = "0.9.21";
+        public const string PluginShowVersion = "0.9.21";
+        public const string ModVersion = PluginVersion;//リリースver用バージョン変更
+        // 統計・実績・ログを保存するフォルダ名(TOH-Kとは別にする) / Folder for statistics, achievements and logs (kept apart from TOH-K)
+        public const string DataFolderName = "TownOfHost_Wakaba";
 
         /// 配布するデバッグ版なのであればtrue。リリース時にはfalseにすること。
         public static bool DebugVersion = false;
@@ -78,7 +85,6 @@ namespace TownOfHost
         public static bool ExceptionMessageIsShown = false;
         public static string credentialsText;
         public static NormalGameOptionsV12 NormalOptions => GameOptionsManager.Instance.currentNormalGameOptions;
-        public static HideNSeekGameOptionsV12 HideNSeekSOptions => GameOptionsManager.Instance.currentHideNSeekGameOptions;
         //Client Options
         public static ConfigEntry<string> HideName { get; private set; }
         public static ConfigEntry<string> HideColor { get; private set; }
@@ -111,11 +117,9 @@ namespace TownOfHost
         public static ConfigEntry<string> Preset5 { get; private set; }
         public static ConfigEntry<string> Preset6 { get; private set; }
         public static ConfigEntry<string> Preset7 { get; private set; }
-        public static ConfigEntry<string> SKey { get; private set; }
         public static ConfigEntry<string> JoinWord { get; private set; }
         public static ConfigEntry<string> RemoveWord { get; private set; }
         //Other Configs
-        public static ConfigEntry<string> BetaBuildURL { get; private set; }
         public static ConfigEntry<float> LastKillCooldown { get; private set; }
         public static ConfigEntry<float> LastShapeshifterCooldown { get; private set; }
         public static ConfigEntry<bool> LastKickModClient { get; private set; }
@@ -170,17 +174,47 @@ namespace TownOfHost
 
         public const float RoleTextSize = 2f;
         public static Main Instance;
+        static string DataRootPath
+            => string.IsNullOrEmpty(BepInEx.Paths.BepInExRootPath) ? Application.persistentDataPath : BepInEx.Paths.BepInExRootPath;
+        // TOHW: データの保存先は TOH_WAKABA_DATA (TOH-K の TOHK_DATA とは分ける)
         public static string BaseDirectory
-            => Path.GetFullPath(Path.Combine(
-                string.IsNullOrEmpty(BepInEx.Paths.BepInExRootPath) ? Application.persistentDataPath : BepInEx.Paths.BepInExRootPath,
-                "../TOHK_DATA"));
+            => Path.GetFullPath(Path.Combine(DataRootPath, "../TOH_WAKABA_DATA"));
+        /// <summary>以前の保存先(TOHK_DATA)</summary>
+        static string OldBaseDirectory
+            => Path.GetFullPath(Path.Combine(DataRootPath, "../TOHK_DATA"));
+
+        /// <summary>
+        /// TOHW: TOH_WAKABA_DATA がまだなく、以前の TOHK_DATA があれば、中身を TOH_WAKABA_DATA へコピーする。
+        /// (TOH-K も使っている人がいるので、TOHK_DATA は消さずに残す)
+        /// </summary>
+        static void CopyOldDataDirectory()
+        {
+            try
+            {
+                if (Directory.Exists(BaseDirectory) || !Directory.Exists(OldBaseDirectory)) return;
+                foreach (var dir in Directory.GetDirectories(OldBaseDirectory, "*", SearchOption.AllDirectories))
+                    Directory.CreateDirectory(dir.Replace(OldBaseDirectory, BaseDirectory));
+                foreach (var file in Directory.GetFiles(OldBaseDirectory, "*", SearchOption.AllDirectories))
+                {
+                    var dest = file.Replace(OldBaseDirectory, BaseDirectory);
+                    Directory.CreateDirectory(Path.GetDirectoryName(dest));
+                    File.Copy(file, dest, false);
+                }
+                TownOfHost.Logger.Info("TOHK_DATA を TOH_WAKABA_DATA へコピーしました", "DataDirectory");
+            }
+            catch (Exception ex)
+            {
+                TownOfHost.Logger.Exception(ex, "DataDirectory");
+            }
+        }
         public override void Load()
         {
             GameCount = 0;
             Instance = this;
+            CopyOldDataDirectory();
 
             //Client Options
-            HideName = Config.Bind("Client Options", "Hide Game Code Name", "Town Of Host-K");
+            HideName = Config.Bind("Client Options", "Hide Game Code Name", ModName);
             HideColor = Config.Bind("Client Options", "Hide Game Code Color", $"{ModColor}");
             ForceJapanese = Config.Bind("Client Options", "Force Japanese", false);
             JapaneseRoleName = Config.Bind("Client Options", "Japanese Role Name", true);
@@ -206,7 +240,7 @@ namespace TownOfHost
             DebugKeyInput = Config.Bind("Authentication", "Debug Key", "");
             ExplosionKeyInput = Config.Bind("Authentication", "Explosion Key", "");
 
-            Logger = BepInEx.Logging.Logger.CreateLogSource("TownOfHost-K");
+            Logger = BepInEx.Logging.Logger.CreateLogSource("TownOfHost-Wakaba");
             TownOfHost.Logger.Enable();
             TownOfHost.Logger.Disable("NotifyRoles");
             TownOfHost.Logger.Disable("SendRPC");
@@ -214,7 +248,6 @@ namespace TownOfHost
             TownOfHost.Logger.Disable("SwitchSystem");
             TownOfHost.Logger.Disable("CustomRpcSender");
             TownOfHost.Logger.Disable("CoroutinPatcher");
-            //TownOfHost.Logger.isDetail = true;
 
             try
             {
@@ -243,8 +276,6 @@ namespace TownOfHost
             Preset5 = Config.Bind("Preset Name Options", "Preset5", "Preset_5");
             Preset6 = Config.Bind("Preset Name Options", "Preset6", "Preset_6");
             Preset7 = Config.Bind("Preset Name Options", "Preset7", "Preset_7");
-            SKey = Config.Bind("Other", "countdata", "141c2e1c");
-            BetaBuildURL = Config.Bind("Other", "BetaBuildURL", "");
             MessageWait = Config.Bind("Other", "MessageWait", 1f);
             LastKillCooldown = Config.Bind("Other", "LastKillCooldown", (float)30);
             LastShapeshifterCooldown = Config.Bind("Other", "LastShapeshifterCooldown", (float)30);
@@ -294,10 +325,6 @@ namespace TownOfHost
 
             Harmony.PatchAll(Assembly.GetExecutingAssembly());
             Application.quitting += new Action(UtilsOutputLog.SaveNowLog);
-            Application.quitting += new Action(SaveStatistics.Save);
-            Application.quitting += new Action(AchievementSaver.Save);
-            Statistics.NowStatistics = SaveStatistics.Load();
-            AchievementSaver.Load();
         }
 
         public static bool IsCs()
@@ -326,15 +353,13 @@ namespace TownOfHost
         {
             if (!VersionChecker.IsSupported)
                 return false;
-            if (ModUpdater.BlockPublicRoom != null && ModUpdater.BlockPublicRoom.Value == true)
-                return false;
             if (IsCs())
                 return AllowCS;
 
-            return !ModUpdater.hasUpdate && !ModUpdater.isBroken && AllowPublicRoom && IsPublicAvailableOnThisVersion;
+            return AllowPublicRoom && IsPublicAvailableOnThisVersion;
         }
         public static bool IsroleAssigned
-            => !SetRoleOverride/* && Options.CurrentGameMode == CustomGameMode.Standard*/ || SelectRolesPatch.roleAssigned;
+            => !SetRoleOverride || SelectRolesPatch.roleAssigned;
     }
     public enum CustomDeathReason
     {
@@ -362,6 +387,9 @@ namespace TownOfHost
         NotGather,
         Hit,
         Suffocation,
+        Drunk,
+        Evaporation,
+        Sacrifice,
         etc = -1
     }
     //WinData
@@ -374,7 +402,6 @@ namespace TownOfHost
         Crewmate = CustomRoles.Crewmate,
         Jester = CustomRoles.Jester,
         PlagueDoctor = CustomRoles.PlagueDoctor,
-        Terrorist = CustomRoles.Terrorist,
         Lovers = CustomRoles.Lovers,
         RedLovers = CustomRoles.RedLovers,
         YellowLovers = CustomRoles.YellowLovers,
@@ -382,40 +409,18 @@ namespace TownOfHost
         GreenLovers = CustomRoles.GreenLovers,
         WhiteLovers = CustomRoles.WhiteLovers,
         PurpleLovers = CustomRoles.PurpleLovers,
-        MadonnaLovers = CustomRoles.MadonnaLovers,
+        PureLovers = CustomRoles.PureLovers,
         OneLove = CustomRoles.OneLove,
-        Executioner = CustomRoles.Executioner,
         Arsonist = CustomRoles.Arsonist,
-        Egoist = CustomRoles.Egoist,
         Jackal = CustomRoles.Jackal,
-        Remotekiller = CustomRoles.Remotekiller,
         Chef = CustomRoles.Chef,
-        Monochromer = CustomRoles.Monochromer,
-        GrimReaper = CustomRoles.GrimReaper,
-        CountKiller = CustomRoles.CountKiller,
         Workaholic = CustomRoles.Workaholic,
-        MassMedia = CustomRoles.MassMedia,
-        SantaClaus = CustomRoles.SantaClaus,
-        DoppelGanger = CustomRoles.DoppelGanger,
         Vulture = CustomRoles.Vulture,
-        CurseMaker = CustomRoles.CurseMaker,
         Fox = CustomRoles.Fox,
-        PhantomThief = CustomRoles.PhantomThief,
-        MilkyWay = CustomRoles.Vega,
-        MadBetrayer = CustomRoles.MadBetrayer,
-        Strawdoll = CustomRoles.Strawdoll,
-        Missioneer = CustomRoles.Missioneer,
+        NikuUdon = CustomRoles.NikuUdon,
 
-        HASTroll = CustomRoles.HASTroll,
         TaskPlayerB = CustomRoles.TaskPlayerB,
-        SuddenDeathRed = 1000, SuddenDeathBlue = 1001, SuddenDeathYellow = 1002, SuddenDeathGreen = 1003, SuddenDeathPurple = 1004
     }
-    /*public enum CustomRoles : byte
-    {
-        Default = 0,
-        HASTroll = 1,
-        HASHox = 2
-    }*/
     public enum SuffixModes
     {
         None = 0,
@@ -444,9 +449,5 @@ namespace TownOfHost
     public enum CombinationRoles
     {
         None,
-        AssassinandMerlin,
-        DriverandBraid,
-        FoolandNue,
-        VegaandAltair
     }
 }

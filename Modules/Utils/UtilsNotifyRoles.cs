@@ -4,15 +4,11 @@ using System.Data;
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 using HarmonyLib;
-using UnityEngine;
 
 using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Impostor;
-using TownOfHost.Roles.Neutral;
 using TownOfHost.Roles.AddOns.Common;
-using TownOfHost.Roles.AddOns.Neutral;
-using TownOfHost.Roles.AddOns.Impostor;
 
 using static TownOfHost.Utils;
 using static TownOfHost.RandomSpawn;
@@ -29,7 +25,6 @@ namespace TownOfHost
         private static StringBuilder TargetMark = new(20);
         private static StringBuilder TargetSuffix = new(20);
 
-        public static bool NowSend;
         /// <summary>
         /// タスクターン中の役職名の変更
         /// </summary>
@@ -139,7 +134,7 @@ namespace TownOfHost
                     var lover = seer.GetLoverRole();
                     if (lover is not CustomRoles.NotAssigned and not CustomRoles.OneLove) SelfMark.Append(ColorString(GetRoleColor(lover), "♥"));
 
-                    if ((seerConnecting && role is not CustomRoles.WolfBoy)
+                    if ((seerConnecting)
                     || (seerConnecting && !seerisAlive)) SelfMark.Append(ColorString(GetRoleColor(CustomRoles.Connecting), "Ψ"));
 
                     if (Options.CurrentGameMode == CustomGameMode.TaskBattle)
@@ -154,6 +149,13 @@ namespace TownOfHost
                         SelfSuffix.Append(seerRole?.GetLowerText(seer, isForMeeting: false) ?? "");
                     //seerに関わらず発動するLowerText
                     SelfSuffix.Append(CustomRoleManager.GetLowerTextOthers(seer, isForMeeting: false));
+                    // TOHW: 機器の前にいる人だけに、その機器の残り時間
+                    var deviceTime = DeviceTimeDisplay.GetNameText(seer);
+                    if (deviceTime != "")
+                    {
+                        if (SelfSuffix.Length > 0) SelfSuffix.Append('\n');
+                        SelfSuffix.Append(deviceTime);
+                    }
                     //追放者
                     if (Options.CanseeVoteresult.GetBool() && MeetingVoteManager.Voteresult != "")
                     {
@@ -169,15 +171,10 @@ namespace TownOfHost
                     //RealNameを取得 なければ現在の名前をRealNamesに書き込む
                     string SeerRealName = seer.GetRealName(false);
 
-                    if (SuddenDeathMode.SuddenCannotSeeName)
-                    {
-                        SeerRealName = "";
-                    }
-
                     if (TemporaryName ?? false)
                         SeerRealName = name;
 
-                    if (MeetingStates.FirstMeeting && (Options.ChangeNameToRoleInfo.GetBool() || SuddenDeathMode.NowSuddenDeathMode) && Main.ShowRoleIntro)
+                    if (MeetingStates.FirstMeeting && Options.ChangeNameToRoleInfo.GetBool() && Main.ShowRoleIntro)
                     {
                         SeerRealName = seer?.GetRoleDesc() ?? "";
                         if (GameStates.introDestroyed is false)
@@ -198,7 +195,6 @@ namespace TownOfHost
                     SelfName = SelfSuffix.ToString() == "" ? SelfName : ($"\n{SelfName}" + "<line-height=85%>\r\n " + SelfSuffix.ToString() + "</line-height>");
                     SelfName = "<line-height=85%>" + SelfName + "\r\n";
                     SelfName = SelfName.RemoveDeltext("color=#", "#");
-                    //SelfName = $"\n\n\n\n\n\n{SelfName}{(SelfSuffix.ToString() == "" ? "\n\n\n\n\n\n" : "\n\n\n\n")}<{Main.ModColor}55>TOH-K</color>";
 
                     if (SelfName.Length > 340 && IsRestriction())
                     {
@@ -290,18 +286,12 @@ namespace TownOfHost
                             var tageri = target.GetLoverRole();
                             var seerisone = seerSubrole.Contains(CustomRoles.OneLove);
                             var targetsubrole = target.GetCustomSubRoles();
-                            var seenIsOne = targetsubrole.Contains(CustomRoles.OneLove);
                             if (seerri == tageri && seer.IsLovers() && !seerisone)
                                 TargetMark.Append(ColorString(GetRoleColor(seerri), "♥"));
                             else if (seer.Data.IsDead && !seer.Is(tageri) && tageri != CustomRoles.NotAssigned && !seerisone)
                                 TargetMark.Append(ColorString(GetRoleColor(tageri), "♥"));
 
-                            if ((seerisone && seenIsOne)
-                            || ((seer.Data.IsDead || seerisone) && target.PlayerId == Lovers.OneLovePlayer.BelovedId)
-                            )
-                                TargetMark.Append("<#ff7961>♡</color>");
-
-                            if (seerConnecting && targetsubrole.Contains(CustomRoles.Connecting) && (role is not CustomRoles.WolfBoy || !seerisAlive)
+                            if (seerConnecting && targetsubrole.Contains(CustomRoles.Connecting)
                             || (seer.Data.IsDead && !seerConnecting && targetsubrole.Contains(CustomRoles.Connecting))
                             ) //狼少年じゃないか死亡なら処理
                                 TargetMark.Append($"<#96514d>Ψ</color>");
@@ -322,12 +312,6 @@ namespace TownOfHost
                             var targetRoleData = GetRoleNameAndProgressTextData(seer, target, false);
                             var TargetRoleText = targetRoleData.enabled ? $"<size={fontSize}>{targetRoleData.text}</size>\r\n" : $"";
 
-                            //見る側が双子で相方が双子の場合
-                            if (Twins.TwinsList.TryGetValue(seer.PlayerId, out var targetid))
-                            {
-                                if (targetid == target.PlayerId) TargetRoleText = GetRoleColorAndtext(CustomRoles.Twins) + TargetRoleText;
-                            }
-
                             TargetSuffix.Clear();
                             //seerに関わらず発動するLowerText
                             TargetSuffix.Append(CustomRoleManager.GetLowerTextOthers(seer, target, isForMeeting: false));
@@ -343,16 +327,6 @@ namespace TownOfHost
                                 //seer役職が対象のMark
                                 TargetMark.Append(seerRole?.GetMark(seer, target, false) ?? "");
                                 TargetSuffix.Append(seerRole?.GetSuffix(seer, target, isForMeeting: false) ?? "");
-
-                                if (targetsubrole.Contains(CustomRoles.Workhorse))
-                                {
-                                    if (((seerRole as Alien)?.mode == Alien.AlienMode.ProgressKiller && Alien.ProgressWorkhorseseen)
-                                    || ((seerRole as JackalAlien)?.mode == Alien.AlienMode.ProgressKiller == true && JackalAlien.ProgressWorkhorseseen)
-                                    || ((seerRole as AlienHijack)?.mode == Alien.AlienMode.ProgressKiller && Alien.ProgressWorkhorseseen))
-                                    {
-                                        TargetMark.Append($"<#0000ff>♦</color>");
-                                    }
-                                }
                             }
 
                             //RealNameを取得 なければ現在の名前をRealNamesに書き込む
@@ -366,10 +340,8 @@ namespace TownOfHost
                                 TargetDeathReason = $"<size=75%>({GetVitalText(target.PlayerId, seer.PlayerId.CanDeathReasonKillerColor() == true ? true : null)})</size>";
 
                             if (((IsActive(SystemTypes.Comms) && Options.CommsCamouflage.GetBool())
-                            || (role is CustomRoles.Monochromer && seerisAlive)
                             //|| Camouflager.NowUse
-                            || (SuddenDeathMode.SuddenCannotSeeName && !TemporaryName))
-                            && (!((targetrole as Jumper)?.Jumping == true)))
+                            ))
                             {
                                 TargetPlayerName = $"<size=0>{TargetPlayerName}</size> ";
                                 name = $"<size=0>{name}</size>";
@@ -377,7 +349,7 @@ namespace TownOfHost
                             //全てのテキストを合成します。
                             var lineheight = string.Format("<line-height={0}%>", "85");
                             string TargetName = $"{lineheight}{TargetRoleText}{(TemporaryName ? name : TargetPlayerName)}{((TemporaryName && nomarker) ? "" : TargetDeathReason + TargetMark + TargetSuffix)}";
-                            if (!seerisAlive && !((targetrole as Jumper)?.Jumping == true) && !targetisalive)
+                            if (!seerisAlive && !targetisalive)
                                 TargetName = $"<size=65%><line-height=-18%>\n<line-height=85%>{TargetRoleText.RemoveSizeTags()}<line-height=-17%>\n</line-height>{(TemporaryName ? name.RemoveSizeTags() : TargetPlayerName.RemoveSizeTags())}{((TemporaryName && nomarker) ? "" : TargetDeathReason.RemoveSizeTags() + TargetMark.ToString().RemoveSizeTags() + TargetSuffix.ToString().RemoveSizeTags())}";
 
                             TargetName = TargetName.RemoveDeltext("color=#", "#");
@@ -452,14 +424,8 @@ namespace TownOfHost
             if (CustomWinnerHolder.WinnerTeam != CustomWinner.Default && !Main.DontGameSet) return;
 
             /* 会議拡張の奴 */
-            var secondpcMinfo = $"<voffset=20><line-height=0><{Main.ModColor}><size=85%>TownOfHost-K</size>\t\t \n \t\t</color><size=70%><#ffffff>v{Main.PluginShowVersion}</color></size></voffset>";
+            var secondpcMinfo = $"<voffset=20><line-height=0><{Main.ModColor}><size=85%>{Main.ModName}</size>\t\t \n \t\t</color><size=70%><#ffffff>v{Main.PluginShowVersion}</color></size></voffset>";
             var Minfo = $"\n<line-height=0><voffset=17.5><#fc9003>Day.{UtilsGameLog.day}</color>" + Bakery.BakeryMark() + $"<voffset=15>\n{ExtendedMeetingText}";
-            if (CustomRolesHelper.CheckGuesser() || PlayerCatch.AllPlayerControls.Any(pc => pc.Is(CustomRoles.Guesser)))
-            {
-                secondpcMinfo += $"<voffset=17.5>\n<#999900><size=60%>{Translator.GetString("GuessInfoForVanilla").RemoveColorTags()}</size>";
-            }
-            //seer:ここで行われた変更を見ることができるプレイヤー
-            //target:seerが見ることができる変更の対象となるプレイヤー
             foreach (var seer in PlayerControl.AllPlayerControls)
             {
                 //seerが落ちているときに何もしない
@@ -484,10 +450,6 @@ namespace TownOfHost
                 var seercone = seer.Is(CustomRoles.Connecting);
                 var IsMisidentify = seer.GetMisidentify(out _);
                 RoleAddAddons.GetRoleAddon(role, out var data, seer, subrole: [CustomRoles.Guesser]);
-                var hasgessuer = seerSubrole.Contains(CustomRoles.Guesser)
-                            || data.GiveGuesser.GetBool()
-                            || (seerSubrole.Contains(CustomRoles.LastImpostor) && LastImpostor.giveguesser)
-                            || (seerSubrole.Contains(CustomRoles.LastNeutral) && LastNeutral.GiveGuesser.GetBool());
 
                 {
                     var aliveplayer = PlayerCatch.AllAlivePlayerControls.OrderBy(x => x.PlayerId);
@@ -498,11 +460,6 @@ namespace TownOfHost
                     if (list[0] is not null)
                     {
                         if (list[0] == seer) isMeMinfo = true;
-                    }
-                    if (Assassin.NowUse)
-                    {
-                        list = PlayerCatch.AllPlayerControls.ToArray();
-                        isMeMinfo = false;
                     }
                     //名前の後ろに付けるマーカー
                     SelfMark.Clear();
@@ -522,7 +479,7 @@ namespace TownOfHost
                     var lover = seer.GetLoverRole();
                     if (lover is not CustomRoles.NotAssigned and not CustomRoles.OneLove) SelfMark.Append(ColorString(GetRoleColor(lover), "♥"));
 
-                    if ((seercone && role is not CustomRoles.WolfBoy)
+                    if ((seercone)
                     || (seercone && !seerisAlive)) SelfMark.Append(ColorString(GetRoleColor(CustomRoles.Connecting), "Ψ"));
 
                     //Markとは違い、改行してから追記されます。
@@ -563,7 +520,7 @@ namespace TownOfHost
                     var line = "<line-height=85%>";
                     SelfName += SelfSuffix.ToString() == "" ? "" : (line + "\r\n " + SelfSuffix.ToString());
 
-                    if (isMeMinfo && !Assassin.NowUse)
+                    if (isMeMinfo)
                     {
                         var Name = SelfName;
                         SelfName = Minfo + $"<voffset=10>\n<line-height=85%>{Name.RemoveDeltext("</?line-height[^>]*?>", "")}{(SelfSuffix.ToString().RemoveHtmlTags() == "" ? "\r\n " : "")}";
@@ -604,7 +561,6 @@ namespace TownOfHost
                     SelfName = SelfName.RemoveDeltext("color=#", "#");
                     Logger.Info($"{seer.Data?.GetLogPlayerName() ?? "???"}(Me) => {SelfName}", "NotifyRoles");
                     //適用
-                    //Logger.Info(SelfName, "Name");
                     if (SelfName.Length > 340 && IsRestriction())
                     {
                         Logger.Error($"Large!{seer.PlayerId}:{SelfName}", "MNotifyRoles_Large");
@@ -644,12 +600,7 @@ namespace TownOfHost
                             bool tageismeI = false;
                             bool tageismodinfo = false;
 
-                            if (Assassin.NowUse)
-                            {
-                                tageismeI = target.PlayerId == PlayerControl.LocalPlayer.PlayerId;
-                                list = PlayerCatch.AllPlayerControls.ToArray();
-                            }
-                            if (list[0] != null && !Assassin.NowUse)
+                            if (list[0] != null)
                             {
                                 if (list[0] == target)
                                 {
@@ -677,18 +628,12 @@ namespace TownOfHost
                             var tageri = target.GetLoverRole();
                             var seerisone = seerSubrole.Contains(CustomRoles.OneLove);
                             var targetsubrole = target.GetCustomSubRoles();
-                            var seenIsOne = targetsubrole.Contains(CustomRoles.OneLove);
                             if (seerri == tageri && seer.IsLovers() && !seerisone)
                                 TargetMark.Append(ColorString(GetRoleColor(seerri), "♥"));
                             else if (seer.Data.IsDead && !seer.Is(tageri) && tageri is not CustomRoles.NotAssigned and not CustomRoles.OneLove && !seerisone)
                                 TargetMark.Append(ColorString(GetRoleColor(tageri), "♥"));
 
-                            if ((seerisone && seenIsOne)
-                            || ((seer.Data.IsDead || seerisone) && target.PlayerId == Lovers.OneLovePlayer.BelovedId)
-                            )
-                                TargetMark.Append("<#ff7961>♡</color>");
-
-                            if (seercone && targetsubrole.Contains(CustomRoles.Connecting) && (role is not CustomRoles.WolfBoy || !seerisAlive)
+                            if (seercone && targetsubrole.Contains(CustomRoles.Connecting)
                             || (seer.Data.IsDead && !seercone && targetsubrole.Contains(CustomRoles.Connecting))
                             ) //狼少年じゃないか死亡なら処理
                                 TargetMark.Append($"<#96514d>Ψ</color>");
@@ -709,17 +654,6 @@ namespace TownOfHost
                             var targetRoleData = GetRoleNameAndProgressTextData(seer, target, false);
                             var TargetRoleText = targetRoleData.enabled ? $"<size={fontSize}>{targetRoleData.text}</size>\r\n" : $"";
                             var meetingageru = targetRoleData.enabled;
-
-                            //見る側が双子で相方が双子の場合
-                            if (Twins.TwinsList.TryGetValue(seer.PlayerId, out var targetid) && seerisAlive)
-                            {
-                                if (targetid == target.PlayerId)
-                                {
-                                    meetingageru |= true;
-                                    if (TargetRoleText == "") TargetRoleText = $"<size={fontSize}>{GetRoleColorAndtext(CustomRoles.Twins)}</size>\r\n";
-                                    else TargetRoleText = GetRoleColorAndtext(CustomRoles.Twins) + TargetRoleText;
-                                }
-                            }
 
                             if (TargetRoleText is "" && tageismeI)
                             {
@@ -745,16 +679,6 @@ namespace TownOfHost
                                 //seer役職が対象のMark
                                 TargetMark.Append(seerRole?.GetMark(seer, target, true) ?? "");
                                 TargetSuffix.Append(seerRole?.GetSuffix(seer, target, isForMeeting: true) ?? "");
-
-                                if (targetsubrole.Contains(CustomRoles.Workhorse))
-                                {
-                                    if (((seerRole as Alien)?.mode == Alien.AlienMode.ProgressKiller == true && Alien.ProgressWorkhorseseen)
-                                    || ((seerRole as JackalAlien)?.mode == Alien.AlienMode.ProgressKiller == true && JackalAlien.ProgressWorkhorseseen)
-                                    || ((seerRole as AlienHijack)?.mode == Alien.AlienMode.ProgressKiller && Alien.ProgressWorkhorseseen))
-                                    {
-                                        TargetMark.Append($"<#0000ff>♦</color>");
-                                    }
-                                }
                             }
 
                             //RealNameを取得 なければ現在の名前をRealNamesに書き込む
@@ -762,14 +686,6 @@ namespace TownOfHost
 
                             //ターゲットのプレイヤー名の色を書き換えます。
                             TargetPlayerName = TargetPlayerName.ApplyNameColorData(seer, target, true);
-
-                            if (hasgessuer)
-                            {
-                                if (seerisAlive && targetisalive)
-                                {
-                                    TargetPlayerName = target.PlayerId.ToString() + " " + TargetPlayerName;
-                                }
-                            }
 
                             string TargetDeathReason = "";
                             if (seer.KnowDeathReason(target))

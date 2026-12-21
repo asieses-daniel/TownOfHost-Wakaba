@@ -6,11 +6,8 @@ using AmongUs.GameOptions;
 using HarmonyLib;
 using UnityEngine;
 
-using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
-using TownOfHost.Roles.Impostor;
 using static TownOfHost.Translator;
-using TownOfHost.Roles.Core.Interfaces;
 
 namespace TownOfHost
 {
@@ -33,6 +30,9 @@ namespace TownOfHost
         public static void Postfix(IntroCutscene __instance)
         {
             if (!GameStates.IsModHost) return;
+            // TOHW: 役職の音は ShowRole の中で鳴る。MOD を入れた参加者は、イントロの途中でホストから役職が届いて
+            // バニラの役職(Data.Role)が作り直されることがあり、BeginCrewmate で入れた音が消えるので、鳴る直前にもう一度入れる
+            ApplyIntroSound();
             _ = new LateTask(() =>
             {
                 CustomRoles role = PlayerControl.LocalPlayer.GetCustomRole();
@@ -47,15 +47,6 @@ namespace TownOfHost
                     __instance.RoleBlurbText.color = UtilsRoleText.GetRoleColor(role);
 
                     __instance.RoleBlurbText.text = PlayerControl.LocalPlayer.GetRoleDesc();
-
-                    //Amnesiacだった場合シェリフと表示させる
-                    if (role == CustomRoles.Amnesiac)
-                    {
-                        __instance.RoleText.text = Amnesiac.IsWolf ? UtilsRoleText.GetRoleName(CustomRoles.WolfBoy) : UtilsRoleText.GetRoleName(CustomRoles.Sheriff);
-                        __instance.YouAreText.color = UtilsRoleText.GetRoleColor(role);
-                        __instance.RoleText.color = UtilsRoleText.GetRoleColor(role);
-                        __instance.RoleBlurbText.color = UtilsRoleText.GetRoleColor(role);
-                    }
                 }
                 else
                     if (role.IsVanilla())
@@ -71,51 +62,24 @@ namespace TownOfHost
                     __instance.RoleBlurbText.text += "<size=75%>\n" + Utils.ColorString(UtilsRoleText.GetRoleColor(subRole), GetString($"{subRole}Info"));
                 }
                 __instance.RoleText.text += UtilsRoleText.GetSubRolesText(PlayerControl.LocalPlayer.PlayerId, amkesu: true);
-
             }, 0.01f, "Override Role Text", null);
 
-            /* wiki用
-                            if (PlayerControl.LocalPlayer.IsGhostRole())
-                    role = PlayerState.GetByPlayerId(PlayerControl.LocalPlayer.PlayerId).GhostRole;
+        }
 
-                if (!role.IsVanilla() && !PlayerControl.LocalPlayer.Is(CustomRoles.Amnesia))
-                {
-                    __instance.YouAreText.color = UtilsRoleText.GetRoleColor(role);
-                    __instance.RoleText.text = UtilsRoleText.GetRoleName(role);
-                    __instance.RoleText.color = UtilsRoleText.GetRoleColor(role);
-                    __instance.RoleBlurbText.color = UtilsRoleText.GetRoleColor(role);
-
-                    __instance.RoleBlurbText.text = PlayerControl.LocalPlayer.GetRoleDesc();
-
-                    //Amnesiacだった場合シェリフと表示させる
-                    if (role == CustomRoles.Amnesiac)
-                    {
-                        __instance.RoleText.text = Amnesiac.IsWolf ? UtilsRoleText.GetRoleName(CustomRoles.WolfBoy) : UtilsRoleText.GetRoleName(CustomRoles.Sheriff);
-                        __instance.YouAreText.color = UtilsRoleText.GetRoleColor(role);
-                        __instance.RoleText.color = UtilsRoleText.GetRoleColor(role);
-                        __instance.RoleBlurbText.color = UtilsRoleText.GetRoleColor(role);
-                    }
-                }
-                else
-                if (role.IsVanilla())
-                {
-                    __instance.YouAreText.color = UtilsRoleText.GetRoleColor(role);
-                    __instance.RoleText.color = UtilsRoleText.GetRoleColor(role);
-                    __instance.RoleBlurbText.color = UtilsRoleText.GetRoleColor(role);
-                }
-
-                foreach (var subRole in PlayerState.GetByPlayerId(PlayerControl.LocalPlayer.PlayerId).SubRoles)
-                {
-                    __instance.RoleText.text = UtilsRoleText.GetRoleName(subRole);
-                    __instance.YouAreText.color = UtilsRoleText.GetRoleColor(subRole);
-                    __instance.RoleText.color = UtilsRoleText.GetRoleColor(subRole);
-                    __instance.RoleBlurbText.color = UtilsRoleText.GetRoleColor(subRole);
-                    __instance.RoleBlurbText.text = GetString($"{subRole}Info");
-                }
-                //__instance.RoleText.text += UtilsRoleText.GetSubRolesText(PlayerControl.LocalPlayer.PlayerId, amkesu: true);
-            */
-            if (PlayerControl.LocalPlayer.GetCustomRole() is CustomRoles.VentHunter)
-                SoundManager.Instance.PlaySound(DestroyableSingleton<PhantomRole>.Instance.IntroSound, false);
+        /// <summary>自分の役職の割り当て時の音を入れる(誤認・アムネシアのときは見えている役職の音)</summary>
+        static void ApplyIntroSound()
+        {
+            var pc = PlayerControl.LocalPlayer;
+            if (pc?.Data?.Role == null) return;
+            CustomRoles role = pc.GetCustomRole();
+            if (pc.GetMisidentify(out var missrole)) role = missrole;
+            if (pc.Is(CustomRoles.Amnesia))
+            {
+                pc.Data.Role.IntroSound = role.IsImpostor() ? RoleBase.GetIntrosound(RoleTypes.Impostor) : RoleBase.GetIntrosound(RoleTypes.Crewmate);
+                return;
+            }
+            if (role.GetRoleInfo()?.IntroSound is AudioClip introSound)
+                pc.Data.Role.IntroSound = introSound;
         }
     }
     [HarmonyPatch(typeof(IntroCutscene), nameof(IntroCutscene.CoBegin))]
@@ -187,7 +151,6 @@ namespace TownOfHost
                 GameData.Instance.RecomputeTaskCounts();
                 TaskState.InitialTotalTasks = GameData.Instance.TotalTasks;
             }
-            MurderMystery.CheckArcher();
             if (AmongUsClient.Instance.AmHost is false)
             {
                 UtilsRoleInfo.SetRoleLists();
@@ -199,7 +162,7 @@ namespace TownOfHost
     {
         public static void Prefix(IntroCutscene __instance, ref Il2CppSystem.Collections.Generic.List<PlayerControl> teamToDisplay)
         {
-            if (PlayerControl.LocalPlayer.Is(CustomRoleTypes.Neutral) && !PlayerControl.LocalPlayer.Is(CustomRoles.BakeCat) && !PlayerControl.LocalPlayer.Is(CustomRoles.Amnesia))
+            if (PlayerControl.LocalPlayer.Is(CustomRoleTypes.Neutral) && !PlayerControl.LocalPlayer.Is(CustomRoles.Amnesia))
             {
                 //ぼっち役職
                 var soloTeam = new Il2CppSystem.Collections.Generic.List<PlayerControl>();
@@ -229,8 +192,7 @@ namespace TownOfHost
                     __instance.TeamTitle.color = Palette.DisabledGrey;
                     __instance.ImpostorText.gameObject.SetActive(true);
                     __instance.ImpostorText.text = GetString("NeutralInfo");
-                    if (pc.Is(CountTypes.MilkyWay)) StartFadeIntro(__instance, Palette.DisabledGrey, StringHelper.CodeColor(Roles.Neutral.Vega.TeamColor), 2000);
-                    else if (!pc.Is(CustomRoles.Amnesia)) StartFadeIntro(__instance, Palette.DisabledGrey, UtilsRoleText.GetRoleColor(role), 2000);
+                    /* else */ if (!pc.Is(CustomRoles.Amnesia)) StartFadeIntro(__instance, Palette.DisabledGrey, UtilsRoleText.GetRoleColor(role), 2000);
                     else __instance.BackgroundBar.material.color = Palette.DisabledGrey;
                     break;
                 case CustomRoleTypes.Madmate:
@@ -242,7 +204,6 @@ namespace TownOfHost
                     else __instance.BackgroundBar.material.color = Palette.DisabledGrey;
                     break;
             }
-            if (role is CustomRoles.Amnesiac) role = Amnesiac.IsWolf ? CustomRoles.WolfBoy : CustomRoles.Sheriff;
             switch (role)
             {
                 case CustomRoles.Sheriff:
@@ -253,15 +214,6 @@ namespace TownOfHost
                         ? GetString(StringNames.NumImpostorsS)
                         : string.Format(GetString(StringNames.NumImpostorsP), numImpostors);
                     __instance.ImpostorText.text = text.Replace("[FF1919FF]", "<#FF1919FF>").Replace("[]", "</color>");
-                    break;
-                case CustomRoles.WolfBoy:
-                    __instance.BackgroundBar.material.color = Palette.CrewmateBlue;
-                    __instance.ImpostorText.gameObject.SetActive(true);
-                    var WnumImpostors = Main.NormalOptions.NumImpostors;
-                    var Wtext = WnumImpostors == 1
-                        ? GetString(StringNames.NumImpostorsS)
-                        : string.Format(GetString(StringNames.NumImpostorsP), WnumImpostors);
-                    __instance.ImpostorText.text = Wtext.Replace("[808080]", "<#808080>").Replace("[]", "</color>");
                     break;
 
                 case CustomRoles.GM:
@@ -279,31 +231,7 @@ namespace TownOfHost
                     if (PlayerCatch.AllPlayerControls.Count() == 1) __instance.ImpostorText.text = GetString("TaskRTAInfo");
                     break;
             }
-            if (SuddenDeathMode.NowSuddenDeathMode)
-            {
-                __instance.TeamTitle.text = GetString("SuddenDeath");
-                __instance.TeamTitle.color = StringHelper.CodeColor("#db5837");
-                __instance.BackgroundBar.material.color = StringHelper.CodeColor("#db5837");
-                __instance.ImpostorText.gameObject.SetActive(true);
-                __instance.ImpostorText.text = GetString("SuddenDeathIntro");
-            }
 
-            /*if (Input.GetKey(KeyCode.RightShift))
-            {
-                __instance.TeamTitle.text = "<size=13>" + Main.ModName;
-                __instance.ImpostorText.gameObject.SetActive(true);
-                __instance.ImpostorText.text = "";
-                __instance.TeamTitle.color = Color.cyan;
-                StartFadeIntro(__instance, Color.blue, Color.cyan);
-            }
-            if (Input.GetKey(KeyCode.RightControl))
-            {
-                __instance.TeamTitle.text = "Discord Server";
-                __instance.ImpostorText.gameObject.SetActive(true);
-                __instance.ImpostorText.text = "https://discord.gg/v8SFfdebpz";
-                __instance.TeamTitle.color = Color.magenta;
-                StartFadeIntro(__instance, Color.magenta, Color.magenta);
-            }*/
 
             if (IsMisidentify)
             {
@@ -343,8 +271,7 @@ namespace TownOfHost
     {
         public static bool Prefix(IntroCutscene __instance, ref Il2CppSystem.Collections.Generic.List<PlayerControl> yourTeam)
         {
-            if (PlayerControl.LocalPlayer.GetCustomRole() is CustomRoles.Sheriff or CustomRoles.WolfBoy or CustomRoles.BakeCat or CustomRoles.NiceLogger
-            || PlayerControl.LocalPlayer.Is(CustomRoles.Amnesiac) || (PlayerControl.LocalPlayer.GetCustomRole().GetRoleInfo()?.IsDesyncImpostor == true) && PlayerControl.LocalPlayer.Is(CustomRoles.Amnesia))
+            if (PlayerControl.LocalPlayer.GetCustomRole() is CustomRoles.Sheriff or CustomRoles.NiceLogger || (PlayerControl.LocalPlayer.GetCustomRole().GetRoleInfo()?.IsDesyncImpostor == true) && PlayerControl.LocalPlayer.Is(CustomRoles.Amnesia))
             {
                 //シェリフの場合はキャンセルしてBeginCrewmateに繋ぐ
                 yourTeam = new Il2CppSystem.Collections.Generic.List<PlayerControl>();
@@ -364,12 +291,7 @@ namespace TownOfHost
                 {
                     if (pc == null) continue;
                     if (pc.PlayerId == PlayerControl.LocalPlayer.PlayerId) continue;
-                    if (pc.Is(CustomRoles.Amnesiac))
-                    {
-                        RoleManager.Instance.SetRole(pc, RoleTypes.Impostor);
-                        yourTeam.Add(pc);
-                    }
-                    else if (pc.Is(CustomRoles.OneWolf))
+                    /* else */ if (pc.Is(CustomRoles.OneWolf))
                     {
                         yourTeam.Remove(pc);
                     }
@@ -414,25 +336,7 @@ namespace TownOfHost
                 {
                     if (Options.firstturnmeeting is false)
                     {
-                        if (SuddenDeathMode.SuddenKillcooltime.GetBool() && SuddenDeathMode.NowSuddenDeathMode)
-                        {
-                            _ = new LateTask(() =>
-                            {
-                                var killcool = SuddenDeathMode.SuddenKillcooltime.GetFloat();
-                                foreach (var pc in PlayerCatch.AllPlayerControls)
-                                {
-                                    if (pc != null)
-                                    {
-                                        if (pc.GetRoleClass() is IKiller killer && killer.CalculateKillCooldown() != Options.DefaultKillCooldown)
-                                        {
-                                            killcool = killer.CalculateKillCooldown();
-                                        }
-                                        pc.SetKillCooldown(killcool, delay: true);
-                                    }
-                                }
-                            }, 0.7f, "FixKillCooldownTask", null);
-                        }
-                        else if (Options.FixFirstKillCooldown.GetBool())
+                        if (Options.FixFirstKillCooldown.GetBool())
                         {
                             _ = new LateTask(() =>
                             {
@@ -495,13 +399,8 @@ namespace TownOfHost
                 foreach (var pc in PlayerCatch.AllPlayerControls)
                 {
                     var role = pc.GetCustomRole();
-                    if (SuddenDeathMode.NowSuddenDeathMode && !SuddenDeathMode.NowSuddenDeathTemeMode)
-                    {
-                        NameColorManager.RemoveAll(pc.PlayerId);
-                        PlayerCatch.AllPlayerControls.DoIf(pl => pl != pc, pl => NameColorManager.Add(pc.PlayerId, pl.PlayerId, Main.PlayerColors[pl.PlayerId].ColorCode()));
-                    }
                     //マッドメイトの最初からの内通
-                    if (role.IsMadmate() && Options.MadCanSeeImpostor.GetBool())
+                    if ((role is CustomRoles.MadSnitch && Options.MadCanSeeImpostor.GetBool()) || (role is CustomRoles.MadBreaker && TownOfHost.Roles.Madmate.MadBreaker.OptionCanSeeImpostor.GetBool()))
                     {
                         if (PlayerCatch.AllPlayerFirstTypes.Where(x => x.Value is CustomRoleTypes.Impostor).Any())
                             foreach (var imp in PlayerCatch.AllPlayerFirstTypes.Where(x => x.Value is CustomRoleTypes.Impostor))
@@ -516,7 +415,7 @@ namespace TownOfHost
                 // そのままだとホストのみDesyncImpostorの暗室内での視界がクルー仕様になってしまう
                 var roleInfo = PlayerControl.LocalPlayer.GetCustomRole().GetRoleInfo();
                 var amDesyncImpostor = roleInfo?.IsDesyncImpostor == true;
-                if (amDesyncImpostor && PlayerControl.LocalPlayer.GetCustomRole() is not CustomRoles.BakeCat)
+                if (amDesyncImpostor)
                 {
                     PlayerControl.LocalPlayer.Data.Role.AffectedByLightAffectors = false;
                 }
@@ -526,7 +425,7 @@ namespace TownOfHost
                 TaskBattle.timer = 0;
 
                 //desyneインポかつ置き換えがimp以外ならそれにする。
-                if ((roleInfo?.IsDesyncImpostor == true || SuddenDeathMode.NowSuddenDeathMode) && roleInfo.BaseRoleType.Invoke() != RoleTypes.Impostor)
+                if (roleInfo?.IsDesyncImpostor == true && roleInfo.BaseRoleType.Invoke() != RoleTypes.Impostor)
                     RoleManager.Instance.SetRole(PlayerControl.LocalPlayer, roleInfo.BaseRoleType.Invoke());
 
                 if (!Options.EnableGM.GetBool() && Options.CurrentGameMode == CustomGameMode.TaskBattle && TaskBattle.TaskBattleCanVent.GetBool())
@@ -546,8 +445,6 @@ namespace TownOfHost
                     CustomRoleManager.AllActiveRoles.Values.Do(role => role.StartGameTasks());
                     foreach (var pl in PlayerCatch.AllPlayerControls)
                     {
-                        if (pl.Is(CustomRoles.Amnesiac))
-                            pl.Data.Role.NameColor = Palette.White;
                         if (pl.Is(CustomRoles.OneWolf))
                             pl.Data.Role.NameColor = Palette.White;
 
@@ -588,7 +485,6 @@ namespace TownOfHost
                     UtilsNotifyRoles.NotifyRoles(NoCache: Options.ColorNameMode.GetBool(), ForceLoop: true);
 
                     ExtendedRpc.AllPlayerOnlySeeMePet();
-                    SuddenDeathMode.NotTeamKill();
                 }, 1.25f, "setcolorandpet", true);
 
                 if (Options.firstturnmeeting)
@@ -617,7 +513,7 @@ namespace TownOfHost
             {
                 var roleInfo = PlayerControl.LocalPlayer.GetCustomRole().GetRoleInfo();
                 var amDesyncImpostor = roleInfo?.IsDesyncImpostor == true;
-                if (amDesyncImpostor && PlayerControl.LocalPlayer.GetCustomRole() is not CustomRoles.BakeCat)
+                if (amDesyncImpostor)
                 {
                     PlayerControl.LocalPlayer.Data.Role.AffectedByLightAffectors = false;
                 }
@@ -640,7 +536,6 @@ namespace TownOfHost
                     }
                     CustomButtonHud.BottonHud(true);
                 }, 0.3f, "SetHudButton", true);
-
             }
             _ = new LateTask(() => Main.showkillbutton = true, 0.5f, "", true);
             Logger.Info("OnDestroy", "IntroCutscene");

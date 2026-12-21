@@ -1,5 +1,3 @@
-using TownOfHost.Modules;
-
 namespace TownOfHost
 {
     public class PresetOptionItem : OptionItem

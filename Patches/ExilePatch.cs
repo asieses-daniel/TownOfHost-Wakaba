@@ -1,11 +1,8 @@
 using AmongUs.Data;
 using AmongUs.GameOptions;
 using HarmonyLib;
-using TownOfHost.Modules;
 using TownOfHost.Roles.AddOns.Common;
 using TownOfHost.Roles.Core;
-using TownOfHost.Roles.Impostor;
-using TownOfHost.Roles.Neutral;
 
 namespace TownOfHost
 {
@@ -92,7 +89,7 @@ namespace TownOfHost
                         roleClass.OnExileWrapUp(exiled, ref DecidedWinner);
                     }
 
-                    if (CustomWinnerHolder.WinnerTeam != CustomWinner.Terrorist) PlayerState.GetByPlayerId(exiled.PlayerId).SetDead();
+                    PlayerState.GetByPlayerId(exiled.PlayerId).SetDead();
                 }
             }
             AfterMeetingTasks();
@@ -151,11 +148,10 @@ namespace TownOfHost
             //WrapUpPostfixで例外が発生しても、この部分だけは確実に実行されます。
             if (AmongUsClient.Instance.AmHost)
             {
-                bool Iscallassasin = Assassin.assassin?.NowState is Assassin.AssassinMeeting.CallMetting or Assassin.AssassinMeeting.Guessing;
+                bool Iscallassasin = false;
                 _ = new LateTask(() =>
                 {
                     exiled = AntiBlackout_LastExiled;
-                    //AntiBlackout.SendGameData();
                 }, 0.5f, "Restore IsDead Task");
                 _ = new LateTask(() =>
                 {
@@ -206,8 +202,6 @@ namespace TownOfHost
                                 player?.SetRealKiller(player, true);
                             if (requireResetCam)
                                 player?.ResetPlayerCam(1f);
-                            if (roleClass is Executioner executioner && executioner.TargetId == x.Key)
-                                Executioner.ChangeRoleByTarget(x.Key);
                         });
                         Main.AfterMeetingDeathPlayers.Clear();
                     }, 0.6f, "AfterMeetingDeathPlayer", null);
@@ -241,7 +235,6 @@ namespace TownOfHost
             GameStates.AlreadyDied |= !PlayerCatch.IsAllAlive;
             RemoveDisableDevicesPatch.UpdateDisableDevices();
             SoundManager.Instance.ChangeAmbienceVolume(DataManager.Settings.Audio.AmbienceVolume);
-            //ExtendedPlayerControl.RpcResetAbilityCooldownAllPlayer();
             _ = new LateTask(() => Main.CanUseAbility = true, 1f, "", true);
             MeetingStates.First = false;
 
@@ -323,10 +316,6 @@ namespace TownOfHost
                     {
                         __instance.completeString = Translator.GetString(StringNames.NoExileSkip);
                     }
-                }
-                else if (result.Value.Exiled.Object?.GetRoleClass() is Assassin && Assassin.NowUse)
-                {
-                    __instance.completeString = MeetingVoteManager.Voteresult + "<size=0>";
                 }
                 else if (result.Value.OverrideExiled == byte.MaxValue)
                 {

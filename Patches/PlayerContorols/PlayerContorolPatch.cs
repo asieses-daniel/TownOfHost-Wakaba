@@ -2,7 +2,6 @@ using AmongUs.GameOptions;
 using HarmonyLib;
 using UnityEngine;
 
-using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
 using TownOfHost.Roles.AddOns.Common;
@@ -38,11 +37,6 @@ namespace TownOfHost
                 Logger.Warn($"{__instance.Data.GetLogPlayerName()} => ColorError", "SetColor");
                 Logger.seeingame($"{__instance.name}のColorが存在しません!");
                 return false;
-            }
-            if (AmongUsClient.Instance.IsGameStarted && Options.CurrentGameMode == CustomGameMode.HideAndSeek)
-            {
-                //ゲーム中に色を変えた場合
-                __instance.RpcMurderPlayer(__instance, true);
             }
             return true;
         }
@@ -83,7 +77,6 @@ namespace TownOfHost
             if (AmongUsClient.Instance.AmHost)
             {
                 // 死者の最終位置にペットが残るバグ対応
-                //__instance.RpcSetPet("");
 
                 if (__instance.Is(CustomRoles.Amnesia))//アムネシア削除
                 {
@@ -92,7 +85,7 @@ namespace TownOfHost
 
                 if (CustomWinnerHolder.WinnerTeam == CustomWinner.Default)
                 {
-                    if (!SuddenDeathMode.NowSuddenDeathMode && __instance.PlayerId != PlayerControl.LocalPlayer.PlayerId)//サボ可能役職のみインポスターゴーストにする
+                    if (__instance.PlayerId != PlayerControl.LocalPlayer.PlayerId)//サボ可能役職のみインポスターゴーストにする
                     {
                         if (__instance.GetCustomRole().IsImpostor() || ((__instance.GetRoleClass() as IKiller)?.CanUseSabotageButton() ?? false))
                             _ = new LateTask(() =>

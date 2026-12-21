@@ -6,7 +6,6 @@ using AmongUs.GameOptions;
 
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
-using TownOfHost.Roles.Impostor;
 using TownOfHost.Roles.Neutral;
 using static TownOfHost.Translator;
 
@@ -42,7 +41,6 @@ public sealed class SwitchSheriff : RoleBase, IKiller, ISchrodingerCatOwner
         Taskmode = true;
         nowcool = CurrentKillCooldown;
         LastCooltime = 0;
-        Flug3 = 0;
     }
 
     public static OptionItem KillCooldown;
@@ -72,7 +70,6 @@ public sealed class SwitchSheriff : RoleBase, IKiller, ISchrodingerCatOwner
     public static Dictionary<ISchrodingerCatOwner.TeamType, OptionItem> SchrodingerCatKillTargetOptions = new();
     public int ShotLimit = 0;
     public float CurrentKillCooldown = 30;
-    int Flug3;
     public static readonly string[] KillOption =
     {
         "SheriffCanKillAll", "SheriffCanKillSeparately"
@@ -104,8 +101,9 @@ public sealed class SwitchSheriff : RoleBase, IKiller, ISchrodingerCatOwner
     {
         foreach (var neutral in CustomRolesHelper.AllStandardRoles.Where(x => x.IsNeutral()).ToArray())
         {
-            if (Event.CheckRole(neutral) is false) continue;
             if (neutral is CustomRoles.SchrodingerCat) continue;
+            // TOHW: 削除したエンプティネスの設定IDを空けておく(保存済みの設定が後ろの役職にずれないように)
+            if (neutral is CustomRoles.Fox) idOffset++;
             SetUpKillTargetOption(neutral, idOffset, true, CanKillNeutrals);
             idOffset++;
         }
@@ -200,22 +198,15 @@ public sealed class SwitchSheriff : RoleBase, IKiller, ISchrodingerCatOwner
             ShotLimit--;
             var AlienTairo = false;
             var targetroleclass = target.GetRoleClass();
-            if ((targetroleclass as Alien)?.CheckSheriffKill(target) == true) AlienTairo = true;
-            if ((targetroleclass as JackalAlien)?.CheckSheriffKill(target) == true) AlienTairo = true;
-            if ((targetroleclass as AlienHijack)?.CheckSheriffKill(target) == true) AlienTairo = true;
 
             if (!CanBeKilledBy(target) || AlienTairo)
             {
                 //ターゲットが大狼かつ死因を変える設定なら死因を変える、それ以外はMisfire
                 PlayerState.GetByPlayerId(killer.PlayerId).DeathReason =
-                        target.Is(CustomRoles.Tairou) && Tairou.TairoDeathReason ? CustomDeathReason.Counter :
-                        target.Is(CustomRoles.Alien) && Alien.TairoDeathReason ? CustomDeathReason.Counter :
-                        (target.Is(CustomRoles.JackalAlien) && JackalAlien.TairoDeathReason ? CustomDeathReason.Counter :
-                        (target.Is(CustomRoles.AlienHijack) && Alien.TairoDeathReason ? CustomDeathReason.Counter : CustomDeathReason.Misfire));
+                        CustomDeathReason.Misfire;
 
                 UtilsGameLog.AddGameLog("Sheriff", string.Format(GetString("SheriffMissLog"), UtilsName.GetPlayerColor(target.PlayerId)));
                 _ = new LateTask(() => killer.RpcMurderPlayer(killer), Main.LagTime, "SwSheMiss");
-                Flug3 = Utils.IsActive(Main.SabotageType) && Main.SabotageType.IsCriticalSabotage() ? 1 : 0;
                 if (!MisfireKillsTarget.GetBool())
                 {
                     info.DoKill = false;
@@ -225,14 +216,10 @@ public sealed class SwitchSheriff : RoleBase, IKiller, ISchrodingerCatOwner
             nowcool = CurrentKillCooldown;
             ModeSwitching(true);
             SendRPC();
-            //Player.SetKillCooldown(nowcool);
             killer.RpcResetAbilityCooldown(/*Sync: true*/);
-            Achievements.RpcCompleteAchievement(Player.PlayerId, 0, SheriffAchievement.achievements[0]);
-            Achievements.RpcCompleteAchievement(Player.PlayerId, 1, SheriffAchievement.achievements[1]);
         }
         return;
     }
-    public override void AfterSabotage(SystemTypes systemType) => Flug3 = 0;
     public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         if (AddOns.Common.Amnesia.CheckAbilityreturn(Player)) return;
@@ -242,32 +229,6 @@ public sealed class SwitchSheriff : RoleBase, IKiller, ISchrodingerCatOwner
             SendRPC();
         }
         Player.RpcResetAbilityCooldown(Sync: true);
-        if (target is null) return;
-        if (target.PlayerId == Player.Data.PlayerId && Flug3 == 1)
-        {
-            if (Utils.IsActive(Main.SabotageType) && Main.SabotageType.IsCriticalSabotage())
-            {
-                var systems = ShipStatus.Instance.Systems;
-                LifeSuppSystemType LifeSupp;
-                if (systems.ContainsKey(SystemTypes.LifeSupp) &&
-                    (LifeSupp = systems[SystemTypes.LifeSupp].TryCast<LifeSuppSystemType>()) != null &&
-                    LifeSupp.Countdown <= 15f)
-                {
-                    Achievements.RpcCompleteAchievement(Player.PlayerId, 0, SheriffAchievement.achievements[2]);
-                }
-                ISystemType sys = null;
-                if (systems.ContainsKey(SystemTypes.Reactor)) sys = systems[SystemTypes.Reactor];
-                else if (systems.ContainsKey(SystemTypes.Laboratory)) sys = systems[SystemTypes.Laboratory];
-                else if (systems.ContainsKey(SystemTypes.HeliSabotage)) sys = systems[SystemTypes.HeliSabotage];
-                ICriticalSabotage critical;
-                if (sys != null &&
-                (critical = sys.TryCast<ICriticalSabotage>()) != null &&
-                critical.Countdown <= 15f)
-                {
-                    Achievements.RpcCompleteAchievement(Player.PlayerId, 0, SheriffAchievement.achievements[2]);
-                }
-            }
-        }
     }
     public override RoleTypes? AfterMeetingRole => RoleTypes.Engineer;
     public override void AfterMeetingTasks()
@@ -307,16 +268,15 @@ public sealed class SwitchSheriff : RoleBase, IKiller, ISchrodingerCatOwner
 
         if (player.IsLovers() && CanKillLovers.GetBool()) return true;
 
-        if (cRole == CustomRoles.Jackaldoll) return CanKillNeutrals.GetValue() == 0 || (!KillTargetOptions.TryGetValue(CustomRoles.Jackal, out var option) && option.GetBool()) || (!KillTargetOptions.TryGetValue(CustomRoles.JackalMafia, out var op) && op.GetBool());
         if (cRole == CustomRoles.SKMadmate) return KillTargetOptions.TryGetValue(CustomRoles.Madmate, out var option) && option.GetBool();
         if (player.Is(CustomRoles.Amanojaku)) return CanKillNeutrals.GetValue() == 0;
 
         return cRole.GetCustomRoleTypes() switch
         {
-            CustomRoleTypes.Impostor => cRole is not CustomRoles.Tairou,
+            CustomRoleTypes.Impostor => true,
             CustomRoleTypes.Madmate => KillTargetOptions.TryGetValue(CustomRoles.Madmate, out var option) && option.GetBool(),
             CustomRoleTypes.Neutral => CanKillNeutrals.GetValue() == 0 || (!KillTargetOptions.TryGetValue(cRole, out var option) && option.GetBool()),
-            CustomRoleTypes.Crewmate => cRole is CustomRoles.WolfBoy,
+            CustomRoleTypes.Crewmate => false,
             _ => false,
         };
     }
@@ -338,7 +298,6 @@ public sealed class SwitchSheriff : RoleBase, IKiller, ISchrodingerCatOwner
 
         ModeSwitching();
         SendRPC();
-        //_ = new LateTask(() => Player.SetKillCooldown(kill), 0.2f, "",true);
         return false;
     }
     public override bool CanTask()
@@ -348,15 +307,20 @@ public sealed class SwitchSheriff : RoleBase, IKiller, ISchrodingerCatOwner
     }
     public override void OnFixedUpdate(PlayerControl player)
     {
-        if (!AmongUsClient.Instance.AmHost) return;
         if (GameStates.CalledMeeting || GameStates.Intro) return;
 
         if (!player.IsAlive()) return;
 
+        // 残り時間の表示用にModクライアントでも同じように数える(nowcoolの起点はRPCとAfterMeetingTasksで揃う)
         if (nowcool > 0)
             nowcool -= Time.fixedDeltaTime;
         else nowcool = 0;
         var now = (int)nowcool;
+        if (!AmongUsClient.Instance.AmHost)
+        {
+            LastCooltime = now;
+            return;
+        }
         if (now != LastCooltime)
         {
             if (now <= 0) player.SetKillCooldown(0.5f);//相互性が取れないので～

@@ -11,7 +11,6 @@ using Object = UnityEngine.Object;
 
 using TownOfHost.Roles;
 using TownOfHost.Roles.Core;
-using TownOfHost.Modules;
 using static TownOfHost.Translator;
 
 namespace TownOfHost
@@ -25,6 +24,51 @@ namespace TownOfHost
         private static TextMeshPro warningText;
         public static TextMeshPro HideName;
         private static TextMeshPro GameMaster;
+        /// <summary>TOHW: ホストだけに出る「設定を公開」ボタン</summary>
+        private static PassiveButton ShareSettingsButton;
+        private static float LastShareTime = -10f;
+
+        /// <summary>
+        /// TOHW: ロビーで、部屋の設定を全員のチャットに送るボタンを作る(ホストのみ)。
+        /// スタートボタンを複製して見た目をそろえる。
+        /// </summary>
+        /// <summary>画面の左下に置く(画面の大きさが変わっても左下に来るよう毎回計算する)</summary>
+        static void PlaceShareSettingsButton()
+        {
+            if (!ShareSettingsButton || !Camera.main) return;
+            var z = ShareSettingsButton.transform.position.z;
+            var pos = AspectPosition.ComputeWorldPosition(Camera.main, AspectPosition.EdgeAlignments.LeftBottom, new Vector3(2.0f, 0.7f, 0f));
+            ShareSettingsButton.transform.position = new Vector3(pos.x, pos.y, z);
+        }
+
+        static void CreateShareSettingsButton(GameStartManager __instance)
+        {
+            var template = __instance.StartButton;
+            if (template == null) return;
+
+            ShareSettingsButton = Object.Instantiate(template, template.transform.parent);
+            ShareSettingsButton.name = "ShareSettingsButton";
+            ShareSettingsButton.transform.localScale = template.transform.localScale * 0.75f;
+            PlaceShareSettingsButton();
+
+            // 言語ごとの文字に戻されないよう、翻訳の部品を外してから文字を入れる
+            foreach (var translator in ShareSettingsButton.GetComponentsInChildren<TextTranslatorTMP>(true))
+                Object.DestroyImmediate(translator);
+            foreach (var text in ShareSettingsButton.GetComponentsInChildren<TextMeshPro>(true))
+                text.text = GetString("ShareSettingsButton");
+
+            ShareSettingsButton.OnClick = new();
+            ShareSettingsButton.OnClick.AddListener((Action)(() =>
+            {
+                if (!AmongUsClient.Instance.AmHost || !GameStates.IsLobby) return;
+                // 連打で何度も送らないよう、3秒あける
+                if (Time.time - LastShareTime < 3f) return;
+                LastShareTime = Time.time;
+                Logger.Info("部屋の設定を全員に送信", "ShareSettings");
+                UtilsShowOption.ShowActiveSettings();
+            }));
+            ShareSettingsButton.gameObject.SetActive(true);
+        }
 
         public static string GetTimerString()
         {
@@ -90,13 +134,9 @@ namespace TownOfHost
 
                 if (!AmongUsClient.Instance.AmHost) return;
 
+                CreateShareSettingsButton(__instance);
+
                 // Make Public Button
-                /*if (!Main.IsPublicRoomAllowed())
-                {
-                    __instance.HostPrivateButton.activeTextColor = Palette.DisabledGrey;
-                    __instance.HostPrivateButton.selectedTextColor = Palette.DisabledGrey;
-                    __instance.HostPrivateButton.ClickSound = null;
-                }*/
 
                 if (Main.NormalOptions.KillCooldown == 0f)
                     Main.NormalOptions.KillCooldown = Main.LastKillCooldown.Value;
@@ -111,7 +151,6 @@ namespace TownOfHost
         public class GameStartManagerUpdatePatch
         {
             private static float exitTimer = 0f;
-            //private static float ext = 0f;
             public static void Prefix(GameStartManager __instance)
             {
                 // Lobby code
@@ -137,6 +176,11 @@ namespace TownOfHost
             {
                 if (!AmongUsClient.Instance) return;
                 if (__instance == null) return;
+                if (ShareSettingsButton)
+                {
+                    ShareSettingsButton.gameObject.SetActive(AmongUsClient.Instance.AmHost && GameStates.IsLobby);
+                    PlaceShareSettingsButton();
+                }
                 string warningMessage = "";
                 if (AmongUsClient.Instance.AmHost)
                 {
@@ -231,12 +275,6 @@ namespace TownOfHost
                     {
                         Main.NormalOptions.MapId = 0;
                     }
-                    else
-                    {
-                        SelectRandomPreset();
-
-                        SelectRandomMap();
-                    }
                 }
                 else
                 {
@@ -251,6 +289,8 @@ namespace TownOfHost
                     }
                     Main.NormalOptions.MapId = nextmapid;
                 }
+                // TOHW: 反転したSKELDは使わないので通常のSKELDに戻す
+                if (Main.NormalOptions.MapId == (byte)MapNames.Dleks) Main.NormalOptions.MapId = (byte)MapNames.Skeld;
 
                 var invalidColor = PlayerCatch.AllPlayerControls.Where(p => p.Data.DefaultOutfit.ColorId < 0 || Palette.PlayerColors.Length <= p.Data.DefaultOutfit.ColorId);
                 if (invalidColor.Any())
@@ -353,7 +393,6 @@ namespace TownOfHost
 
                 Options.DefaultKillCooldown = Main.NormalOptions.KillCooldown;
                 Main.LastKillCooldown.Value = Main.NormalOptions.KillCooldown;
-                //Main.NormalOptions.KillCooldown = 0f;
 
                 var opt = Main.NormalOptions.Cast<IGameOptions>();
                 AURoleOptions.SetOpt(opt);
@@ -366,52 +405,7 @@ namespace TownOfHost
                 TemplateManager.SendTemplate("Start", noErr: true);
                 PlayerCatch.AllPlayerControls.Do(pc => Utils.ApplySuffix(pc, false, true));
 
-                var check = Statistics.CheckAdd(true);
-                if (check is not "") Logger.seeingame(check);
                 return false;
-            }
-            private static void SelectRandomMap()
-            {
-                if (Options.RandomMapsMode.GetBool() && !TaskBattle.AllMapMode.GetBool())
-                {
-                    var rand = IRandom.Instance;
-                    List<byte> randomMaps = new();
-                    /*TheSkeld   = 0
-                    MIRAHQ     = 1
-                    Polus      = 2
-                    Dleks      = 3
-                    TheAirShip = 4
-                    TheFungle  = 5*/
-                    if (Options.AddedTheSkeld.GetBool()) randomMaps.Add(0);
-                    if (Options.AddedMiraHQ.GetBool()) randomMaps.Add(1);
-                    if (Options.AddedPolus.GetBool()) randomMaps.Add(2);
-                    // if (Options.AddedDleks.GetBool()) RandomMaps.Add(3);
-                    if (Options.AddedTheAirShip.GetBool()) randomMaps.Add(4);
-                    if (Options.AddedTheFungle.GetBool()) randomMaps.Add(5);
-
-                    if (randomMaps.Count <= 0) return;
-                    var mapsId = randomMaps[rand.Next(randomMaps.Count)];
-                    Main.NormalOptions.MapId = mapsId;
-                }
-            }
-            static void SelectRandomPreset()
-            {
-                if (Options.RandomPreset.GetBool())
-                {
-                    var rand = IRandom.Instance;
-                    List<byte> randompresets = new();
-                    if (Options.AddedPreset1.GetBool()) randompresets.Add(0);
-                    if (Options.AddedPreset2.GetBool()) randompresets.Add(1);
-                    if (Options.AddedPreset3.GetBool()) randompresets.Add(2);
-                    if (Options.AddedPreset4.GetBool()) randompresets.Add(3);
-                    if (Options.AddedPreset5.GetBool()) randompresets.Add(4);
-                    if (Options.AddedPreset6.GetBool()) randompresets.Add(5);
-                    if (Options.AddedPreset7.GetBool()) randompresets.Add(6);
-
-                    if (randompresets.Count <= 0) return;
-                    var presetId = randompresets[rand.Next(randompresets.Count)];
-                    PresetOptionItem.Preset.SetValue(presetId);
-                }
             }
         }
 
@@ -475,16 +469,6 @@ namespace TownOfHost
                         }
                     }
 
-                    if (SuddenDeathMode.SuddenTeamOption.GetBool())
-                    {
-                        var color = "#ffffff";
-                        if (SuddenDeathMode.TeamRed.Contains(host.Character.PlayerId)) color = ModColors.codered;
-                        if (SuddenDeathMode.TeamBlue.Contains(host.Character.PlayerId)) color = ModColors.codeblue;
-                        if (SuddenDeathMode.TeamYellow.Contains(host.Character.PlayerId)) color = ModColors.codeyellow;
-                        if (SuddenDeathMode.TeamGreen.Contains(host.Character.PlayerId)) color = ModColors.codegreen;
-                        if (SuddenDeathMode.TeamPurple.Contains(host.Character.PlayerId)) color = ModColors.codepurple;
-                        mark = $"  <{color}>★</color>";
-                    }
                     var colorid = host?.ColorId ?? 0;
                     var colorr = Palette.PlayerColors.Length > colorid ? Palette.PlayerColors[colorid] : ModColors.White;
                     __instance.playerName.text = host == null ? "???" : $"<b>{host.PlayerName.Color(colorr)}{mark}</b>";

@@ -36,13 +36,6 @@ namespace TownOfHost
                 var crewBehaviour = DestroyableSingleton<RoleManager>.Instance.AllRoles.ToArray().Where(role => role.Role == RoleTypes.Crewmate).FirstOrDefault();
                 foreach (var cRole in CustomRolesHelper.AllRoles)
                 {
-                    /*if(cRole == CustomRoles.Crewmate ||
-                    cRole == CustomRoles.Impostor ||
-                    cRole == CustomRoles.Scientist ||
-                    cRole == CustomRoles.Engineer ||
-                    cRole == CustomRoles.GuardianAngel ||
-                    cRole == CustomRoles.Shapeshifter
-                    ) continue;*/
 
                     TaskAddButton button = UnityEngine.Object.Instantiate<TaskAddButton>(__instance.RoleButton);
                     button.Text.text = UtilsRoleText.GetRoleName(cRole);

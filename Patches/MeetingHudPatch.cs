@@ -7,21 +7,15 @@ using UnityEngine;
 
 using TownOfHost.Modules;
 using TownOfHost.Patches;
-using TownOfHost.Roles;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Crewmate;
-using TownOfHost.Roles.Impostor;
 using TownOfHost.Roles.Neutral;
-using TownOfHost.Roles.Ghost;
 using TownOfHost.Roles.Core.Interfaces;
-using TownOfHost.Roles.AddOns.Impostor;
-using TownOfHost.Roles.AddOns.Neutral;
 using TownOfHost.Roles.AddOns.Common;
 using static TownOfHost.Translator;
 using TownOfHost.Modules.ChatManager;
 using System;
 using InnerNet;
-using Hazel;
 
 namespace TownOfHost;
 
@@ -57,22 +51,33 @@ public static class MeetingHudPatch
             }
             var votefor = PlayerCatch.GetPlayerById(suspectPlayerId);
 
+            // TOHW: ゲッサーの自投票モード(自投票で切り替え、相手に投票すると一覧を送る)
+            if (GuessManager.CheckVote(voter, suspectPlayerId))
+            {
+                ClearVote(__instance, voter);
+                Logger.Info($"{voter.GetNameWithRole().RemoveHtmlTags()} ゲッサーの操作 => {suspectPlayerId}", nameof(CastVotePatch));
+                return false;
+            }
+
             foreach (var pc in PlayerCatch.AllPlayerControls)
             {
                 var roleClass = pc.GetRoleClass();
                 if (Balancer.Id != 255 && !(suspectPlayerId == srcPlayerId || suspectPlayerId == Balancer.target1 || suspectPlayerId == Balancer.target2) && !pc.Is(CustomRoles.Balancer) && Balancer.OptionCanMeetingAbility.GetBool()) continue;
                 if (Amnesia.CheckAbilityreturn(pc)) roleClass = null;
 
-                if (roleClass?.CheckVoteAsVoter(suspectPlayerId, voter) == false || (!votefor.IsAlive() && suspectPlayerId != 253 && suspectPlayerId != 254 && !Assassin.NowUse))
+                if (roleClass?.CheckVoteAsVoter(suspectPlayerId, voter) == false || (!votefor.IsAlive() && suspectPlayerId != 253 && suspectPlayerId != 254))
                 {
-                    __instance.RpcClearVote(voter.PlayerId);
+                    // マッドブレーカーの強制終了などで、この投票の中で会議が終わっていることがある。
+                    // そのあとに投票を消すと、投票した人(ホストなら自分)の会議画面が「未投票」に戻って会議が進まなくなる
+                    if (__instance.state is not (MeetingHud.MeetingStates.Results or MeetingHud.MeetingStates.Proceeding))
+                        ClearVote(__instance, voter);
                     Logger.Info($"{voter.GetNameWithRole().RemoveHtmlTags()} は投票しない！ => {suspectPlayerId}", nameof(CastVotePatch));
                     return false;
                 }
                 else if (voter.Is(CustomRoles.Elector) && suspectPlayerId == 253 || (RoleAddAddons.GetRoleAddon(voter.GetCustomRole(), out var da, voter, subrole: CustomRoles.Elector) && da.GiveElector.GetBool() && suspectPlayerId == 253))
                 {
                     Utils.SendMessage(GetString("ElectorCancelMessage"), voter.PlayerId);
-                    __instance.RpcClearVote(voter.PlayerId);
+                    ClearVote(__instance, voter);
                     Logger.Info($"{voter.GetNameWithRole().RemoveHtmlTags()} イレクター発動 => {suspectPlayerId}", nameof(CastVotePatch));
                     return false;
                 }
@@ -82,13 +87,50 @@ public static class MeetingHudPatch
                 if (selfVoter.CanUseVoted())
                 {
                     MeetingVoteManager.Instance?.SetVote(srcPlayerId, suspectPlayerId, isoverride: false);
-                    __instance.RpcClearVote(voter.PlayerId);
+                    ClearVote(__instance, voter);
                     Utils.SendMessage(GetString("SelfVoterCancelMessage"), voter.PlayerId);
                     return true;
                 }
             }
             MeetingVoteManager.Instance?.SetVote(srcPlayerId, suspectPlayerId);
             return true;
+        }
+
+        /// <summary>
+        /// TOHW: 投票を取り消す(本人がもう一度投票できるようにする)。<br/>
+        /// ゲームの RpcClearVote は、ホストの画面の投票も消して全員に伝わるので、ほかの人の画面からも「投票済み」の印が消えてしまう。
+        /// 能力を持つ役職の投票だけ印が消えると役職が透けるので、ホスト以外の人の投票は、本人の画面にだけ取り消しを送る。<br/>
+        /// ホスト自身の投票は、ホストの会議画面だけを投票し直せる状態に戻す(印はほかの人の画面に残す)
+        /// </summary>
+        internal static void ClearVote(MeetingHud meetingHud, PlayerControl voter)
+        {
+            if (voter.PlayerId != PlayerControl.LocalPlayer.PlayerId)
+            {
+                var writer = AmongUsClient.Instance.StartRpcImmediately(meetingHud.NetId, (byte)RpcCalls.ClearVote, Hazel.SendOption.Reliable, voter.GetClientId());
+                writer.Write(voter.PlayerId);
+                AmongUsClient.Instance.FinishRpcImmediately(writer);
+                return;
+            }
+            // ホスト自身: 全員への取り消しは送らず、自分の会議画面だけ「もう一度投票できる」状態に戻す。
+            // ClearVote は自分の投票欄の印も消すので、投票済みだったら同じ投票先で印を付け直す
+            // (同じ処理の中で戻すので、ほかの人の画面に「未投票」が届くことはない)
+            var area = meetingHud.playerStates.FirstOrDefault(a => a.PlayerId == voter.PlayerId);
+            var didVote = area != null && area.DidVote;
+            var votedFor = didVote ? area.VotedForId : default;
+            meetingHud.ClearVote(voter.PlayerId, true);
+            if (didVote)
+            {
+                area.SetVote(votedFor);
+                meetingHud.SetDirtyBit(1U);
+            }
+            // 印を付け直しても、ホストの画面では投票ボタンを押せる状態にしておく
+            if (meetingHud.state is MeetingHud.MeetingStates.Voted) meetingHud.state = MeetingHud.MeetingStates.NotVoted;
+            foreach (var pva in meetingHud.playerStates) if (pva) pva.VoteComplete = false;
+            if (meetingHud.SkipVoteButton)
+            {
+                meetingHud.SkipVoteButton.VoteComplete = false;
+                meetingHud.SkipVoteButton.gameObject.SetActive(true);
+            }
         }
     }
     [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.SetJudgeOverrule))]
@@ -109,7 +151,6 @@ public static class MeetingHudPatch
             {
                 MeetingVoteManager.Instance?.SetVote(judgePlayerId, targetPlayerId, Isjudgevote: true,
                     ovex: CallerId == byte.MaxValue ? ExilePlayerid : byte.MaxValue);
-                //MeetingVoteManager.Instance?.EndMeeting();
                 if (CallerId == byte.MaxValue)
                 {
                     OverruleNonce = overruleNonce;
@@ -119,7 +160,8 @@ public static class MeetingHudPatch
                 return true;
             }
 
-            __instance.RpcClearVote(voter.PlayerId);
+            //全員に取り消しを送ると役職が透けるので、本人にだけ送る
+            CastVotePatch.ClearVote(__instance, voter);
             return false;
         }
     }
@@ -141,10 +183,8 @@ public static class MeetingHudPatch
             InnerNetClientPatch.DontTouch = false;
             GameStates.AlreadyDied |= !PlayerCatch.IsAllAlive;
             PlayerCatch.OldAlivePlayerControles.Clear();
-            CheckGetNomalAchievement.OnMeeting();
             foreach (var pc in PlayerCatch.AllPlayerControls)
             {
-                //pc.GetPlayerState().IsBlackOut = false;
                 pc.Data.Role.NameColor = Palette.White;
                 pc.GetPlayerTaskState().hasTasks = UtilsTask.HasTasks(pc.Data, false);
 
@@ -154,9 +194,8 @@ public static class MeetingHudPatch
                 {
                     pc.RpcShapeshift(pc, false);
                 }
-                if (!pc.IsAlive() && !Assassin.NowUse)
+                if (!pc.IsAlive())
                 {
-                    //if (AmongUsClient.Instance.AmHost) pc.RpcExileV3();
                 }//  会議時に生きてたぜリスト追加
                 else
                 {
@@ -167,8 +206,9 @@ public static class MeetingHudPatch
             ReportDeadBodyPatch.DontReport.Clear();
             MeetingStates.MeetingCalled = true;
             GameStates.ExiledAnimate = false;
+            GuessManager.Reset();
 
-            if (Options.ExHideChatCommand.GetBool() && !Assassin.NowUse && Utils.IsRestriction() is false)
+            if (Options.ExHideChatCommand.GetBool() && Utils.IsRestriction() is false)
             {
                 ChatManager.StratMeetingSetDead();
             }
@@ -184,7 +224,7 @@ public static class MeetingHudPatch
             var aliveplayer = PlayerCatch.AllAlivePlayerControls.OrderBy(x => x.PlayerId);
             var deadplayer = PlayerCatch.AllPlayerControls.Where(x => !x.IsAlive()).OrderBy(x => x.PlayerId);
             var list = aliveplayer.ToArray().AddRangeToArray(deadplayer.ToArray());
-            var meetinginfoplayer = list[0] is null || Assassin.NowUse ? PlayerCatch.GetPlayerById(0) : list[0];
+            var meetinginfoplayer = list[0] is null ? PlayerCatch.GetPlayerById(0) : list[0];
 
             HudManagerPatch.LowerInfoText.text = myRole?.GetLowerText(PlayerControl.LocalPlayer, isForMeeting: true, isForHud: true) ?? "";
             if (PlayerControl.LocalPlayer.Is(CustomRoles.Amnesia)) HudManagerPatch.LowerInfoText.text = "";
@@ -205,11 +245,6 @@ public static class MeetingHudPatch
                     = UtilsRoleText.GetRoleNameAndProgressTextData(PlayerControl.LocalPlayer, pc, PlayerControl.LocalPlayer == pc);
                 roleTextMeeting.gameObject.name = "RoleTextMeeting";
                 roleTextMeeting.enableWordWrapping = false;
-                //見る側が双子で相方が双子の場合
-                if (Twins.TwinsList.TryGetValue(PlayerControl.LocalPlayer.PlayerId, out var targetid))
-                {
-                    if (targetid == pc.PlayerId) roleTextMeeting.text = UtilsRoleText.GetRoleColorAndtext(CustomRoles.Twins) + roleTextMeeting.text;
-                }
 
                 var suffixTextMeeting = UnityEngine.Object.Instantiate(pva.NameText);
                 suffixTextMeeting.transform.SetParent(pva.PlayerIcon.transform);
@@ -253,10 +288,6 @@ public static class MeetingHudPatch
                 {
                     MeetingInfo.enabled = true;
                     MeetingInfo.text = $"<#ffffff><line-height=95%>" + $"Day.{UtilsGameLog.day}".Color(Palette.Orange) + Bakery.BakeryMark() + $"\n{UtilsNotifyRoles.ExtendedMeetingText}";
-                    if (CustomRolesHelper.CheckGuesser() || PlayerCatch.AllPlayerControls.Any(pc => pc.Is(CustomRoles.Guesser)))
-                    {
-                        MeetingInfo.text = $"<size=50%>\n </size>{MeetingInfo.text}\n<size=50%><#999900>{GetString("GuessInfo")}</color></size>";
-                    }
                     MeetingInfo.text += "<line-height=0%>\n</line-height></line-height><line-height=300%>\n</line-height></color> ";
                 }
             }
@@ -273,11 +304,6 @@ public static class MeetingHudPatch
             {
                 var RoleText = roleClass.MeetingAddMessage();
                 if (RoleText != "") Send += RoleText + "\n\n";
-            }
-            var Ghostrumortext = GhostRumour.SendMes();
-            if (Ghostrumortext != "")
-            {
-                Send += Ghostrumortext + "\n";
             }
             if (Oniku != "")
             {
@@ -306,7 +332,6 @@ public static class MeetingHudPatch
                 if (Send.RemoveHtmlTags() != "") Send += "\n";
                 Send += "<size=120%>【" + GetString("LastMeetingre") + "】\n</size>" + MeetingVoteManager.Voteresult;
             }
-            Send += $"\n<size=50%>{GetString("MeetingHelp")}</size>";
             TemplateManager.SendTemplate("OnMeeting", noErr: true);
             if (MeetingStates.FirstMeeting) TemplateManager.SendTemplate("OnFirstMeeting", noErr: true);
             if (Send != "")
@@ -314,6 +339,8 @@ public static class MeetingHudPatch
                 Utils.SendMessage(Send, title: Title);
                 meetingsends.Add((byte.MaxValue, Title, Send));
             }
+            // ベントウォーカーが配役設定されていれば、移動するベントの順番を知らせる
+            Roles.Impostor.VentWalker.SendMoveOrder();
             if (Options.CanSeeTimeLimit.GetBool())
             {
                 string limittext = "";
@@ -466,49 +493,9 @@ public static class MeetingHudPatch
                     switch (subRole)
                     {
                         case CustomRoles.Connecting:
-                            if ((seer.Is(CustomRoles.Connecting) && !seer.Is(CustomRoles.WolfBoy)) || seer.Data.IsDead)
+                            if ((seer.Is(CustomRoles.Connecting)) || seer.Data.IsDead)
                                 sb.Append(Utils.ColorString(UtilsRoleText.GetRoleColor(CustomRoles.Connecting), "Ψ"));
                             continue;
-                    }
-                }
-
-                bool HasGuesser = false;
-                //本人のsubrole処理
-                foreach (var subRole in seer.GetCustomSubRoles())
-                {
-                    switch (subRole)
-                    {
-                        case CustomRoles.Guesser:
-                            if (HasGuesser) continue;
-                            HasGuesser = true;
-                            if (!seer.Data.IsDead && !target.Data.IsDead && target != seer)
-                                fsb.Append(Utils.ColorString(Color.yellow, target.PlayerId.ToString()) + " ");
-                            continue;
-                        case CustomRoles.LastImpostor:
-                            if (!LastImpostor.giveguesser || HasGuesser) continue;
-                            HasGuesser = true;
-                            if (!seer.Data.IsDead && !target.Data.IsDead && target != seer)
-                                fsb.Append(Utils.ColorString(Color.yellow, target.PlayerId.ToString()) + " ");
-                            continue;
-                        case CustomRoles.LastNeutral:
-                            if (!LastNeutral.GiveGuesser.GetBool() || HasGuesser) continue;
-                            HasGuesser = true;
-                            if (!seer.Data.IsDead && !target.Data.IsDead && target != seer)
-                                fsb.Append(Utils.ColorString(Color.yellow, target.PlayerId.ToString()) + " ");
-                            continue;
-                        case CustomRoles.OneLove:
-                            if (target == seer) continue;
-                            if (Lovers.OneLovePlayer.BelovedId == target.PlayerId || target.Is(CustomRoles.OneLove))
-                                sb.Append(Utils.ColorString(UtilsRoleText.GetRoleColor(CustomRoles.OneLove), "♡"));
-                            continue;
-                    }
-                }
-                if (RoleAddAddons.GetRoleAddon(seer.GetCustomRole(), out var data, seer, subrole: CustomRoles.Guesser) && data.GiveGuesser.GetBool())
-                {
-                    if (HasGuesser is false)
-                    {
-                        if (!seer.Data.IsDead && !target.Data.IsDead && target != seer)
-                            fsb.Append(Utils.ColorString(Color.yellow, target.PlayerId.ToString()) + " ");
                     }
                 }
 
@@ -587,13 +574,6 @@ public static class MeetingHudPatch
                     || !PlayerCatch.GetPlayerById(Balancer.target2).IsAlive())
                     MeetingVoteManager.Instance?.EndMeeting(false);
             }
-            if (Assassin.NowUse)
-            {
-                __instance.playerStates.Do(hud =>
-                {
-                    hud.AmDead = false;
-                });
-            }
         }
     }
     [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.VotingComplete))]
@@ -628,15 +608,6 @@ public static class MeetingHudPatch
     {
         public static void Postfix()
         {
-            if (0 < StartPatch.meetingsends.Count)
-            {
-                if (Utils.meetingsendhis.TryAdd(UtilsGameLog.day, StartPatch.meetingsends) is false)
-                {
-                    var a = Utils.meetingsendhis[UtilsGameLog.day];
-                    StartPatch.meetingsends.Do(x => a.Add((x.sentto, x.title, x.text)));
-                    Utils.meetingsendhis[UtilsGameLog.day] = a;
-                }
-            }
             StartPatch.meetingsends = [];
             MeetingStates.FirstMeeting = false;
             Logger.Info("------------会議終了------------", "Phase");
@@ -683,11 +654,6 @@ public static class MeetingHudPatch
                 if (!data.IsLoversDead && data.LoverPlayer.Find(lp => lp.PlayerId == playerId) != null)
                     data.LoversSuicide(playerId, true);
             }
-            if (CustomRoles.MadonnaLovers.IsPresent() && !Lovers.isMadonnaLoversDead && Lovers.MaMadonnaLoversPlayers.Find(lp => lp.PlayerId == playerId) != null)
-                Lovers.MadonnLoversSuicide(playerId, true);
-            if (CustomRoles.OneLove.IsPresent() && !Lovers.isOneLoveDead)
-                Lovers.OneLoveSuicide(playerId, true);
-            //道連れチェック
             RevengeOnExile(playerId, deathReason);
         }
     }
@@ -746,7 +712,8 @@ public static class MeetingHudPatch
                                 }
                             }
 
-                            if (isMadmate && !IsAddRoleAddon && deathReason == CustomDeathReason.Vote && Options.MadmateRevengePlayer.GetBool())
+                            // TOHW: 道連れはマッドスニッチだけ(マッドの設定はマッドスニッチだけに効く)
+                            if (role is CustomRoles.MadSnitch && !IsAddRoleAddon && deathReason == CustomDeathReason.Vote && Options.MadmateRevengePlayer.GetBool())
                             {
                                 if ((candidate.Is(CustomRoleTypes.Impostor) && Options.MadmateRevengeCanImpostor.GetBool()) ||
                                 (candidate.Is(CustomRoleTypes.Neutral) && Options.MadmateRevengeNeutral.GetBool()) ||

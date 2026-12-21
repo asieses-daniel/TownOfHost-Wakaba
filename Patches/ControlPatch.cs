@@ -66,13 +66,7 @@ namespace TownOfHost
             {
                 Logger.Info($"YRWoKentisitaze", "KeyCommand");
                 Event.Special = GameStates.IsNotJoined;
-                if (Event.Special)
-                {
-                    if (CredentialsPatch.TohkLogo)
-                    {
-                        CredentialsPatch.TohkLogo.sprite = UtilsSprite.LoadSprite("TownOfHost.Resources.TOHK.TownOfHost-K_A.png", 300f);
-                    }
-                }
+                // TOH-Kのロゴ画像に差し替える処理は、文字ロゴにしたため行わない
             }
             //ログファイルのダンプ
             if (GetKeysDown(KeyCode.F1, KeyCode.LeftControl))
@@ -90,10 +84,6 @@ namespace TownOfHost
             {
                 UtilsOutputLog.OpenDirectory(System.Environment.CurrentDirectory);
             }
-            /*if (GetKeysDown(KeyCode.T, KeyCode.B) && !Main.TaskBattleOptionv)
-            {
-                Main.TaskBattleOptionv = true; //隠しゲームモード 気づけた方おめ！ 全然使っていいよ！いつか普通にできるようにするから、いまのうちに友達に自慢しｙ((((
-            }*/
 
             //--以下ホスト専用コマンド--//
             if (!AmongUsClient.Instance.AmHost) return;
@@ -201,34 +191,6 @@ namespace TownOfHost
             {
                 ReportDeadBodyPatch.ExReportDeadBody(PlayerControl.LocalPlayer, PlayerControl.LocalPlayer.Data, false, "MI.force", Main.ModColor);
             }
-            if (GameStates.IsLobby && !GameStates.InGame)
-            {
-                if (GameSettingMenu.Instance && (GameSettingMenuStartPatch.search?.gameObject?.active ?? false))
-                {
-                    if (GetKeysDown(KeyCode.Return))
-                    {
-                        if (GameSettingMenuStartPatch.search?.textArea?.text is not "")
-                        {
-                            GameSettingMenuStartPatch.search?.submitButton?.OnPressed?.Invoke();
-                        }
-                        else if (GameSettingMenuStartPatch.priset?.textArea?.text is not "")
-                        {
-                            var pr = OptionItem.AllOptions.Where(op => op.Id == 0).FirstOrDefault();
-                            switch (pr.CurrentValue)
-                            {
-                                case 0: Main.Preset1.Value = GameSettingMenuStartPatch.priset.textArea.text; break;
-                                case 1: Main.Preset2.Value = GameSettingMenuStartPatch.priset.textArea.text; break;
-                                case 2: Main.Preset3.Value = GameSettingMenuStartPatch.priset.textArea.text; break;
-                                case 3: Main.Preset4.Value = GameSettingMenuStartPatch.priset.textArea.text; break;
-                                case 4: Main.Preset5.Value = GameSettingMenuStartPatch.priset.textArea.text; break;
-                                case 5: Main.Preset6.Value = GameSettingMenuStartPatch.priset.textArea.text; break;
-                                case 6: Main.Preset7.Value = GameSettingMenuStartPatch.priset.textArea.text; break;
-                            }
-                            GameSettingMenuStartPatch.priset.textArea.Clear();
-                        }
-                    }
-                }
-            }
             //--以下デバッグモード用コマンド--//
             if (!DebugModeManager.IsDebugMode) return;
 
@@ -300,32 +262,6 @@ namespace TownOfHost
                 ShipStatus.Instance.RpcUpdateSystem(SystemTypes.Doors, 82);
             }
             //マスゲーム用コード
-            /*if (Input.GetKeyDown(KeyCode.C))
-            {
-                foreach(var pc in PlayerControl.AllPlayerControls) {
-                    if(!pc.AmOwner) pc.MyPhysics.RpcEnterVent(2);
-                }
-            }
-            if (Input.GetKeyDown(KeyCode.V))
-            {
-                Vector2 pos = PlayerControl.LocalPlayer.NetTransform.transform.position;
-                foreach(var pc in PlayerControl.AllPlayerControls) {
-                    if(!pc.AmOwner) {
-                        pc.NetTransform.RpcSnapToForced(pos);
-                        pos.x += 0.5f;
-                    }
-                }
-            }
-            if (Input.GetKeyDown(KeyCode.B))
-            {
-                foreach(var pc in PlayerControl.AllPlayerControls) {
-                    if(!pc.AmOwner) pc.MyPhysics.RpcExitVent(2);
-                }
-            }
-            if (Input.GetKeyDown(KeyCode.N))
-            {
-                VentilationSystem.Update(VentilationSystem.Operation.StartCleaning, 0);
-            }*/
             //マスゲーム用コード終わり
         }
         static bool GetKeysDown(params KeyCode[] keys)

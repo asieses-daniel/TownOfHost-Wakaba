@@ -3,7 +3,6 @@ using Hazel;
 using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
-using TownOfHost.Roles.Madmate;
 
 namespace TownOfHost.Patches.ISystemType;
 
@@ -23,9 +22,7 @@ public static class SabotageSystemTypeUpdateSystemPatch
         logger.Info($"PlayerName: {player.GetNameWithRole().RemoveHtmlTags()}, SabotageType: {nextSabotage}");
 
         //HASモードではサボタージュ不可
-        if (Options.CurrentGameMode == CustomGameMode.HideAndSeek || Options.IsStandardHAS) return false;
 
-        if (Options.CurrentGameMode is CustomGameMode.SuddenDeath or CustomGameMode.MurderMystery) return false;
         if (GameStates.CalledMeeting && !Utils.IsActive(nextSabotage)) return false;
 
         if (!CustomRoleManager.OnSabotage(player, nextSabotage))
@@ -33,7 +30,7 @@ public static class SabotageSystemTypeUpdateSystemPatch
             return false;
         }
         var roleClass = player.GetRoleClass();
-        if (roleClass is IKiller killer && !player.Is(CustomRoles.DemonicSupporter))
+        if (roleClass is IKiller killer)
         {
             //そもそもサボタージュボタン使用不可ならサボタージュ不可
             if (!killer.CanUseSabotageButton()) return false;
@@ -61,7 +58,7 @@ public static class SabotageSystemTypeUpdateSystemPatch
     private static bool CanSabotage(PlayerControl player)
     {
         //サボタージュ出来ないキラー役職はサボタージュ自体をキャンセル
-        if (!player.Is(CustomRoleTypes.Impostor) && !player.Is(CustomRoles.DemonicSupporter))
+        if (!player.Is(CustomRoleTypes.Impostor))
         {
             return false;
         }
@@ -82,14 +79,14 @@ public static class SabotageSystemTypeUpdateSystemPatch
     }
     public static void Postfix(SabotageSystemType __instance, bool __runOriginal /* Prefixの結果，本体処理が実行されたかどうか */ )
     {
-        if (!__runOriginal || (!Options.ModifySabotageCooldown.GetBool() && (MadWare.RemoveSabotageCooldown is 0)) || !AmongUsClient.Instance.AmHost)
+        if (!__runOriginal || (!Options.ModifySabotageCooldown.GetBool()) || !AmongUsClient.Instance.AmHost)
         {
             return;
         }
         var timer = __instance.Timer;
         if (Options.ModifySabotageCooldown.GetBool()) timer = Options.SabotageCooldown.GetFloat();
         // サボタージュクールダウンを変更
-        __instance.Timer = timer + MadWare.RemoveSabotageCooldown;
+        __instance.Timer = timer;
         __instance.IsDirty = true;
     }
 }

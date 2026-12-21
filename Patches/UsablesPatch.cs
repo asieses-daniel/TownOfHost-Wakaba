@@ -1,7 +1,6 @@
 using AmongUs.GameOptions;
 using HarmonyLib;
 using UnityEngine;
-using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 
 namespace TownOfHost
@@ -35,8 +34,7 @@ namespace TownOfHost
     {
         public static void Postfix(EmergencyMinigame __instance)
         {
-            if (Options.CurrentGameMode is CustomGameMode.HideAndSeek or CustomGameMode.TaskBattle
-            or CustomGameMode.StandardHAS or CustomGameMode.SuddenDeath or CustomGameMode.MurderMystery)
+            if (Options.CurrentGameMode is CustomGameMode.TaskBattle)
                 __instance.Close();
         }
     }

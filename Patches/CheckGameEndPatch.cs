@@ -7,14 +7,11 @@ using BepInEx.Unity.IL2CPP.Utils.Collections;
 using HarmonyLib;
 using UnityEngine;
 
-using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
 using TownOfHost.Roles.Neutral;
 using TownOfHost.Roles.AddOns.Neutral;
 using TownOfHost.Roles.AddOns.Common;
-using TownOfHost.Roles.Crewmate;
-using TownOfHost.Roles.Ghost;
 using TownOfHost.Patches;
 
 namespace TownOfHost
@@ -64,8 +61,6 @@ namespace TownOfHost
                                 player?.SetRealKiller(player, true);
                             if (requireResetCam)
                                 player?.ResetPlayerCam(1f);
-                            if (roleClass is Executioner executioner && executioner.TargetId == x.Key)
-                                Executioner.ChangeRoleByTarget(x.Key);
                         });
                         Main.AfterMeetingDeathPlayers.Clear();
                     }
@@ -88,16 +83,13 @@ namespace TownOfHost
                 //カモフラージュ強制解除
                 PlayerCatch.AllPlayerControls.Do(pc => Camouflage.RpcSetSkin(pc, ForceRevert: true, RevertToDefault: true));
 
-                if (Options.CurrentGameMode != CustomGameMode.Standard || !SuddenDeathMode.NowSuddenDeathMode)
                     switch (CustomWinnerHolder.WinnerTeam)
                     {
                         case CustomWinner.Crewmate:
                             PlayerCatch.AllPlayerControls
                                 .Where(pc => pc.Is(CustomRoleTypes.Crewmate) && !pc.GetCustomRole().IsLovers()
-                                && !pc.Is(CustomRoles.Amanojaku) && !pc.Is(CustomRoles.Jackaldoll) && !pc.Is(CustomRoles.SKMadmate)
-                                && ((pc.Is(CustomRoles.Staff) && (pc.GetRoleClass() as Staff).EndedTaskInAlive) || !pc.Is(CustomRoles.Staff)))
+                                && !pc.Is(CustomRoles.Amanojaku) && !pc.Is(CustomRoles.Jackaldoll) && !pc.Is(CustomRoles.SKMadmate))
                                 .Do(pc => CustomWinnerHolder.WinnerIds.Add(pc.PlayerId));
-                            //if (Monochromer.CheckWin(reason)) break;
                             foreach (var pc in PlayerCatch.AllPlayerControls)
                             {
                                 if (pc.GetCustomRole() is CustomRoles.SKMadmate or CustomRoles.Jackaldoll ||
@@ -110,7 +102,6 @@ namespace TownOfHost
                             PlayerCatch.AllPlayerControls
                                 .Where(pc => (pc.Is(CustomRoleTypes.Impostor) || pc.Is(CustomRoleTypes.Madmate) || pc.Is(CustomRoles.SKMadmate)) && (!pc.GetCustomRole().IsLovers() || !pc.Is(CustomRoles.Jackaldoll)))
                                 .Do(pc => CustomWinnerHolder.WinnerIds.Add(pc.PlayerId));
-                            if (Egoist.CheckWin()) break;
                             foreach (var pc in PlayerCatch.AllPlayerControls)
                             {
                                 if (pc.GetCustomRole() is CustomRoles.Jackaldoll ||
@@ -129,10 +120,6 @@ namespace TownOfHost
                             break;
                     }
                 //チーム戦で勝者がチームじゃない時(単独勝利とかね)
-                if (SuddenDeathMode.NowSuddenDeathTemeMode && !(CustomWinnerHolder.WinnerTeam is CustomWinner.SuddenDeathRed or CustomWinner.SuddenDeathBlue or CustomWinner.SuddenDeathGreen or CustomWinner.SuddenDeathYellow or CustomWinner.PurpleLovers))
-                {
-                    SuddenDeathMode.TeamAllWin();
-                }
                 if (CustomWinnerHolder.WinnerTeam is not CustomWinner.Draw and not CustomWinner.None)
                 {
                     if (!reason.Equals(GameOverReason.CrewmatesByTask))
@@ -148,7 +135,7 @@ namespace TownOfHost
                     Lovers.LoversAddWin();
 
                     //追加勝利陣営
-                    foreach (var pc in PlayerCatch.AllPlayerControls.Where(pc => !CustomWinnerHolder.WinnerIds.Contains(pc.PlayerId) || pc.GetCustomRole() is CustomRoles.Turncoat or CustomRoles.AllArounder))
+                    foreach (var pc in PlayerCatch.AllPlayerControls.Where(pc => !CustomWinnerHolder.WinnerIds.Contains(pc.PlayerId)))
                     {
                         if (!pc.IsLovers() && !pc.Is(CustomRoles.Amanojaku))
                         {
@@ -170,23 +157,13 @@ namespace TownOfHost
                 }
                 if (CustomWinnerHolder.WinnerTeam is not CustomWinner.Draw)
                 {
-                    CurseMaker.CheckWin();
                     Fox.SFoxCheckWin(ref reason);
-                }
-                AsistingAngel.CheckAddWin();
-                foreach (var phantomthiefplayer in PlayerCatch.AllAlivePlayerControls.Where(pc => pc.GetCustomRole() is CustomRoles.PhantomThief))
-                {
-                    if (phantomthiefplayer.GetRoleClass() is PhantomThief phantomThief)
-                    {
-                        phantomThief.CheckWin();
-                    }
                 }
                 foreach (var player in PlayerCatch.AllPlayerControls)
                 {
                     var roleclass = player.GetRoleClass();
                     roleclass?.CheckWinner(reason);
                 }
-                Twins.CheckAddWin();
                 Faction.CheckWin();
 
                 ShipStatus.Instance.enabled = false;
@@ -290,7 +267,6 @@ namespace TownOfHost
 
             // ゲーム終了
             GameManager.Instance.RpcEndGame(reason, false);
-            CheckGetNomalAchievement.CallEndGame(reason);
         }
         private static void SetRoleSummaryText(CustomRpcSender sender = null)
         {
@@ -333,7 +309,7 @@ namespace TownOfHost
                 if (pc == null) continue;
                 var target = (winnerList.Contains(pc.PlayerId) ? pc : (winnerList.Count == 0 ? pc : PlayerCatch.GetPlayerById(winnerList.OrderBy(pc => pc).FirstOrDefault()) ?? pc)) ?? pc;
                 var targetname = Main.AllPlayerNames[target.PlayerId];
-                var text = $"<voffset=25>{CustomWinnerText}\n<voffset=0>{targetname}\n\n<voffset=24><size=40%><{Main.ModColor}>TownOfHost-K</color><#ffffff>v.{Main.PluginShowVersion}</size>";// sb.ToString() +$"\n</align><voffset=23>{CustomWinnerText}\n<voffset=45><size=1.75>{targetname}";
+                var text = $"<voffset=25>{CustomWinnerText}\n<voffset=0>{targetname}\n\n<voffset=24><size=40%><{Main.ModColor}>{Main.ModName}</color><#ffffff>v.{Main.PluginShowVersion}</size>";// sb.ToString() +$"\n</align><voffset=23>{CustomWinnerText}\n<voffset=45><size=1.75>{targetname}";
                 if (text.Length > 320)
                 {
                     Logger.Warn($"Gamelog:{text}", "SetRoleSummary");
@@ -365,15 +341,6 @@ namespace TownOfHost
         {
             switch (Options.CurrentGameMode)
             {
-                case CustomGameMode.SuddenDeath:
-                    SetPredicateToSadness();
-                    break;
-                case CustomGameMode.MurderMystery:
-                    SetPredicateToMurderMystery();
-                    break;
-                case CustomGameMode.HideAndSeek:
-                    SetPredicateToHideAndSeek();
-                    break;
                 case CustomGameMode.TaskBattle:
                     SetPredicateToTaskBattle();
                     break;
@@ -384,9 +351,6 @@ namespace TownOfHost
         }
 
         public static void SetPredicateToNormal() => predicate = new NormalGameEndPredicate();
-        public static void SetPredicateToHideAndSeek() => predicate = new HideAndSeekGameEndPredicate();
         public static void SetPredicateToTaskBattle() => predicate = new TaskBattle.TaskBattleGameEndPredicate();
-        public static void SetPredicateToMurderMystery() => predicate = new MurderMystery.MurderMysteryGameEndPredicate();
-        public static void SetPredicateToSadness() => predicate = new SadnessGameEndPredicate();
     }
 }

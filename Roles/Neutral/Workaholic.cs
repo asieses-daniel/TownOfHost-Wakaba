@@ -55,6 +55,8 @@ public sealed class Workaholic : RoleBase
     }
     public override bool OnCompleteTask(uint taskid)
     {
+        //勝利判定はホストのみ
+        if (!AmongUsClient.Instance.AmHost) return true;
         if (IsTaskFinished && (CanWinAtDeath || Player.IsAlive()))
         {
             if (CustomWinnerHolder.ResetAndSetAndChWinner(CustomWinner.Workaholic, Player.PlayerId, true))

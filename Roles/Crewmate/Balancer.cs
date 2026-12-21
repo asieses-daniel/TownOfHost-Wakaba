@@ -282,43 +282,41 @@ public sealed class Balancer : RoleBase, ISelfVoter
             _ = new LateTask(() =>
             {
                 //ホストなら別の処理
-                if (exileId is 0)
+                if (exileId == PlayerControl.LocalPlayer.PlayerId)
                 {
                     nickname = Main.nickName;
                     Main.nickName = GetString("Balancer.Executad") + "<size=0>";
                 }
                 else
-                    ex.RpcSetName(GetString("Balancer.Executad") + "<size=0>");
+                    ex?.RpcSetName(GetString("Balancer.Executad") + "<size=0>");
             }, 4f, "dotiramotuihou☆");
             var toExile = data.Keys.ToArray();
-            bool Iscrew = false;
             bool winnoyatu = false;
             foreach (var playerId in toExile)
             {
                 ex?.SetRealKiller(null);
-                Iscrew |= playerId.GetPlayerControl().GetCustomRole().IsCrewmate();
             }
             MeetingHudPatch.TryAddAfterMeetingDeathPlayers(CustomDeathReason.Vote, toExile);
             Voteresult = GetString("Balancer.Executad");
             UtilsGameLog.AddGameLog($"Vote", GetString("Balancer.Executad"));
-            Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[1]);
-            if (Iscrew is false) Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[2]);
 
             foreach (var playerId in toExile)
             {
                 CustomRoleManager.GetByPlayerId(playerId)?.OnExileWrapUp(PlayerCatch.GetPlayerInfoById(playerId), ref winnoyatu);
             }
         }
-        else
-        {
-            if (!exileId.GetPlayerControl().GetCustomRole().IsCrewmate()) Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[0]);
-        }
         return true;
     }
 
     public void BalancerAfterMeetingTasks()
     {
-        if (!AmongUsClient.Instance.AmHost) return;
+        if (!AmongUsClient.Instance.AmHost)
+        {
+            // Modクライアントもホストと同じタイミングで天秤会議の状態にする(Ω表示用)
+            if (Id == 255 && Target1 != 255 && Target2 != 255)
+                Id = Player.PlayerId;
+            return;
+        }
         //天秤会議になってない状態なら
         if (Id == 255 && Target1 != 255 && Target2 != 255)
         {
@@ -409,20 +407,12 @@ public sealed class Balancer : RoleBase, ISelfVoter
 
     public override void ReceiveRPC(MessageReader reader)
     {
+        // Idはここでは入れない(入れると通常会議の終わりにリセットされてしまう)
+        // ホストと同じく、会議後のBalancerAfterMeetingTasksで天秤会議にする
         used = true;
-        Id = Player.PlayerId;
         target1 = reader.ReadByte();
         target2 = reader.ReadByte();
-    }
-    public static Dictionary<int, Achievement> achievements = new();
-    [Attributes.PluginModuleInitializer]
-    public static void Load()
-    {
-        var n1 = new Achievement(RoleInfo, 0, 1, 0, 0);
-        var l1 = new Achievement(RoleInfo, 1, 1, 0, 1);
-        var sp1 = new Achievement(RoleInfo, 2, 1, 0, 2, true);
-        achievements.Add(0, n1);
-        achievements.Add(1, l1);
-        achievements.Add(2, sp1);
+        Target1 = target1;
+        Target2 = target2;
     }
 }

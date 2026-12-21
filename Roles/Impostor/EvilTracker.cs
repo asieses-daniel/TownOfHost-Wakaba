@@ -307,7 +307,7 @@ public sealed class EvilTracker : RoleBase, IImpostor, IKillFlashSeeable, ISidek
             {
                 // 生きてる間に相方のキルでキルフラが鳴った場合に通知を出す
                 if (!evilTracker.Player.IsAlive() || !(CanSeeKillFlash && !info.IsSuicide && !info.IsAccident && info.AttemptKiller.Is(CustomRoleTypes.Impostor)) || info.AttemptKiller == evilTracker.Player)
-                    return;
+                    continue;
 
                 evilTracker.RpcCreateMurderNotify(info.AttemptTarget.GetPlainShipRoom()?.RoomId ?? SystemTypes.Hallway);
             }
@@ -379,17 +379,5 @@ public sealed class EvilTracker : RoleBase, IImpostor, IKillFlashSeeable, ISidek
         {
             UtilsNotifyRoles.NotifyRoles(SpecifySeer: Player);
         }
-    }
-    void IKiller.OnMurderPlayerAsKiller(MurderInfo info)
-    {
-        if (info.AppearanceTarget.PlayerId == TargetId)
-            Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[0]);
-    }
-    public static Dictionary<int, Achievement> achievements = new();
-    [Attributes.PluginModuleInitializer]
-    public static void Load()
-    {
-        var n1 = new Achievement(RoleInfo, 0, 1, 0, 0);
-        achievements.Add(0, n1);
     }
 }

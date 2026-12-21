@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using HarmonyLib;
@@ -9,15 +10,14 @@ using TownOfHost.Roles;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
 using TownOfHost.Roles.AddOns.Common;
-using TownOfHost.Roles.Impostor;
-using TownOfHost.Roles.Neutral;
 using static TownOfHost.Translator;
 
 namespace TownOfHost
 {
     public static class CustomButton
     {
-        public static Sprite Get(string name) => UtilsSprite.LoadSprite($"TownOfHost.Resources.TOHK.Button.{name}.png", 115f);
+        // TOHW: TOH-K のボタン画像は使わない。Resources/Wakaba/Button に画像を置いたときだけ差し替わる(無ければバニラのまま)
+        public static Sprite Get(string name) => UtilsSprite.LoadSprite($"TownOfHost.Resources.Wakaba.Button.{name}.png", 115f);
     }
 
     [HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
@@ -203,6 +203,13 @@ namespace TownOfHost
                 LowerInfoText.text = player.GetRoleClass()?.GetLowerText(player, isForMeeting: GameStates.IsMeeting, isForHud: true) ?? "";
                 if (player.Is(CustomRoles.Amnesia)) LowerInfoText.text = "";
                 if (player.GetMisidentify(out _)) LowerInfoText.text = "";
+                // TOHW: 機器の前にいるあいだ、その機器の残り時間(Mod なしの人には名前の下に出している)
+                if (DeviceTimeDisplay.Enabled && GameStates.IsInTask && !GameStates.IsMeeting)
+                {
+                    // MOD を入れた人の画面なので、小数点までリアルタイムに減らす
+                    var deviceTime = ClientModDeviceTimePatch.LiveText(DeviceTimeDisplay.NearKind(player));
+                    if (deviceTime != "") LowerInfoText.text += (LowerInfoText.text == "" ? "" : "\n") + deviceTime;
+                }
 
                 if (TaskBattle.IsRTAMode && GameStates.IsInTask)
                 {
@@ -290,7 +297,6 @@ namespace TownOfHost
         }
         public static string GetTaskBattleTimerNonRta()
         {
-
             var x = GameStates.IsInTask ? TaskBattleTimer : 0;
             int hours = (int)TaskBattle.timer / 3600;
             int minutes = (int)TaskBattle.timer % 3600 / 60;
@@ -308,12 +314,29 @@ namespace TownOfHost
         public static Sprite MotoKillButton = null;
         public static Sprite ImpVentButton = null;
         static bool? OldValue = null;
+        /// <summary>
+        /// TOHW: バニラの能力ボタンの元の画像。<br/>
+        /// 能力ボタンの設定はバニラ役職ごとに1つを共有しているので、Modの画像を入れると元の画像が上書きされてしまう。
+        /// 上書きする前に覚えておき、戻すときはこちらを使う
+        /// </summary>
+        static readonly Dictionary<RoleTypes, Sprite> OriginalAbilityImages = new();
+        static Sprite GetOriginalAbilityImage(RoleTypes role)
+        {
+            if (OriginalAbilityImages.Count == 0)
+            {
+                foreach (var behaviour in RoleManager.Instance.AllRoles)
+                {
+                    if (behaviour?.Ability?.Image && !OriginalAbilityImages.ContainsKey(behaviour.Role))
+                        OriginalAbilityImages[behaviour.Role] = behaviour.Ability.Image;
+                }
+            }
+            return OriginalAbilityImages.TryGetValue(role, out var image) ? image : null;
+        }
         public static void BottonHud(bool reset = false)
         {
             OldValue ??= Main.CustomSprite.Value;
             if (!AmongUsClient.Instance) return;
             if (!AmongUsClient.Instance.IsGameStarted) return;
-            //if (!GameStates.AfterIntro) return;
             try
             {
                 if (SetHudActivePatch.IsActive)
@@ -326,6 +349,8 @@ namespace TownOfHost
                     var customrole = player.GetCustomRole();
                     var isalive = player.IsAlive();
                     if (!__instance || roleClass == null) return;
+                    // Modの画像で上書きする前に、元の画像を覚えておく
+                    GetOriginalAbilityImage(player.Data.Role.Role);
                     if (roleClass.HasAbility) player.Data.Role.InitializeAbilityButton();
                     //定義
                     if (MotoKillButton == null && __instance.KillButton.graphic.sprite && player.Data.RoleType is not RoleTypes.Viper) MotoKillButton = __instance.KillButton.graphic.sprite;
@@ -337,7 +362,7 @@ namespace TownOfHost
                     if (__instance.ImpostorVentButton.graphic.sprite && ImpVentButton) __instance.ImpostorVentButton.graphic.sprite = ImpVentButton;
                     if (roleClass.HasAbility || !player.IsAlive())
                     {
-                        var image = RoleManager.Instance.AllRoles.ToArray().FirstOrDefault(role => role.Role == player.Data.Role.Role)?.Ability?.Image;
+                        var image = GetOriginalAbilityImage(player.Data.Role.Role);
                         if (player.Data.Role.Role is RoleTypes.Engineer or RoleTypes.Shapeshifter or RoleTypes.Phantom)
                         {
                             player.Data.Role.Ability.Image = image;
@@ -371,9 +396,9 @@ namespace TownOfHost
                         {
                             if (isalive)
                             {
-                                if (roleClass.OverrideAbilityButton(out string abname) == true && Main.CustomSprite.Value)
+                                if (roleClass.OverrideAbilityButton(out string abname) == true && Main.CustomSprite.Value && CustomButton.Get(abname) is { } abilitySprite)
                                 {
-                                    player.Data.Role.Ability.Image = CustomButton.Get(abname);
+                                    player.Data.Role.Ability.Image = abilitySprite;
 
                                     player.Data.Role.Ability.name = "ModRoleAbilityButton";
                                     player.Data.Role.InitializeAbilityButton();
@@ -390,19 +415,18 @@ namespace TownOfHost
                             // Memo
                             // キルボタン非表示してから当てれば大丈夫
                             // キルボタンがバグってもなんかスイッチシェリフのキルボだけ大丈夫なことが多い。
-                            if ((roleClass as IKiller)?.OverrideKillButton(out string name) == true && Main.CustomSprite.Value)
+                            if ((roleClass as IKiller)?.OverrideKillButton(out string name) == true && Main.CustomSprite.Value && CustomButton.Get(name) is { } killSprite)
                             {
-                                __instance.KillButton.ChangeGraphic(CustomButton.Get(name));
-                                //__instance.KillButton.graphic.sprite = CustomButton.Get(name);
+                                __instance.KillButton.ChangeGraphic(killSprite);
                             }
                             else if (MotoKillButton)
                             {
                                 __instance.KillButton.graphic.sprite = MotoKillButton;
                             }
 
-                            if ((roleClass as IKiller)?.OverrideImpVentButton(out string name2) == true && Main.CustomSprite.Value)
+                            if ((roleClass as IKiller)?.OverrideImpVentButton(out string name2) == true && Main.CustomSprite.Value && CustomButton.Get(name2) is { } ventSprite)
                             {
-                                __instance.ImpostorVentButton.graphic.sprite = CustomButton.Get(name2);
+                                __instance.ImpostorVentButton.graphic.sprite = ventSprite;
                             }
                             else if (ImpVentButton)
                             {
@@ -458,16 +482,8 @@ namespace TownOfHost
             {
                 Mark.Append(Utils.ColorString(UtilsRoleText.GetRoleColor(targetlover), "♥"));
             }
-            else
-                if ((Lovers.OneLovePlayer.BelovedId == target.PlayerId && target.PlayerId != seer.PlayerId && seer.Is(CustomRoles.OneLove))
-                || (target.Is(CustomRoles.OneLove) && target.PlayerId != seer.PlayerId && seer.Is(CustomRoles.OneLove))
-                || (seer.Data.IsDead && target.Is(CustomRoles.OneLove) && !seer.Is(CustomRoles.OneLove)))
-                {
-                    Mark.Append(Utils.ColorString(UtilsRoleText.GetRoleColor(CustomRoles.OneLove), "♡"));
-                }
 
-            if (target.Is(CustomRoles.Connecting) && PlayerControl.LocalPlayer.Is(CustomRoles.Connecting)
-            && !target.Is(CustomRoles.WolfBoy) && !PlayerControl.LocalPlayer.Is(CustomRoles.WolfBoy))
+            if (target.Is(CustomRoles.Connecting) && PlayerControl.LocalPlayer.Is(CustomRoles.Connecting))
             {
                 Mark.Append($"<{UtilsRoleText.GetRoleColorCode(CustomRoles.Connecting)}>Ψ</color>");
             }
@@ -479,22 +495,6 @@ namespace TownOfHost
             Suffix.Append(CustomRoleManager.GetLowerTextOthers(seer, target));
             if (Amnesia.CheckAbility(seer))
             {
-                //エーリアン
-                if ((seerRole as Alien)?.mode == Alien.AlienMode.ProgressKiller && Alien.ProgressWorkhorseseen)
-                    if (target.Is(CustomRoles.Workhorse))
-                    {
-                        Mark.Append($"<#0000ff>♦</color>");
-                    }
-                if ((seerRole as JackalAlien)?.mode == Alien.AlienMode.ProgressKiller == true && JackalAlien.ProgressWorkhorseseen)
-                    if (target.Is(CustomRoles.Workhorse))
-                    {
-                        Mark.Append($"<#0000ff>♦</color>");
-                    }
-                if ((seerRole as AlienHijack)?.mode == Alien.AlienMode.ProgressKiller && Alien.ProgressWorkhorseseen)
-                    if (target.Is(CustomRoles.Workhorse))
-                    {
-                        Mark.Append($"<#0000ff>♦</color>");
-                    }
                 //seer役職が対象のSuffix
                 Suffix.Append(seerRole?.GetSuffix(seer, target));
             }
@@ -595,7 +595,7 @@ namespace TownOfHost
             if (opts.Mode is MapOptions.Modes.Normal or MapOptions.Modes.Sabotage)
             {
                 var player = PlayerControl.LocalPlayer;
-                if ((player.GetRoleClass() is IKiller killer && killer.CanUseSabotageButton()) || player.GetPlayerState().GhostRole is CustomRoles.DemonicSupporter)
+                if ((player.GetRoleClass() is IKiller killer && killer.CanUseSabotageButton()))
                     opts.Mode = MapOptions.Modes.Sabotage;
                 else
                     opts.Mode = MapOptions.Modes.Normal;
@@ -654,11 +654,6 @@ namespace TownOfHost
             if (player.Is(CustomRoles.Amnesia)) role = player.Is(CustomRoleTypes.Crewmate) ? CustomRoles.Crewmate : CustomRoles.Impostor;
             if (player.GetMisidentify(out var missrole)) role = missrole;
 
-            if (role is CustomRoles.Amnesiac)
-            {
-                if (roleClass is Amnesiac amnesiac && !amnesiac.Realized)
-                    role = Amnesiac.IsWolf ? CustomRoles.WolfBoy : CustomRoles.Sheriff;
-            }
             // 役職説明表示
             if (!role.IsVanilla() || player.IsGhostRole())
             {

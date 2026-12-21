@@ -115,7 +115,6 @@ class StandardIntro
             {
                 i++;
                 data.Disconnected = false;
-                //data.PlayerName = Camouflage.PlayerSkins.TryGetValue(data.PlayerId, out var cos) ? cos.PlayerName : data.GetLogPlayerName();
                 if (4 < i) continue;//4人以上は後ででよい。
                 stream.StartMessage(1);
                 stream.WritePacked(data.NetId);
@@ -200,26 +199,23 @@ class StandardIntro
                 var role = pc.GetCustomRole();
                 var roleType = role.GetRoleTypes();
 
-                if (role.GetRoleInfo()?.IsDesyncImpostor == true || role is CustomRoles.Amnesiac || role.IsMadmate() || (role.IsNeutral() && role is not CustomRoles.Egoist) || SuddenDeathMode.NowSuddenDeathMode)
+                if (role.GetRoleInfo()?.IsDesyncImpostor == true || role.IsMadmate() || (role.IsNeutral()))
                 {
-                    roleType = role.IsCrewmate() ? RoleTypes.Crewmate : (role.IsMadmate() ? RoleTypes.Crewmate : ((role.IsNeutral() && role is not CustomRoles.Egoist) ? RoleTypes.Impostor : roleType));
-                    if (role is CustomRoles.Amnesiac) roleType = RoleTypes.Crewmate;
+                    roleType = role.IsCrewmate() ? RoleTypes.Crewmate : (role.IsMadmate() ? RoleTypes.Crewmate : ((role.IsNeutral()) ? RoleTypes.Impostor : roleType));
                 }
-                if (role is CustomRoles.BakeCat) roleType = RoleTypes.Crewmate;
                 if (pc.Is(CustomRoles.Amnesia) && Amnesia.dontcanUseability)
                 {
-                    roleType = role.IsImpostor() && !pc.Is(CustomRoles.Amnesiac) ? RoleTypes.Impostor : RoleTypes.Crewmate;
+                    roleType = role.IsImpostor() ? RoleTypes.Impostor : RoleTypes.Crewmate;
                 }
 
                 pc.RpcSetRoleDesync(roleType, pc.GetClientId(), SendOption.None);
 
-                if (pc.Is(CustomRoles.Amnesiac)) continue;
                 if (pc.Is(CustomRoles.OneWolf)) continue;
                 foreach (var seen in PlayerCatch.AllPlayerControls)
                 {
                     if (seen.Is(CustomRoles.OneWolf)) continue;
-                    if (!SuddenDeathMode.NowSuddenDeathMode && (role.GetCustomRoleTypes() is CustomRoleTypes.Impostor || role is CustomRoles.Egoist)
-                    && (seen.GetCustomRole().GetCustomRoleTypes() is CustomRoleTypes.Impostor || seen.GetCustomRole() is CustomRoles.Egoist))
+                    if ((role.GetCustomRoleTypes() is CustomRoleTypes.Impostor)
+                    && (seen.GetCustomRole().GetCustomRoleTypes() is CustomRoleTypes.Impostor))
                     {
                         _ = new LateTask(() =>
                         seen.RpcSetRoleDesync(RoleTypes.Impostor, pc.GetClientId(), SendOption.Reliable)
@@ -250,21 +246,17 @@ class StandardIntro
                     if (pc.GetClientId() == -1) continue;
                     var role = pc.GetCustomRole();
                     var roleType = role.GetRoleTypes();
-                    if (role.GetRoleInfo()?.IsDesyncImpostor == true || role is CustomRoles.Amnesiac || role.IsMadmate() || (role.IsNeutral() && role is not CustomRoles.Egoist) || SuddenDeathMode.NowSuddenDeathMode)
+                    if (role.GetRoleInfo()?.IsDesyncImpostor == true || role.IsMadmate() || (role.IsNeutral()))
                     {
-                        roleType = role.IsCrewmate() ? RoleTypes.Crewmate : (role.IsMadmate() ? RoleTypes.Phantom : ((role.IsNeutral() && role is not CustomRoles.Egoist) ? RoleTypes.Crewmate : roleType));
-                        if (role is CustomRoles.Amnesiac) roleType = RoleTypes.Crewmate;
+                        roleType = role.IsCrewmate() ? RoleTypes.Crewmate : (role.IsMadmate() ? RoleTypes.Phantom : ((role.IsNeutral()) ? RoleTypes.Crewmate : roleType));
                     }
-
-                    if (role is CustomRoles.BakeCat) roleType = RoleTypes.Crewmate;
 
                     if (pc.Is(CustomRoles.Amnesia) && Amnesia.dontcanUseability)
                     {
-                        roleType = role.IsImpostor() && !pc.Is(CustomRoles.Amnesiac) ? RoleTypes.Impostor : RoleTypes.Crewmate;
+                        roleType = role.IsImpostor() ? RoleTypes.Impostor : RoleTypes.Crewmate;
                     }
                     pc.RpcSetRoleDesync(roleType, pc.GetClientId(), SendOption.None);
                 }
-                SuddenDeathMode.ColorSetAndRoleset();
                 senders2 = null;
             }, 2.2f + (GameStates.IsOnlineGame ? 0.4f : 0), "", false);
             _ = new LateTask(() => SetRole(), 5.5f, "", true);
@@ -293,7 +285,7 @@ class StandardIntro
                 if (GameModeManager.IsStandardClass())
                 {
                     //初手強制会議あるなら戻さない
-                    if (!SuddenDeathMode.NowSuddenDeathMode && Options.FirstTurnMeeting.GetBool()) return;
+                    if (Options.FirstTurnMeeting.GetBool()) return;
 
                     if (GameStates.InGame)
                         foreach (var pc in PlayerCatch.AllPlayerControls)
@@ -303,7 +295,7 @@ class StandardIntro
                             var role = pc.GetCustomRole();
                             var roleinfo = role.GetRoleInfo();
 
-                            if (role.GetRoleInfo()?.IsCantSeeTeammates == true && role.IsImpostor() && !SuddenDeathMode.NowSuddenDeathMode)
+                            if (role.GetRoleInfo()?.IsCantSeeTeammates == true && role.IsImpostor())
                             {
                                 var clientId = pc.GetClientId();
                                 foreach (var killer in PlayerCatch.AllPlayerControls)
@@ -311,18 +303,6 @@ class StandardIntro
                                     if (!killer.GetCustomRole().IsImpostor()) continue;
                                     //Amnesiac視点インポスターをクルーにする
                                     killer.RpcSetRoleDesync(RoleTypes.Scientist, clientId);
-                                }
-                            }
-                            if (pc.Is(CustomRoles.Amnesiac) && !SuddenDeathMode.NowSuddenDeathMode)
-                            {
-                                foreach (var killer in PlayerCatch.AllPlayerControls)
-                                {
-                                    if (killer == null) continue;
-                                    if (pc.PlayerId == killer.PlayerId) continue;
-                                    if (!killer.GetCustomRole().IsImpostor()) continue;
-                                    var clientId = killer.GetClientId();
-                                    //他者視点Amnesiacをインポスターにする
-                                    pc.RpcSetRoleDesync(RoleTypes.Impostor, clientId);
                                 }
                             }
                             if (pc.Is(CustomRoles.OneWolf))
@@ -374,7 +354,7 @@ class StandardIntro
                                     }
                                 }
                             }
-                            if (pc == PlayerControl.LocalPlayer && (roleinfo?.IsDesyncImpostor ?? false) && !(SuddenDeathMode.SuddenSharingRoles.GetBool() && SuddenDeathMode.SuddenTeamRole.GetBool())) continue;
+                            if (pc == PlayerControl.LocalPlayer && (roleinfo?.IsDesyncImpostor ?? false)) continue;
                             {
                                 pc.RpcSetRoleDesync(roleinfo.BaseRoleType.Invoke(), pc.GetClientId());
                             }

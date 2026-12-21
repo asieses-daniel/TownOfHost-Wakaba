@@ -1,10 +1,8 @@
-using System.Collections.Generic;
 using System.Linq;
 using AmongUs.GameOptions;
 using Hazel;
 using TownOfHost.Modules;
 using TownOfHost.Modules.ChatManager;
-using TownOfHost.Patches;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
 using UnityEngine;
@@ -59,13 +57,13 @@ public sealed class Fox : RoleBase, ISystemTypeUpdateHook, IRoomTasker
         Guard = 0;
         NowMeter = Maxmeter;
         IsShowMyRole = false;
-        isnotice = false;
+        IsAscended = false;
         meatermark = "";
         MyTaskState.NeedTaskCount = GiveGuardTaskCount;
     }
     bool CompleteRoomTask;
 
-    float NowMeter; float timer; bool IsShowMyRole; string meatermark;
+    float NowMeter; float timer; bool IsShowMyRole; string meatermark; bool IsAscended;
     int Taskcount; int Guard;
     static void SetupOptionItem()
     {
@@ -120,38 +118,46 @@ public sealed class Fox : RoleBase, ISystemTypeUpdateHook, IRoomTasker
                 if (AmongUsClient.Instance.AmHost)
                     UtilsNotifyRoles.NotifyRoles(OnlyMeName: true);
             }
-            if (IsShowMyRole is false && NowMeter < 0)
+            //暴露の判定はホストのみ。結果はRPCで全員に揃える
+            if (AmongUsClient.Instance.AmHost && IsShowMyRole is false && NowMeter < 0)
             {
-                IsShowMyRole = true;
-                isnotice = true;
+                ShowMyRole();
                 SendRPC_ShowMyRole();
-
-                foreach (var seer in PlayerCatch.AllAlivePlayerControls)
-                {
-                    if (CanSeeFox(seer))
-                    {
-                        NameColorManager.Add(seer.PlayerId, Player.PlayerId, RoleInfo.RoleColorCode);
-                    }
-                }
-                if (AmongUsClient.Instance.AmHost)
-                    UtilsNotifyRoles.NotifyRoles();
+                UtilsNotifyRoles.NotifyRoles();
             }
         }
 
-        //非ホスト導入者はタイマー処理のみ行う。
-        if (AmongUsClient.Instance.AmHost is false)
+        //成仏の判定はホストのみ、1回だけ
+        if (AmongUsClient.Instance.AmHost && IsAscended is false && GameStates.IsInTask && !GameStates.IsMeeting && !GameStates.Intro)
         {
             if (PlayerCatch.AllAlivePlayersCount <= DieAliveCount)
             {
+                IsAscended = true;
                 MyState.DeathReason = CustomDeathReason.Spell;
                 Player.RpcExileV3();
+                MyState.SetDead();
                 UtilsGameLog.AddGameLog($"Fox", $"{UtilsName.GetPlayerColor(Player, true)}(<b>{UtilsRoleText.GetTrueRoleName(Player.PlayerId, false)}</b>) [{Utils.GetVitalText(Player.PlayerId, true)}]");
+            }
+        }
+    }
+    void ShowMyRole()
+    {
+        IsShowMyRole = true;
+        NowMeter = Mathf.Min(NowMeter, 0);
+        if (!AmongUsClient.Instance.AmHost) return;
+        foreach (var seer in PlayerCatch.AllAlivePlayerControls)
+        {
+            if (CanSeeFox(seer))
+            {
+                NameColorManager.Add(seer.PlayerId, Player.PlayerId, RoleInfo.RoleColorCode);
             }
         }
     }
     public override void AfterMeetingTasks()
     {
         timer = 0;
+        //MODクライアントのメーター表示をホストに揃える
+        SendRPC_SyncMeter();
         Logger.Info($"現在のメーター{NowMeter}", "Fox");
     }
     public override void OverrideDisplayRoleNameAsSeen(PlayerControl seer, ref bool enabled, ref Color roleColor, ref string roleText, ref bool addon)
@@ -182,8 +188,16 @@ public sealed class Fox : RoleBase, ISystemTypeUpdateHook, IRoomTasker
     }
     void SendRPC_ShowMyRole()
     {
+        if (!AmongUsClient.Instance.AmHost) return;
         using var sender = CreateSender();
         sender.Writer.WritePacked((int)RPC_Types.IsShowMyRole);
+    }
+    void SendRPC_SyncMeter()
+    {
+        if (!AmongUsClient.Instance.AmHost) return;
+        using var sender = CreateSender();
+        sender.Writer.WritePacked((int)RPC_Types.SyncMeter);
+        sender.Writer.Write(NowMeter);
     }
     #endregion
     #region RoomTask
@@ -210,7 +224,6 @@ public sealed class Fox : RoleBase, ISystemTypeUpdateHook, IRoomTasker
         CompleteRoomTask = false;
         if (!Player.IsAlive() || oldcomptask) return "";
 
-        isnotice = true;
         var chance = IRandom.Instance.Next(100);
         if (chance > 95) return $"<color=#d288ee>{GetString("FoxAliveMeg1")}</color>";
         if (chance > 90) return $"<color=#d288ee>{GetString("FoxAliveMeg2")}</color>";
@@ -284,8 +297,6 @@ public sealed class Fox : RoleBase, ISystemTypeUpdateHook, IRoomTasker
                     {
                         CustomWinnerHolder.NeutralWinnerIds.Add(Player.PlayerId);
                         reason = GameOverReason.ImpostorsByKill;
-                        Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[0]);
-                        if (isnotice is false && 5 <= UtilsGameLog.day && IsActiveNotice) Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[2]);
                         return true;
                     }
                     break;
@@ -301,8 +312,6 @@ public sealed class Fox : RoleBase, ISystemTypeUpdateHook, IRoomTasker
             {
                 CustomWinnerHolder.NeutralWinnerIds.Add(Player.PlayerId);
                 reason = GameOverReason.ImpostorsByKill;
-                Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[0]);
-                if (isnotice is false && 5 <= UtilsGameLog.day && IsActiveNotice) Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[2]);
                 return true;
             }
         }
@@ -377,7 +386,10 @@ public sealed class Fox : RoleBase, ISystemTypeUpdateHook, IRoomTasker
                 CompleteRoomTask = true;
                 break;
             case RPC_Types.IsShowMyRole:
-                IsShowMyRole = true;
+                ShowMyRole();
+                break;
+            case RPC_Types.SyncMeter:
+                NowMeter = reader.ReadSingle();
                 break;
         }
     }
@@ -386,7 +398,8 @@ public sealed class Fox : RoleBase, ISystemTypeUpdateHook, IRoomTasker
     {
         ChengeRoom,
         CompleteRoom,
-        IsShowMyRole
+        IsShowMyRole,
+        SyncMeter
     }
     #endregion
     public override CustomRoles TellResults(PlayerControl player)
@@ -398,25 +411,12 @@ public sealed class Fox : RoleBase, ISystemTypeUpdateHook, IRoomTasker
             MyState.DeathReason = CustomDeathReason.Spell;
             MyState.SetDead();
 
-            if ((PlayerCatch.AllPlayerControls.Any(pc => pc.Is(CustomRoles.Guesser)) || CustomRolesHelper.CheckGuesser()) && !Options.ExHideChatCommand.GetBool())
+            if ((CustomRolesHelper.CheckGuesser()) && !Options.ExHideChatCommand.GetBool())
                 ChatManager.SendPreviousMessagesToAll();
 
             UtilsGameLog.AddGameLog($"Fox", $"{UtilsName.GetPlayerColor(Player, true)}(<b>{UtilsRoleText.GetTrueRoleName(Player.PlayerId, false)}</b>) [{Utils.GetVitalText(Player.PlayerId, true)}]");
             UtilsGameLog.AddGameLogsub($"\n\t┗ {GetString("Skillplayer")}{UtilsName.GetPlayerColor(player, true)}(<b>{UtilsRoleText.GetTrueRoleName(player.PlayerId, false)}</b>)");
 
-            /*何この処理。
-            var meetingHud = MeetingHud.Instance;
-            var hudManager = DestroyableSingleton<HudManager>.Instance.KillOverlay;
-            {
-                GameDataSerializePatch.SerializeMessageCount++;
-                foreach (var pc in PlayerCatch.AllAlivePlayerControls)
-                {
-                    if (pc == Player) continue;
-                    pc.Data.IsDead = false;
-                }
-                RPC.RpcSyncAllNetworkedPlayer(Player.GetClientId());
-                GameDataSerializePatch.SerializeMessageCount--;
-            }*/
 
             Utils.SendMessage(UtilsName.GetPlayerColor(Player, true) + GetString("Meetingkill"), title: GetString("MSKillTitle"));
             foreach (var go in PlayerCatch.AllPlayerControls.Where(pc => pc != null && !pc.IsAlive()))
@@ -425,7 +425,6 @@ public sealed class Fox : RoleBase, ISystemTypeUpdateHook, IRoomTasker
             }
             MeetingVoteManager.ResetVoteManager(Player.PlayerId);
             Player.RpcMeetingKill(Player);
-            Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[1]);
         }
         return CustomRoles.NotAssigned;
     }
@@ -459,17 +458,5 @@ public sealed class Fox : RoleBase, ISystemTypeUpdateHook, IRoomTasker
         FoxCrewTaskFin,
         FoxGiveGuardTaskcount, FoxGiveGuardMax,
         FoxTellDie
-    }
-    bool isnotice;
-    public static Dictionary<int, Achievement> achievements = new();
-    [Attributes.PluginModuleInitializer]
-    public static void Load()
-    {
-        var n1 = new Achievement(RoleInfo, 0, 1, 0, 0);
-        var n2 = new Achievement(RoleInfo, 1, 1, 0, 0);
-        var sp1 = new Achievement(RoleInfo, 2, 1, 0, 2, true);
-        achievements.Add(0, n1);
-        achievements.Add(1, n2);
-        achievements.Add(2, sp1);
     }
 }

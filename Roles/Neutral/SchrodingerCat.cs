@@ -9,7 +9,6 @@ using AmongUs.GameOptions;
 using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
-using TownOfHost.Roles.Crewmate;
 using static TownOfHost.Roles.Core.Interfaces.ISchrodingerCatOwner;
 
 namespace TownOfHost.Roles.Neutral;
@@ -103,11 +102,6 @@ public sealed class SchrodingerCat : RoleBase, IAdditionalWinner, IDeathReasonSe
         if (info.IsSuicide) return true;
         if (killer.GetRoleClass() is not ISchrodingerCatOwner) return true;
 
-        if (killer.Is(CustomRoles.GrimReaper) || killer.Is(CustomRoles.BakeCat))
-        {
-            return true;
-        }
-        else
             if (Team == TeamType.None)
             {
                 info.CanKill = false;
@@ -146,16 +140,11 @@ public sealed class SchrodingerCat : RoleBase, IAdditionalWinner, IDeathReasonSe
         if (CanSeeKillableTeammate)
         {
             var killerRoleId = killer.GetCustomRole();
-            var killerTeam = PlayerCatch.AllPlayerControls.Where(player => (AmMadmate && (player.Is(CustomRoleTypes.Impostor) || player.Is(CustomRoles.WolfBoy))) || player.Is(killerRoleId));
+            var killerTeam = PlayerCatch.AllPlayerControls.Where(player => (AmMadmate && (player.Is(CustomRoleTypes.Impostor))) || player.Is(killerRoleId));
             foreach (var member in killerTeam)
             {
                 if (member.GetCustomRole().IsMadmate()) continue;
                 var rolecolor = RoleInfo.RoleColorCode;
-                if (member.Is(CustomRoles.WolfBoy))
-                {
-                    if (killerRoleId is not CustomRoles.WolfBoy) continue;
-                    rolecolor = WolfBoy.Shurenekodotti.GetBool() ? UtilsRoleText.GetRoleColorCode(CustomRoles.Impostor) : "#ffffff";
-                }
                 NameColorManager.Add(member.PlayerId, Player.PlayerId, rolecolor);
                 NameColorManager.Add(Player.PlayerId, member.PlayerId);
             }
@@ -163,10 +152,6 @@ public sealed class SchrodingerCat : RoleBase, IAdditionalWinner, IDeathReasonSe
         else
         {
             var rolecolor = RoleInfo.RoleColorCode;
-            if (killer.Is(CustomRoles.WolfBoy))
-            {
-                rolecolor = WolfBoy.Shurenekodotti.GetBool() ? UtilsRoleText.GetRoleColorCode(CustomRoles.Impostor) : "#ffffff";
-            }
             NameColorManager.Add(killer.PlayerId, Player.PlayerId, rolecolor);
             NameColorManager.Add(Player.PlayerId, killer.PlayerId);
         }
@@ -200,11 +185,7 @@ public sealed class SchrodingerCat : RoleBase, IAdditionalWinner, IDeathReasonSe
             TeamType.Crew,
             TeamType.Mad,
         };
-        if (CustomRoles.Egoist.IsPresent())
-        {
-            candidates.Add(TeamType.Egoist);
-        }
-        if (CustomRoles.Jackal.IsPresent() || CustomRoles.JackalMafia.IsPresent() || CustomRoles.JackalAlien.IsPresent() || CustomRoles.JackalWolf.IsPresent())
+        if (CustomRoles.Jackal.IsPresent())
         {
             candidates.Add(TeamType.Jackal);
         }
@@ -219,22 +200,12 @@ public sealed class SchrodingerCat : RoleBase, IAdditionalWinner, IDeathReasonSe
             TeamType.Mad => CustomWinnerHolder.winners.Contains(CustomWinner.Impostor),
             TeamType.Crew => CustomWinnerHolder.winners.Contains(CustomWinner.Crewmate),
             TeamType.Jackal => CustomWinnerHolder.winners.Contains(CustomWinner.Jackal),
-            TeamType.Egoist => CustomWinnerHolder.winners.Contains(CustomWinner.Egoist),
-            TeamType.CountKiller => CustomWinnerHolder.winners.Contains(CustomWinner.CountKiller),
-            TeamType.Remotekiller => CustomWinnerHolder.winners.Contains(CustomWinner.Remotekiller),
-            TeamType.DoppelGanger => CustomWinnerHolder.winners.Contains(CustomWinner.DoppelGanger),
-            TeamType.MilkyWay => CustomWinnerHolder.winners.Contains(CustomWinner.MilkyWay),
-            TeamType.Betrayer => CustomWinnerHolder.winners.Contains(CustomWinner.MadBetrayer),
             _ => null,
         };
         if (!won.HasValue)
         {
             logger.Warn($"不明な猫の勝利チェック: {Team}");
             return false;
-        }
-        if (won.Value && Player.IsAlive())
-        {
-            Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[0]);
         }
         return won.Value;
     }
@@ -255,8 +226,9 @@ public sealed class SchrodingerCat : RoleBase, IAdditionalWinner, IDeathReasonSe
     // マッド属性化までの間マッド状態時に特別扱いするための応急処置的個別実装
     // マッドが属性化したらマッド状態のシュレ猫にマッド属性を付与することで削除
     // 上にあるApplyMadCatOptions，MeetingHudPatchにある道連れ処理，ShipStatusPatchにあるサボ直しキャンセル処理も同様 - Hyz-sui
-    public bool? CheckSeeDeathReason(PlayerControl seen) => AmMadmate && Options.MadmateCanSeeDeathReason.GetBool();
-    public bool? CheckKillFlash(MurderInfo info) => AmMadmate && Options.MadmateCanSeeKillFlash.GetBool();
+    // TOHW: マッドの設定はマッドスニッチだけに効く
+    public bool? CheckSeeDeathReason(PlayerControl seen) => false;
+    public bool? CheckKillFlash(MurderInfo info) => false;
 
     public static Color GetCatColor(TeamType catType)
     {
@@ -266,12 +238,6 @@ public sealed class SchrodingerCat : RoleBase, IAdditionalWinner, IDeathReasonSe
             TeamType.Mad => UtilsRoleText.GetRoleColor(CustomRoles.Madmate),
             TeamType.Crew => UtilsRoleText.GetRoleColor(CustomRoles.Crewmate),
             TeamType.Jackal => UtilsRoleText.GetRoleColor(CustomRoles.Jackal),
-            TeamType.Egoist => UtilsRoleText.GetRoleColor(CustomRoles.Egoist),
-            TeamType.Remotekiller => UtilsRoleText.GetRoleColor(CustomRoles.Remotekiller),
-            TeamType.CountKiller => UtilsRoleText.GetRoleColor(CustomRoles.CountKiller),
-            TeamType.DoppelGanger => UtilsRoleText.GetRoleColor(CustomRoles.DoppelGanger),
-            TeamType.MilkyWay => StringHelper.CodeColor(Vega.TeamColor),
-            TeamType.Betrayer => UtilsRoleText.GetRoleColor(CustomRoles.MadBetrayer),
             _ => null,
         };
         if (!color.HasValue)
@@ -280,23 +246,5 @@ public sealed class SchrodingerCat : RoleBase, IAdditionalWinner, IDeathReasonSe
             return UtilsRoleText.GetRoleColor(CustomRoles.Crewmate);
         }
         return color.Value;
-    }
-    public override void CheckWinner(GameOverReason reason)
-    {
-        if (reason is GameOverReason.ImpostorsBySabotage && Team is TeamType.Mad
-            && Main.SabotageType is SystemTypes.Reactor or SystemTypes.Laboratory
-            && CustomWinnerHolder.winners.Contains(CustomWinner.Impostor))
-        {
-            Achievements.RpcCompleteAchievement(Player.PlayerId, 0, achievements[1]);
-        }
-    }
-    public static Dictionary<int, Achievement> achievements = new();
-    [Attributes.PluginModuleInitializer]
-    public static void Load()
-    {
-        var n1 = new Achievement(RoleInfo, 0, 1, 0, 0);
-        var sp = new Achievement(RoleInfo, 1, 1, 0, 2, true);
-        achievements.Add(0, n1);
-        achievements.Add(1, sp);
     }
 }

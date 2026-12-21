@@ -4,13 +4,10 @@ using System.Linq;
 using AmongUs.Data;
 using AmongUs.GameOptions;
 using HarmonyLib;
-using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using InnerNet;
 using TownOfHost.Modules;
 using TownOfHost.Modules.ChatManager;
-using TownOfHost.Roles;
 using TownOfHost.Roles.Core;
-using TownOfHost.Roles.Neutral;
 using static TownOfHost.Translator;
 
 namespace TownOfHost
@@ -36,9 +33,6 @@ namespace TownOfHost
             GameStates.InGame = false;
             Main.ForcedGameEndColl = 0;
             GameStates.canmusic = true;
-            MainMenuManagerPatch.DestroyButton();
-            StreamerInfo.JoinGame();
-            SlotRoleAssign.Reset();
             ErrorText.Instance.Clear();
             foreach (var pc in PlayerCatch.AllPlayerControls)
             {
@@ -86,8 +80,7 @@ namespace TownOfHost
                 roleData.ProtectionDurationSeconds = 9999999999;
                 foreach (var option in OptionItem.AllOptions)
                 {
-                    if ((Event.OptionLoad.Contains(option.Name) && !Event.Special) &&
-                    (Event.CheckRole(option.CustomRole) is false)) option.SetValue(0);
+                    if (Event.OptionLoad.Contains(option.Name) && !Event.Special) option.SetValue(0);
                 }
                 VanillaOptionHolder.SetVanillaValue();
 
@@ -108,7 +101,6 @@ namespace TownOfHost
     {
         public static void Prefix(InnerNetClient __instance, DisconnectReasons reason, string stringReason)
         {
-            StreamerInfo.DisconnectInternal();
             // 部屋変わる時のみ更新
             OnPlayerJoinedPatch.kickpuidlist = [];
             Logger.Info($"切断(理由:{reason}:{stringReason}, ping:{__instance.Ping},FriendCode:{__instance?.GetClient(__instance.ClientId)?.FriendCode},PUID:{__instance?.GetClient(__instance.ClientId)?.ProductUserId})", "Session");
@@ -141,7 +133,6 @@ namespace TownOfHost
                 LastGameSave.CreateIfNotExists(destroy: true);//落ちでも保存
             }
             Main.AssignSameRoles = false;
-            //GameSettingMenuClosePatch.Postfix();
             CustomRoleManager.Dispose();
         }
     }
@@ -220,28 +211,15 @@ namespace TownOfHost
             {
                 BanManager.CheckDenyNamePlayer(client);
             }
-            if (StreamerInfo.JoinPlayer(client) is false)
-            {
-                AmongUsClient.Instance.KickPlayer(client.Id, false);
-                Logger.seeingame($"{client?.PlayerName}は参加希望者ではないため、kickしました");
-                Logger.Info($"参加希望に無いプレイヤー{client?.PlayerName}({client.FriendCode})をKickしました。", "Kick");
-                return;
-            }
         }
     }
     [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnPlayerLeft))]
     class OnPlayerLeftPatch
     {
         public static bool IsIntroError;
-        static void Prefix([HarmonyArgument(0)] ClientData data)
-        {
-            if (CustomRoles.Executioner.IsPresent())
-                Executioner.ChangeRoleByTarget(data?.Character?.PlayerId ?? byte.MaxValue);
-        }
         public static void Postfix(AmongUsClient __instance, [HarmonyArgument(0)] ClientData data, [HarmonyArgument(1)] DisconnectReasons reason)
         {
             var isFailure = false;
-            if (GameStates.IsLobby) SuddenDeathMode.TeamReset();
 
             try
             {
@@ -270,7 +248,6 @@ namespace TownOfHost
                     }
                     if (GameStates.IsInGame)
                     {
-                        //data.Character.Data.Role.Role = RoleTypes.CrewmateGhost;
 
                         Lovers.LoverDisconnected(data.Character);
                         var state = PlayerState.GetByPlayerId(data.Character.PlayerId);
@@ -283,17 +260,12 @@ namespace TownOfHost
                         {
                             role?.OnLeftPlayer(data.Character);
                         }
-                        Twins.TwinsReset(data.Character.PlayerId);
                         state.SetDead();
                         AntiBlackout.OnDisconnect(data.Character.Data);
                         PlayerGameOptionsSender.RemoveSender(data.Character);
-                        //PlayerCatch.AllPlayerControls.Do(pc => Camouflage.RpcSetSkin(pc, RevertToDefault: true, force: true));
                         UtilsNotifyRoles.NotifyRoles(NoCache: true);
                         ChatManager.OnDisconnectOrDeadPlayer(data.Character.PlayerId);
                     }
-                    /*Croissant.diaries.Remove($"{data.Character.PlayerId}");
-                    var diary = Croissant.diaries.Where(x => x.Value.day == data.Character.PlayerId).FirstOrDefault().Value;
-                    if (diary != null) diary.day = byte.MaxValue;*/
                     Main.playerVersion.Remove(data.Character.PlayerId);
                     Logger.Info($"{data?.PlayerName ?? "('ω')"}(ClientID:{data.Id})が切断(理由:{reason}, ping:{AmongUsClient.Instance.Ping}), Platform:{data?.PlatformData?.Platform} , friendcode:{data?.FriendCode ?? "???"} , PuId:{data?.ProductUserId ?? "???"}", "Session");
                 }
@@ -322,7 +294,6 @@ namespace TownOfHost
                 {
                     SelectRolesPatch.Disconnected.Add(info.PlayerId);
                 }
-                StreamerInfo.LeftPlayer(info);
             }
         }
     }
@@ -334,9 +305,6 @@ namespace TownOfHost
         {
             if (AmongUsClient.Instance.AmHost)
             {
-                /*if (client?.Character?.PlayerId == 0)
-                    _ = new LateTask(() => CheckPingPatch.Check = true, 10f, "Start Ping Check", true);*/
-                //OptionItem.SyncAllOptions();
 
                 _ = new LateTask(() =>
                 {
@@ -345,7 +313,6 @@ namespace TownOfHost
 
                     if (OnPlayerLeftPatch.IsIntroError && client.Character.PlayerId == PlayerControl.LocalPlayer.PlayerId)
                     {
-                        //Utils.SendMessage(GetString("IntroLeftPlayerError"), client.Character.PlayerId);
                         OnPlayerLeftPatch.IsIntroError = false;
                     }
                     Utils.ApplySuffix(client.Character, true);
@@ -358,21 +325,22 @@ namespace TownOfHost
 
         public static void OnComebackMessage(byte Sendto = byte.MaxValue)
         {
+            // TOHW: Town Of Host-K の非公式フォークであることと、問い合わせ先を伝える
             if (Main.UseingJapanese)
             {
                 var varsion = Main.PluginShowVersion;
-                var text = $"<size=70%>この部屋では\n<{Main.ModColor}><size=180%><b>{Main.ModName}</color></b></size> v.{varsion}\nを導入しております。<size=40%>\n\n</size>現在AmongUsでは、<#fc8803>公開ルームでのMod利用はできません</color><size=80%>\n";
-                var text2 = "</size><#ff1919>公開ルームからMod部屋へ勧誘/誘導をするのは<b>禁止</b>です</color>。<size=40%>\n<#ff1919>勧誘/誘導行為</color>にあった場合はスクリーンショット等と一緒に開発者にお知らせください。";
-                var text3 = "\n\nコマンド一覧は「/cmd /h」と送信することで確認できます。";//"</size>\n<size=60%>\n☆参加型配信を行ったり、SNSで募集するのは?\n<size=50%>→<#352ac9>全然大丈夫です!!やっちゃってください!!</color>\n　<#fc8803>バニラAmongUsの公開ルーム</color>での<red>宣伝/勧誘/誘導</color>がダメなのです!!</size>";
-                var text4 = "";//"\n☆開発者から許可貰ってるって言ってる?　　\n<size=50%>→<#c9145a>個々で許可を出しておりません</color>!!大噓つきですよ!!</size>\n☆公開ルームに参加し、コード宣伝して「来てね～」って言うのは?\n<size=50%>→<#ff1919>勧誘/誘導</color>に当たるのでダメです。迷惑考えてくださいよ!!";
-                Utils.SendMessage($"{text}{text2}{text3}{text4}", Sendto, $"<{Main.ModColor}>【This Room Use \"Town Of Host-K\"】</color>");
+                var text = $"<size=70%>この部屋では\n<{Main.ModColor}><size=180%><b>{Main.ModName}</color></b></size> v.{varsion}\nを導入しております。<size=40%>\n\n</size>";
+                var text2 = "これは <b>Town Of Host-K の非公式フォーク</b>です。Town Of Host-K 本体ではありません。\n<size=80%>不具合や質問を Town Of Host・Town Of Host-K・Innersloth へ送らないでください。</size>\n\n";
+                var text3 = "現在AmongUsでは、<#fc8803>公開ルームでのMod利用はできません</color>。\n<#ff1919>公開ルームからMod部屋へ勧誘/誘導をするのは<b>禁止</b>です</color>。";
+                Utils.SendMessage($"{text}{text2}{text3}", Sendto, Main.RoomUseTitle);
             }
             else
             {
                 var varsion = Main.PluginShowVersion;
-                var text = $"<size=70%>This Room Use \n<{Main.ModColor}><size=180%><b>{Main.ModName}</color></b></size> v.{varsion}\n<size=40%>\n\n</size>Mods are currently not available in <#fc8803> public rooms in AmongUs.</color><size=80%>\n";
-                var text2 = "</size><#ff1919>Solicitation or inducement from a public room to a mod room is <b>forbidden</b></color>. <size=40%>\nIf you encounter any <#ff1919>solicitation or inducement</color>, please notify the developer with a screenshot or other information.";
-                Utils.SendMessage($"{text}{text2}", Sendto, $"<{Main.ModColor}>【This Room Use \"Town Of Host-K\"】</color>");
+                var text = $"<size=70%>This Room Use \n<{Main.ModColor}><size=180%><b>{Main.ModName}</color></b></size> v.{varsion}\n<size=40%>\n\n</size>";
+                var text2 = "This is an <b>unofficial fork of Town Of Host-K</b>, not Town Of Host-K itself.\n<size=80%>Do not send bug reports or questions to Town Of Host, Town Of Host-K or Innersloth.</size>\n\n";
+                var text3 = "Mods are currently not available in <#fc8803>public rooms in AmongUs</color>.\n<#ff1919>Solicitation or inducement from a public room to a mod room is <b>forbidden</b></color>.";
+                Utils.SendMessage($"{text}{text2}{text3}", Sendto, Main.RoomUseTitle);
             }
 
             if (Options.AutoDisplayLastResult.GetBool() && PlayerState.AllPlayerStates.Count != 0 && (Sendto == byte.MaxValue || Main.clientIdList.Contains(Sendto.GetPlayerControl()?.GetClientId() ?? -1)))
@@ -392,9 +360,9 @@ namespace TownOfHost
             if (Main.DebugVersion)
             {
                 if (Main.UseingJapanese)
-                    Utils.SendMessage($"<size=120%>☆これはデバッグ版です☆</size>\n<line-height=80%><size=70%>\n・正式リリース版ではありません。\n・バグが発生する場合があります。\nバグが発生した場合はTOH-KのDiscordで報告すること!", Sendto, "<#ff1919>【=====　これはデバッグ版です　=====】</color>");
+                    Utils.SendMessage($"<size=120%>☆これはデバッグ版です☆</size>\n<line-height=80%><size=70%>\n・正式リリース版ではありません。\n・バグが発生する場合があります。\nバグが発生した場合は GitHub Issues で報告してください。", Sendto, "<#ff1919>【=====　これはデバッグ版です　=====】</color>");
                 else
-                    Utils.SendMessage($"<size=120%>☆This is a debug version☆</size=120%>\n<line-height=80%><size=70%>This is not an official release version. \n If you encounter a bug, report it on TOH-K Discord!", Sendto, "<#ff1919>【==　This is Debug version　==】</color>");
+                    Utils.SendMessage($"<size=120%>☆This is a debug version☆</size=120%>\n<line-height=80%><size=70%>This is not an official release version. \n If you encounter a bug, report it on GitHub Issues!", Sendto, "<#ff1919>【==　This is Debug version　==】</color>");
             }
         }
     }

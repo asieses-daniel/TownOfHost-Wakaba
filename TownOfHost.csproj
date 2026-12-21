@@ -6,7 +6,7 @@
     <Description>fork by Town Of Host</Description>
     <Authors>tukasa0001(EmptyBottle), integral0131</Authors>
     <langVersion>preview</langVersion>
-    <AssemblyName>TownOfHost-K</AssemblyName>
+    <AssemblyName>TownOfHost-Wakaba</AssemblyName>
     <NoWarn>MSB3246</NoWarn>
   </PropertyGroup>
 
@@ -14,6 +14,11 @@
     <Reference Include="$(AmongUs)\BepInEx\core\*.dll" />
     <Reference Include="$(AmongUs)\BepInEx\interop\*.dll" />
     <EmbeddedResource Include=".\Resources\**" />
+  </ItemGroup>
+
+  <!-- TOHW: 役職名の切り替え用の名前(git の管理対象外)。ファイルがあるときだけ埋め込む -->
+  <ItemGroup Condition="Exists('Private\WakabaRoleNames.csv')">
+    <EmbeddedResource Include="Private\WakabaRoleNames.csv" LogicalName="TownOfHost.Private.WakabaRoleNames.csv" />
   </ItemGroup>
     
   <ItemGroup>

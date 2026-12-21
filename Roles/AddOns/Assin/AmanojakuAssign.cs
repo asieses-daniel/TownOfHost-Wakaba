@@ -5,8 +5,6 @@ using System.Collections.Generic;
 using TownOfHost.Roles.Core;
 using static TownOfHost.Options;
 using static TownOfHost.Translator;
-using TownOfHost.Roles.AddOns.Neutral;
-
 
 namespace TownOfHost.Roles.AddOns.Common
 {
@@ -25,16 +23,12 @@ namespace TownOfHost.Roles.AddOns.Common
         static readonly CustomRoles[] InvalidRoles =
         {
             CustomRoles.Phantom,
-            CustomRoles.Emptiness,
             CustomRoles.GuardianAngel,
             CustomRoles.SKMadmate,
             CustomRoles.Jackaldoll,
-            CustomRoles.HASFox,
-            CustomRoles.HASTroll,
             CustomRoles.GM,
             CustomRoles.TaskPlayerB,
             CustomRoles.Fox,
-            CustomRoles.King,
             CustomRoles.SpiritGuide
         };
         static readonly IEnumerable<CustomRoles> ValidRoles = CustomRolesHelper.AllRoles.Where(role => !InvalidRoles.Contains(role));
@@ -73,6 +67,8 @@ namespace TownOfHost.Roles.AddOns.Common
         ///</summary>
         public static void AssignAddOnsFromList()
         {
+            //抽選と付与はホストのみ。クライアントはSetCustomRoleのRPCで受け取る
+            if (!AmongUsClient.Instance.AmHost) return;
             foreach (var kvp in AllData)
             {
                 var (role, data) = kvp;

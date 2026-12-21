@@ -24,12 +24,6 @@ public static class OptionSaver
         {
             OptionSaverFileInfo.Create().Dispose();
         }
-        /*バグり散らかしてv30に戻したいってのがなくなるまで削除処理を入れないでおく。
-        FileInfo oldinfo = new($"{SaveDataDirectoryInfo.FullName}/Options_TOHk.json");
-        if (oldinfo.Exists)
-        {
-            oldinfo.Delete();
-        }*/
     }
     /// <summary>現在のオプションからjsonシリアライズ用のオブジェクトを生成</summary>
     private static SerializableOptionsData GenerateOptionsData()

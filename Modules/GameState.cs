@@ -109,8 +109,6 @@ namespace TownOfHost
                 role switch
                 {
                     CustomRoles.GM => CountTypes.OutOfGame,
-                    CustomRoles.HASFox or
-                    CustomRoles.HASTroll => CountTypes.None,
                     CustomRoles.TaskPlayerB => CountTypes.TaskPlayer,
                     _ => role.IsImpostor() ? CountTypes.Impostor : CountTypes.Crew,
                 };
@@ -136,8 +134,23 @@ namespace TownOfHost
             GhostRole = role;
             CustomRoleManager.OtherRolesAdd(PlayerCatch.GetPlayerById(PlayerId), role);
         }
+        /// <summary>TOHW: 何番目に死んだか(1 = 最初)。死んでいなければ 0 [ホストのみ]</summary>
+        public int DeathOrder;
+        /// <summary>TOHW: 死んだ日(Day)。死んでいなければ 0 [ホストのみ]</summary>
+        public int DeathDay;
+        /// <summary>TOHW: 試合開始から死ぬまでの秒数 [ホストのみ]</summary>
+        public double DeathSeconds;
+        static int deathCount;
+        static DateTime gameStartAt = DateTime.Now;
+
         public void SetDead()
         {
+            if (DeathOrder == 0)
+            {
+                DeathOrder = ++deathCount;
+                DeathDay = UtilsGameLog.day;
+                DeathSeconds = Math.Round((DateTime.Now - gameStartAt).TotalSeconds, 1);
+            }
             IsDead = true;
             if (AmongUsClient.Instance.AmHost)
             {
@@ -171,7 +184,12 @@ namespace TownOfHost
         public static IReadOnlyDictionary<byte, PlayerState> AllPlayerStates => allPlayerStates;
 
         public static PlayerState GetByPlayerId(byte playerId) => AllPlayerStates.TryGetValue(playerId, out var state) ? state : null;
-        public static void Clear() => allPlayerStates.Clear();
+        public static void Clear()
+        {
+            allPlayerStates.Clear();
+            deathCount = 0;
+            gameStartAt = DateTime.Now;
+        }
         public static void Create(byte playerId)
         {
             if (allPlayerStates.ContainsKey(playerId))
@@ -190,7 +208,6 @@ namespace TownOfHost
         public int CompletedTasksCount;
         public bool hasTasks;
         public int RemainingTasksCount => AllTasksCount - CompletedTasksCount;
-        public bool DoExpose => RemainingTasksCount <= Options.SnitchExposeTaskLeft && hasTasks;
         public bool IsTaskFinished => RemainingTasksCount <= 0 && hasTasks;
         public TaskState()
         {
@@ -228,6 +245,7 @@ namespace TownOfHost
 
             //初期化出来ていなかったら初期化
             if (AllTasksCount == -1) Init(player);
+            RefreshCount(player);
 
             if (!hasTasks) return;
 
@@ -239,6 +257,20 @@ namespace TownOfHost
             //調整後のタスク量までしか表示しない
             CompletedTasksCount = Math.Min(AllTasksCount, CompletedTasksCount);
             Logger.Info($"{player.GetNameWithRole().RemoveHtmlTags()}: TaskCounts = {CompletedTasksCount}/{AllTasksCount}", "TaskState.Update");
+        }
+        /// <summary>
+        /// TOHW: タスクがまだ届いていないうちに数えて「全タスク 0」になっていたら、届いたタスクで数え直す。<br/>
+        /// MOD を入れたホスト以外の人は、イントロの時点(ホストがタスクを配る前)で数えるので 0/0 になることがあった
+        /// </summary>
+        public void RefreshCount(PlayerControl player)
+        {
+            if (!hasTasks || AllTasksCount > 0) return;
+            var count = player?.Data?.Tasks?.Count ?? 0;
+            if (count <= 0) return;
+            AllTasksCount = count;
+            if (player.GetRoleClass() is IRoomTasker roomTasker && roomTasker.GetMaxTaskCount() is int roomCount)
+                AllTasksCount += roomCount;
+            Logger.Info($"{player.GetNameWithRole().RemoveHtmlTags()}: タスクが届いたので数え直し TaskCounts = {CompletedTasksCount}/{AllTasksCount}", "TaskState.RefreshCount");
         }
         public int GetNeedCountOrAll() => NeedTaskCount < 0 ? AllTasksCount : NeedTaskCount;
         public bool HasCompletedEnoughCountOfTasks(float count) => HasCompletedEnoughCountOfTasks((int)count);
@@ -257,10 +289,6 @@ namespace TownOfHost
             version = ver;
             tag = tag_str;
             this.forkId = forkId;
-        }
-        public bool IsEqual(PlayerVersion pv)
-        {
-            return pv.version == version && pv.tag == tag;
         }
     }
     public static class GameStates
@@ -287,7 +315,6 @@ namespace TownOfHost
         public static bool IsModHost => Main.playerVersion.ContainsKey(0);//PlayerControl.AllPlayerControls.ToArray().FirstOrDefault(x => x.PlayerId == 0 && x.IsModClient());
         public static bool IsLobby => AmongUsClient.Instance.GameState == AmongUsClient.GameStates.Joined;
         public static bool IsInGame => InGame;
-        public static bool IsEnded => AmongUsClient.Instance.GameState == AmongUsClient.GameStates.Ended;
         public static bool IsNotJoined => AmongUsClient.Instance.GameState == AmongUsClient.GameStates.NotJoined;
         public static bool IsOnlineGame => AmongUsClient.Instance.NetworkMode == NetworkModes.OnlineGame;
         public static bool IsLocalGame => AmongUsClient.Instance.NetworkMode == NetworkModes.LocalGame;

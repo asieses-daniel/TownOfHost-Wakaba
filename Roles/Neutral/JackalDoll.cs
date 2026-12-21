@@ -3,6 +3,7 @@ using System.Linq;
 using AmongUs.GameOptions;
 using UnityEngine;
 
+using TownOfHost.Attributes;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.AddOns.Neutral;
 using Hazel;
@@ -35,7 +36,6 @@ public sealed class JackalDoll : RoleBase
         () => HasTask.False
     )
     {
-        BossAndSidekicks.Clear();
         CanPromotion = false;
         ExiledPlayerInfo = null;
     }
@@ -65,16 +65,16 @@ public sealed class JackalDoll : RoleBase
     /// </summary>
     /// <returns></returns>
     public static Dictionary<byte, (byte Owner, CustomRoles Ownerrole)> BossAndSidekicks = new();
+    //ドールが作られるたびに消えないよう、ゲーム開始時にだけ消す
+    [GameModuleInitializer]
+    public static void ResetBossAndSidekicks() => BossAndSidekicks.Clear();
     public static readonly CustomRoles[] ChangeRoles =
     {
-        CustomRoles.Crewmate, CustomRoles.Madmate , CustomRoles.Jester, CustomRoles.Opportunist,CustomRoles.Turncoat//,CustomRoles.Monochromer
+        CustomRoles.Crewmate, CustomRoles.Madmate, CustomRoles.Jester
     };
     public static int GetSideKickCount()
     {
-        if ((CustomRoles.Jackal.IsEnable() && Jackal.OptionCanMakeSidekick.GetBool())
-        || (CustomRoles.JackalAlien.IsEnable() && JackalAlien.OptionCanMakeSidekick.GetBool())
-        || (CustomRoles.JackalMafia.IsEnable() && JackalMafia.OptionCanMakeSidekick.GetBool())
-        || (CustomRoles.JackalWolf.IsEnable() && JackalWolf.OptionHaveRole.GetRole().CanMakeMadmate()))
+        if (CustomRoles.Jackal.IsEnable() && Jackal.OptionCanMakeSidekick.GetBool())
         {
             // 0%以上なら確認する。
             if (Options.GetRoleChance(CustomRoles.Jackaldoll) > 0)
@@ -91,7 +91,7 @@ public sealed class JackalDoll : RoleBase
         var cRolesString = ChangeRoles.Select(x => x.ToString()).ToArray();
         OptionSideKickMaxmim = IntegerOptionItem.Create(RoleInfo, 9, Option.SideKickJackaldollMacCount, new(0, 15, 1), 1, false);
         OptionJackaldieMode = StringOptionItem.Create(RoleInfo, 10, Option.JackaldolldieMode, EnumHelper.GetAllNames<Diemode>(), 0, false);
-        OptionChangeRole = StringOptionItem.Create(RoleInfo, 15, Option.JackaldollRoleChe, cRolesString, 3, false)
+        OptionChangeRole = StringOptionItem.Create(RoleInfo, 15, Option.JackaldollRoleChe, cRolesString, 0, false)
         .SetEnabled(() => OptionJackaldieMode.GetValue() is 2);
         CanVent = BooleanOptionItem.Create(RoleInfo, 16, GeneralOption.CanVent, false, false);
         VentCool = FloatOptionItem.Create(RoleInfo, 17, GeneralOption.Cooldown, new(0f, 180f, 0.5f), 0f, false, CanVent).SetValueFormat(OptionFormat.Seconds);
@@ -133,58 +133,6 @@ public sealed class JackalDoll : RoleBase
                 }
             }
             if (Jackal.OptionImpostorCanSeeNameColor.GetBool())
-            {
-                foreach (var imp in PlayerCatch.AllPlayerFirstTypes.Where(x => x.Value is CustomRoleTypes.Impostor))
-                {
-                    var impostorstate = PlayerState.GetByPlayerId(imp.Key);
-                    if (impostorstate.TargetColorData.ContainsKey(doll.PlayerId)) NameColorManager.Remove(imp.Key, doll.PlayerId);
-                    NameColorManager.Add(imp.Key, doll.PlayerId, "ffffff");
-                }
-            }
-        }
-        if (owner.Is(CustomRoles.JackalMafia))
-        {
-            if (JackalMafia.OptionSidekickPromotion.GetBool())
-            {
-                Main.AllPlayerKillCooldown[doll.PlayerId] = JackalMafia.OptionKillCooldown.GetFloat();
-                BossAndSidekicks.Add(doll.PlayerId, (owner.PlayerId, CustomRoles.JackalMafia));
-                (doll.GetRoleClass() as JackalDoll).SetSidekick(owner.PlayerId, CustomRoles.JackalMafia);
-            }
-            if (JackalMafia.OptionSidekickCanSeeOldImpostorTeammates.GetBool())
-            {
-                foreach (var imp in PlayerCatch.AllPlayerFirstTypes.Where(x => x.Value is CustomRoleTypes.Impostor))
-                {
-                    if (state.TargetColorData.ContainsKey(imp.Key)) NameColorManager.Remove(doll.PlayerId, imp.Key);
-                    NameColorManager.Add(doll.PlayerId, imp.Key, "ffffff");
-                }
-            }
-            if (JackalMafia.OptionImpostorCanSeeNameColor.GetBool())
-            {
-                foreach (var imp in PlayerCatch.AllPlayerFirstTypes.Where(x => x.Value is CustomRoleTypes.Impostor))
-                {
-                    var impostorstate = PlayerState.GetByPlayerId(imp.Key);
-                    if (impostorstate.TargetColorData.ContainsKey(doll.PlayerId)) NameColorManager.Remove(imp.Key, doll.PlayerId);
-                    NameColorManager.Add(imp.Key, doll.PlayerId, "ffffff");
-                }
-            }
-        }
-        if (owner.Is(CustomRoles.JackalAlien))
-        {
-            if (JackalAlien.OptionSidekickPromotion.GetBool())
-            {
-                Main.AllPlayerKillCooldown[doll.PlayerId] = JackalAlien.OptionKillCooldown.GetFloat();
-                BossAndSidekicks.Add(doll.PlayerId, (owner.PlayerId, CustomRoles.JackalAlien));
-                (doll.GetRoleClass() as JackalDoll).SetSidekick(owner.PlayerId, CustomRoles.JackalAlien);
-            }
-            if (JackalAlien.OptionSidekickCanSeeOldImpostorTeammates.GetBool())
-            {
-                foreach (var imp in PlayerCatch.AllPlayerFirstTypes.Where(x => x.Value is CustomRoleTypes.Impostor))
-                {
-                    if (state.TargetColorData.ContainsKey(imp.Key)) NameColorManager.Remove(doll.PlayerId, imp.Key);
-                    NameColorManager.Add(doll.PlayerId, imp.Key, "ffffff");
-                }
-            }
-            if (JackalAlien.OptionImpostorCanSeeNameColor.GetBool())
             {
                 foreach (var imp in PlayerCatch.AllPlayerFirstTypes.Where(x => x.Value is CustomRoleTypes.Impostor))
                 {
@@ -239,7 +187,7 @@ public sealed class JackalDoll : RoleBase
 
         var id = ExiledPlayerInfo?.PlayerId ?? byte.MaxValue;
 
-        if (PlayerCatch.AllAlivePlayerControls.Any(x => (x.Is(CustomRoles.Jackal) || x.Is(CustomRoles.JackalMafia) || x.Is(CustomRoles.JackalAlien) || x.Is(CustomRoles.JackalWolf) || BossAndSidekicks.ContainsKey(x.PlayerId)) && x.PlayerId != id)) return;
+        if (PlayerCatch.AllAlivePlayerControls.Any(x => (x.Is(CustomRoles.Jackal) || BossAndSidekicks.ContainsKey(x.PlayerId)) && x.PlayerId != id)) return;
 
         foreach (var Jd in PlayerCatch.AllAlivePlayerControls.Where(x => x.Is(CustomRoles.Jackaldoll) && !BossAndSidekicks.ContainsKey(x.PlayerId)))
         {

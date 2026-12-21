@@ -1,14 +1,12 @@
 using System;
 using System.Collections;
 using System.Linq;
-using AmongUs.Data;
 using AmongUs.GameOptions;
 using BepInEx.Unity.IL2CPP.Utils.Collections;
 using HarmonyLib;
 using Hazel;
 using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
-using TownOfHost.Roles.Crewmate;
 using TownOfHost.Roles.Impostor;
 using static TownOfHost.Translator;
 
@@ -38,8 +36,10 @@ namespace TownOfHost
         ClientSendHideMessage,
         SyncModSystem,
         SyncAssassinState,
-        GetAchievement,
-        PublicRoleSync
+        GetAchievement, // [未使用] TOHW: 実績は削除した(番号がずれないように残している)
+        PublicRoleSync,
+        SyncGuesserCount, // TOHW: ゲッサーの推測回数
+        GuessFromUI // TOHW: クライアントMOD表示の画面からの推測(MOD入りのクライアント → ホスト)
     }
     public enum Sounds
     {
@@ -89,9 +89,9 @@ namespace TownOfHost
                     if (PlayerControlPhantomPatch.CheckVanish(__instance) is false) return false;
                     break;
             }
-            if (__instance.PlayerId != 0
+            if (__instance.OwnerId != AmongUsClient.Instance.HostId
                 && Enum.IsDefined(typeof(CustomRPC), (int)callId)
-                && !(callId is (byte)CustomRPC.VersionCheck or (byte)CustomRPC.RequestRetryVersionCheck or (byte)CustomRPC.ModUnload or (byte)CustomRPC.ClientSendHideMessage)) //ホストではなく、CustomRPCで、VersionCheckではない
+                && !(callId is (byte)CustomRPC.VersionCheck or (byte)CustomRPC.RequestRetryVersionCheck or (byte)CustomRPC.ModUnload or (byte)CustomRPC.ClientSendHideMessage or (byte)CustomRPC.GuessFromUI)) //ホストではなく、CustomRPCで、VersionCheckではない
             {
                 Logger.Warn($"{__instance?.Data?.GetLogPlayerName()}:{callId}({RPC.GetRpcName(callId)}) ホスト以外から送信されたためキャンセルしました。", "CustomRPC");
                 if (AmongUsClient.Instance.AmHost)
@@ -134,7 +134,8 @@ namespace TownOfHost
                     {
                         Version version = Version.Parse(reader.ReadString());
                         string tag = reader.ReadString();
-                        string forkId = 3 <= version.Major ? reader.ReadString() : Main.OriginalForkId;
+                        // 独自番号(1.x)でもフォークIDを読めるよう、残りデータの有無で判定する
+                        string forkId = reader.BytesRemaining > 0 ? reader.ReadString() : Main.OriginalForkId;
 
                         Main.playerVersion[__instance.PlayerId] = new PlayerVersion(version, tag, forkId);
                         //バージョンが一致した場合送信
@@ -168,7 +169,6 @@ namespace TownOfHost
                     }
                     int indexId = reader.ReadPackedInt32();
                     int maxId = reader.ReadPackedInt32();
-                    //foreach (OptionItem co in OptionItem.AllOptions)
                     //すべてのカスタムオプションについてインデックス値で受信
                     for (var i = indexId; i < maxId; i++)
                         OptionItem.AllOptions[i].SetValue(reader.ReadPackedInt32());
@@ -208,14 +208,6 @@ namespace TownOfHost
                     Lovers.RPCSetLovers(reader);
                     break;
                 case CustomRPC.SetMadonnaLovers:
-                    Lovers.MaMadonnaLoversPlayers.Clear();
-                    int Macount = reader.ReadInt32();
-                    for (int i = 0; i < Macount; i++)
-                    {
-                        var targetid = reader.ReadByte();
-                        Lovers.MaMadonnaLoversPlayers.Add(PlayerCatch.GetPlayerById(targetid));
-                        Lovers.HaveLoverDontTaskPlayers.Add(targetid);
-                    }
                     break;
                 case CustomRPC.SetRealKiller:
                     byte targetId = reader.ReadByte();
@@ -231,7 +223,6 @@ namespace TownOfHost
                 case CustomRPC.SyncYomiage:
                     Yomiage.YomiageS.Clear();
                     int yomi = reader.ReadInt32();
-                    //foreach (PlayerControl pc in PlayerCatch.AllPlayerControls)
                     for (int i = 0; i < yomi; i++)
                         Yomiage.YomiageS[reader.ReadInt32()] = reader.ReadString();
                     break;
@@ -254,21 +245,17 @@ namespace TownOfHost
                     MeetingVoteManager.ResetVoteManager(reader.ReadByte());
                     break;
                 case CustomRPC.ClientSendHideMessage:
-                    ChatCommands.OnReceiveChat(__instance, reader.ReadString(), out var cancld, true);
                     break;
                 case CustomRPC.SyncModSystem:
                     RPC.RpcModSetting(reader);
                     break;
                 case CustomRPC.SyncAssassinState:
-                    byte assassinId = reader.ReadByte();
-                    if (CustomRoleManager.GetByPlayerId(assassinId) is not Roles.Impostor.Assassin assassinRole) break;
-                    assassinRole.ReceiveStateRPC(reader);
                     break;
-                case CustomRPC.GetAchievement:
-                    byte id = reader.ReadByte();
-                    int flug = reader.ReadInt32();
-                    int achiid = reader.ReadInt32();
-                    Achievements.RpcCompleteAchievement(id, flug, achiid);
+                case CustomRPC.SyncGuesserCount:
+                    GuessManager.ReceiveRpc(reader);
+                    break;
+                case CustomRPC.GuessFromUI:
+                    GuessManager.ReceiveGuessFromUI(__instance, reader);
                     break;
                 case CustomRPC.PublicRoleSync:
                     {
@@ -278,9 +265,6 @@ namespace TownOfHost
                             var recrole = (CustomRoles)reader.ReadPackedInt32();
                             switch (recrole)
                             {
-                                case CustomRoles.Cakeshop:
-                                    Cakeshop.ReceivePublickRPC(reader);
-                                    break;
                                 case CustomRoles.EvilBlender:
                                     EvilBlender.ReceivePublickRpc(reader);
                                     break;
@@ -454,7 +438,6 @@ namespace TownOfHost
 
                 if (log == 0) UtilsGameLog.LastLogRole[targetId] = "<b> " + Utils.ColorString(UtilsRoleText.GetRoleColor(role), GetString($"{role}")) + "</b>";
                 else if (log == 1) UtilsGameLog.LastLogRole[targetId] = $"<size=40%>{UtilsGameLog.LastLogRole[targetId].RemoveSizeTags()}</size><b>=> " + Utils.ColorString(UtilsRoleText.GetRoleColor(role), GetString($"{role}")) + "</b>";
-
             }
             else if (role >= CustomRoles.NotAssigned)   //500:NoSubRole 501~:SubRole
             {
@@ -487,15 +470,6 @@ namespace TownOfHost
                 foreach (var pc in data.LoverPlayer)
                     writer.Write(pc.PlayerId);
             }
-            AmongUsClient.Instance.FinishRpcImmediately(writer);
-        }
-        public static void SyncMadonnaLoversPlayers()
-        {
-            if (!AmongUsClient.Instance.AmHost) return;
-            MessageWriter writer = AmongUsClient.Instance.StartRpcImmediately(PlayerControl.LocalPlayer.NetId, (byte)CustomRPC.SetMadonnaLovers, SendOption.Reliable, -1);
-            writer.Write(Lovers.MaMadonnaLoversPlayers.Count);
-            foreach (PlayerControl lp in Lovers.MaMadonnaLoversPlayers)
-                writer.Write(lp.PlayerId);
             AmongUsClient.Instance.FinishRpcImmediately(writer);
         }
         public static void SendRpcLogger(uint targetNetId, byte callId, int targetClientId = -1)
@@ -635,12 +609,6 @@ namespace TownOfHost
                         }
                         break;
                     }
-                case ModSystem.SyncMuderMystery:
-                    {
-                        var readdata = reader.ReadInt32();
-                        MurderMystery.DeadArcherCount = readdata is -5 ? null : readdata;
-                        break;
-                    }
                 case ModSystem.SyncNextSpawn:
                     {
                         var playerid = reader.ReadByte();
@@ -653,10 +621,6 @@ namespace TownOfHost
                     }
                 case ModSystem.SyncOneLove:
                     {
-                        var oneloveid = reader.ReadByte();
-                        var targetid = reader.ReadByte();
-                        var isdoublelove = reader.ReadBoolean();
-                        Lovers.OneLovePlayer = (oneloveid, targetid, isdoublelove);
                         break;
                     }
                 case ModSystem.SyncVoteResult:
