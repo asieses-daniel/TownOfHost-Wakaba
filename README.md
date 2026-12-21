@@ -61,8 +61,6 @@ This mod is not affiliated with Among Us or Innersloth LLC, and the content cont
 | `TownOfHost-Wakaba-<版>-manual.zip` | 自分で入れられる人。中身を Among Us のフォルダへそのままコピーします |
 | `TownOfHost-Wakaba-<版>-dll.zip` | `TownOfHost-Wakaba.dll` だけ。`BepInEx\plugins` の dll を差し替えます |
 
-自分でビルドして使うこともできます（[ビルド方法](#ビルド方法)）。
-
 ### 利用する方へのお願い
 
 - ゲームを始める前に、参加者全員へ「Town Of Host-K の非公式フォークを使っている」と伝えてください。
@@ -92,33 +90,6 @@ Mod だと知らない一般のプレイヤーが参加してしまう可能性�
 **禁止されない行為**
 - 知り合いどうしのコミュニティ内で非公開ルームのコードを共有し、身内で Mod 部屋を開く
 - 上の禁止行為に当たらない参加型・身内村の配信
-
-## ビルド方法
-
-### 必要なもの
-- [.NET SDK](https://dotnet.microsoft.com/download)（`net6.0` をビルドできるもの）
-- [BepInEx](https://builds.bepinex.dev/projects/bepinex_be) **6.0.0-be.735**（`BepInEx-Unity.IL2CPP-win-x64`）を導入済みの Among Us（Steam 版など）
-  - ビルドには、BepInEx の `core` と `interop` の DLL を参照します。一度 Among Us を起動して `BepInEx/interop` を生成しておいてください。
-
-### 手順
-1. このリポジトリをクローンします。
-   ```powershell
-   git clone https://github.com/asieses-daniel/TownOfHost-Wakaba.git
-   ```
-2. 環境変数 `AmongUs` に、BepInEx を導入した Among Us のフォルダを設定してビルドします。
-   ```powershell
-   $env:AmongUs = "C:\Program Files (x86)\Steam\steamapps\common\Among Us"
-   dotnet build -c Release
-   ```
-3. ビルドが成功すると、`TownOfHost-Wakaba.dll` が `$(AmongUs)\BepInEx\plugins\` に自動でコピーされます。
-4. Among Us を起動します。
-
-> [!WARNING]
-> - クローン先のフォルダのパスに日本語などの全角文字が含まれていると、ビルドに失敗します（GitInfo パッケージが Git を実行できないため）。`C:\src\TownOfHost-Wakaba` のように半角英数字だけのパスでビルドしてください。
-> - Town Of Host-K（`TownOfHost-K.dll`）と同時に `plugins` フォルダへ入れないでください。
-
-> [!NOTE]
-> 対応する Among Us のバージョンは、フォーク元の Town Of Host-K に準じます（**19.0.0** 以降）。
 
 ## この Mod について
 
