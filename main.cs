@@ -35,7 +35,7 @@ namespace TownOfHost
         /// <summary>部屋の案内チャットの送り主名。名前が長く2行になると本文に重なるので、小さくして1行に収める</summary>
         public static string RoomUseTitle => $"<size=70%><{ModColor}>【This Room Use \"{ModName}\"】</color></size>";
         // 公開ルームを許可する / Allow Public Room (Default: true)
-        // プライベートフォークのため公開ルームは不可 / Private fork: public rooms are not allowed
+        // 公開ルームでは使わせない / Public rooms are not allowed
         public static readonly bool AllowPublicRoom = false;
         // フォークID / ForkId (Default: OriginalTOH)
         public static readonly string ForkId = "TOH-Wakaba";
@@ -64,8 +64,8 @@ namespace TownOfHost
         //Sorry for many Japanese comments.
         public const string PluginGuid = "com.asieses-daniel.townofhost-wakaba";
         // Town Of Host-Wakaba 独自のバージョン(TOH-Kの番号とは無関係) / Wakaba's own version (unrelated to TOH-K's numbering)
-        public const string PluginVersion = "0.9.21";
-        public const string PluginShowVersion = "0.9.21";
+        public const string PluginVersion = "1.0.0";
+        public const string PluginShowVersion = "1.0.0";
         public const string ModVersion = PluginVersion;//リリースver用バージョン変更
         // 統計・実績・ログを保存するフォルダ名(TOH-Kとは別にする) / Folder for statistics, achievements and logs (kept apart from TOH-K)
         public const string DataFolderName = "TownOfHost_Wakaba";

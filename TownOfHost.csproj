@@ -17,7 +17,11 @@
   </ItemGroup>
 
   <!-- TOHW: 役職名の切り替え用の名前(git の管理対象外)。ファイルがあるときだけ埋め込む -->
-  <ItemGroup Condition="Exists('Private\WakabaRoleNames.csv')">
+  <!-- 配布用のビルド(-p:PublicBuild=true)では Private/ を入れない -->
+  <ItemGroup Condition="'$(PublicBuild)' == 'true'">
+    <Compile Remove="Private\**" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('Private\WakabaRoleNames.csv') And '$(PublicBuild)' != 'true'">
     <EmbeddedResource Include="Private\WakabaRoleNames.csv" LogicalName="TownOfHost.Private.WakabaRoleNames.csv" />
   </ItemGroup>
     

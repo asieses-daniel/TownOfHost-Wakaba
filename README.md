@@ -38,7 +38,7 @@ TOHW オリジナルの役職を 16 個入れています。はしごを外し�
 ホスト Mod なので、参加者は Mod を入れなくても遊べます。役職は、ホスト・Mod あり・Mod なしで同じように使えるように作っています。
 
 > [!IMPORTANT]
-> この Mod は Town Of Host / Town Of Host-K の**非公式なプライベートフォーク**です。<br>
+> この Mod は Town Of Host / Town Of Host-K の**非公式なフォーク**です。<br>
 > Town Of Host-K 本体ではありません。この Mod についての質問や不具合報告を Town Of Host・Town Of Host-K・その他の Mod の開発者へ送らないでください。
 
 ## Among Us / Innersloth について
@@ -50,21 +50,26 @@ This mod is not affiliated with Among Us or Innersloth LLC, and the content cont
 
 この Mod は Innersloth の [Among Us Mod Policy](https://www.innersloth.com/among-us-mod-policy/) に従って開発・利用します。
 
-## 配布について
+## 導入方法
 
-- ソースコードはこのリポジトリで公開しています。
-- **ビルド済みファイル（DLL）は配布していません。** GitHub の Release も作成しません。
-- 使いたい方は、ご自身でビルドしてご利用ください（[ビルド方法](#ビルド方法)）。
+ビルド済みのファイルは [Releases](https://github.com/asieses-daniel/TownOfHost-Wakaba/releases) で配布しています。用途に合わせて、次のどれかをダウンロードしてください。
 
-### ビルドして利用する方へのお願い
+| ファイル | こんな人向け |
+|---|---|
+| `TownOfHost-Wakaba-<版>.zip` | はじめて入れる人。中の bat を実行すると、Among Us のフォルダへ BepInEx と Mod を入れます |
+| `TownOfHost-Wakaba-<版>-update.zip` | すでに入れている人。中の bat を実行すると、Mod だけを新しい版に入れ替えます |
+| `TownOfHost-Wakaba-<版>-manual.zip` | 自分で入れられる人。中身を Among Us のフォルダへそのままコピーします |
+| `TownOfHost-Wakaba-<版>-dll.zip` | `TownOfHost-Wakaba.dll` だけ。`BepInEx\plugins` の dll を差し替えます |
 
-この Mod はフォーク元の[フォークガイドライン](./ForkGuideline.md)でいう「プライベートフォーク」です。ビルドして利用する場合も、次のことを守ってください。
+自分でビルドして使うこともできます（[ビルド方法](#ビルド方法)）。
 
-- ビルド済みファイルを、誰でもアクセスできる場所（Web サイト、SNS、公開 Discord サーバーなど）で公開・再配布しないでください。
+### 利用する方へのお願い
+
 - ゲームを始める前に、参加者全員へ「Town Of Host-K の非公式フォークを使っている」と伝えてください。
-- この Mod を導入した状態で**公開ルームを建てないでください**。
+- この Mod を導入した状態で**公開ルームを建てないでください**（Mod 側でも建てられないようにしています）。
 - Town Of Host-K や Town Of Host の公式版だと名乗って使わないでください。
 - Among Us やこの Mod で不正行為ができる機能を追加しないでください。
+- この Mod を改変して配布するときは、[GNU General Public License v3.0](./LICENSE) とフォーク元の[フォークガイドライン](./ForkGuideline.md)に従ってください。
 
 ## 不具合報告・要望
 

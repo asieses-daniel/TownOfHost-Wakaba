@@ -271,12 +271,15 @@ public sealed class TaskSheriff : RoleBase, IKiller, ISchrodingerCatOwner
     }
 
     /// <summary>会議のあとの役職: タスクモードならクルーメイト、シェリフモードならインポスター扱い(本人の画面だけ)</summary>
-    public override RoleTypes? AfterMeetingRole => Taskmode ? RoleTypes.Crewmate : RoleTypes.Impostor;
+    public override RoleTypes? AfterMeetingRole => Taskmode || ModKillButton ? RoleTypes.Crewmate : RoleTypes.Impostor;
+
+    /// <summary>キルボタンを Mod が出すか(ホストと Mod を入れた人)。この場合は役職を付け直さないので、黒い画面が出ない</summary>
+    bool ModKillButton => Player != null && (Player.AmOwner || Player.IsModClient());
 
     public override void AfterMeetingTasks()
     {
         if (!AmongUsClient.Instance.AmHost) return;
-        impostorRoleNow = Player.IsAlive() && !Taskmode && !Player.AmOwner;
+        impostorRoleNow = Player.IsAlive() && !Taskmode && !ModKillButton;
         ghostFixed = false;
         // 2ターン目からは、会議のあとに設定のキルクールダウンから数え直す(最初のターンだけ10秒)
         nowcool = CurrentKillCooldown;
@@ -297,10 +300,10 @@ public sealed class TaskSheriff : RoleBase, IKiller, ISchrodingerCatOwner
     {
         Taskmode = false;
         pendingSwitch = false;
-        impostorRoleNow = !Player.AmOwner;
+        impostorRoleNow = !ModKillButton;
         Logger.Info($"{Player.Data.GetLogPlayerName()}: タスクを終えたのでシェリフモードに切り替え", "TaskSheriff");
-        // ホスト自身はクルーメイトのまま(キルボタンは Mod が出す)。ほかの人は本人の画面だけインポスター扱いにする
-        if (!Player.AmOwner)
+        // ホストと Mod を入れた人はクルーメイトのまま(キルボタンは Mod が出す)。Mod なしの人は本人の画面だけインポスター扱いにする
+        if (!ModKillButton)
         {
             foreach (var pc in PlayerCatch.AllAlivePlayerControls)
             {
@@ -345,6 +348,9 @@ public sealed class TaskSheriff : RoleBase, IKiller, ISchrodingerCatOwner
         if (nowcool > 0) nowcool -= Time.fixedDeltaTime;
         else nowcool = 0;
         var now = Mathf.CeilToInt(nowcool);
+        // 自分の画面のキルボタンの秒数を、名前の横の秒数に合わせる
+        if (player.AmOwner && !Taskmode && !Used && Mathf.Abs(player.killTimer - nowcool) > 0.2f)
+            player.SetKillTimer(nowcool);
         if (!AmongUsClient.Instance.AmHost)
         {
             LastCooltime = now;
