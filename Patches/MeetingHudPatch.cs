@@ -769,7 +769,7 @@ public static class CheckClassicTexOnEnabletPatch
 {
     public static void Postfix(CheckClassicText __instance)
     {
-        if (DateTime.Now.Month is 4 && AprilFoolsMode.IsAprilFoolsModeToggledOn && AprilFoolsMode.ShouldClassicMode())
+        if (AprilFoolsMode.IsAprilFoolsModeToggledOn && AprilFoolsMode.ShouldClassicMode())
             __instance.reportedText.gameObject.SetActive(false);
     }
 }

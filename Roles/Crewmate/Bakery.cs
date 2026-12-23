@@ -54,6 +54,7 @@ public sealed class Bakery : RoleBase
         }
         return "";
     }
+    string kisetu;
     string BakeryMeg()
     {
         if (IsOnlyNomalMessage)
@@ -61,11 +62,8 @@ public sealed class Bakery : RoleBase
         int rect = IRandom.Instance.Next(1, 101);
         int dore = IRandom.Instance.Next(1, 101);
         int meg = IRandom.Instance.Next(1, 4);
-        var kisetu = "";
-        if (DateTime.Now.Month is 1 or 2 or 12) kisetu = "winter";
-        if (DateTime.Now.Month is 3 or 4 or 5) kisetu = "spring";
-        if (DateTime.Now.Month is 6 or 7 or 8) kisetu = "summer";
-        if (DateTime.Now.Month is 9 or 10 or 11) kisetu = "fall";
+        // TOHW: 日付では決めず、試合ごとに 1 回だけランダムに選ぶ(続きのメッセージで同じ品を出すため)
+        kisetu ??= new[] { "winter", "spring", "summer", "fall" }[IRandom.Instance.Next(0, 4)];
         if (RareRoute is false)
         {
             if (rect <= 15)//15%以下なら分岐

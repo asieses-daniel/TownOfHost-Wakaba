@@ -35,7 +35,6 @@ public sealed class Shyboy : RoleBase
     }
     private static float Shytime; private static OptionItem OptionShytime;
     private static float Notshy; private static OptionItem OptionNotShy;
-    public static OptionItem OptionShyDieBom;
     float Shydeath;
     float Cool;
     float AfterMeeting;
@@ -46,7 +45,6 @@ public sealed class Shyboy : RoleBase
     {
         ShyboyShytime,
         ShyboyAfterMeetingNotShytime,
-        ShyboyBooooom
     }
 
     public override bool CanClickUseVentButton => false;
@@ -54,8 +52,6 @@ public sealed class Shyboy : RoleBase
     {
         OptionShytime = FloatOptionItem.Create(RoleInfo, 10, OptionName.ShyboyShytime, new(0f, 15f, 0.5f), 5f, false);
         OptionNotShy = FloatOptionItem.Create(RoleInfo, 11, OptionName.ShyboyAfterMeetingNotShytime, new(0f, 30f, 1f), 10f, false);
-        OptionShyDieBom = BooleanOptionItem.Create(RoleInfo, 12, OptionName.ShyboyBooooom, false, false)
-        .SetInfo(GetString("AprilfoolOnly")).SetEnabled(() => Event.April || Event.Special);
     }
     public override void ApplyGameOptions(IGameOptions opt)
     {
@@ -148,23 +144,6 @@ public sealed class Shyboy : RoleBase
                 MyState.DeathReason = CustomDeathReason.Suicide;
                 Player.RpcMurderPlayer(Player);//一定時間周囲に人がいたら恥ずかしくて死ぬ。
                 Shydeath = -1;//0sの無限キル防止(おきないだろうけど)
-                if ((Event.April || Event.Special) && OptionShyDieBom.GetBool())
-                {
-                    foreach (var pc in PlayerCatch.AllAlivePlayerControls)
-                    {
-                        if (pc != player)
-                        {
-                            float HitoDistance = Vector2.Distance(GSpos, pc.transform.position);
-                            var vector = (Vector2)pc.transform.position - GSpos;
-                            float dis = vector.magnitude;
-                            if (HitoDistance <= Shydeathdi && !PhysicsHelpers.AnyNonTriggersBetween(GSpos, pc.transform.position, dis, Constants.ShipAndObjectsMask))
-                            {
-                                CustomRoleManager.OnCheckMurder(Player, pc, pc, pc, true, true, 10, CustomDeathReason.Bombed);
-                                Logger.Info($"Booooooooooooom! => {pc.Data.GetLogPlayerName()}", "ShyboyDie");
-                            }
-                        }
-                    }
-                }
             }
         }
     }

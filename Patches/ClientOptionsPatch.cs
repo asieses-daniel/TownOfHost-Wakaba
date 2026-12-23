@@ -16,7 +16,6 @@ namespace TownOfHost
         private static ClientActionItem ForceEnd;
         private static ClientActionItem UseWebHook;
         private static ClientActionItem Yomiage;
-        private static ClientActionItem CustomName;
         private static ClientActionItem CustomSprite;
         private static ClientActionItem HideSomeFriendCodes;
         private static ToggleButtonBehaviour soundSettingsButton;
@@ -127,10 +126,6 @@ namespace TownOfHost
                 });
             }
 #endif
-            if ((CustomName == null || CustomName.ToggleButton == null) && Event.IsEventDay)
-            {
-                CustomName = ClientOptionItem.Create("CustomName", Main.CustomName, __instance);
-            }
             if (ModUnloaderScreen.Popup == null)
             {
                 ModUnloaderScreen.Init(__instance);

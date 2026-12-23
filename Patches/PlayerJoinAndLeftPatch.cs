@@ -78,10 +78,6 @@ namespace TownOfHost
                     Main.NormalOptions.SetInt(Int32OptionNames.MaxPlayers, 15);
                 }
                 roleData.ProtectionDurationSeconds = 9999999999;
-                foreach (var option in OptionItem.AllOptions)
-                {
-                    if (Event.OptionLoad.Contains(option.Name) && !Event.Special) option.SetValue(0);
-                }
                 VanillaOptionHolder.SetVanillaValue();
 
                 if (TaskBattle.IsAllMapMode)

@@ -115,7 +115,6 @@ namespace TownOfHost
         [HarmonyPatch(typeof(VersionShower), nameof(VersionShower.Start))]
         class VersionShowerStartPatch
         {
-            static TextMeshPro SpecialEventText;
             static void Postfix(VersionShower __instance)
             {
                 if (!__instance) return;
@@ -137,37 +136,6 @@ namespace TownOfHost
                     ErrorText.Instance.AddError(ErrorCode.OptionIDDuplicate);
                 }
 #endif
-
-                if (SpecialEventText == null && TohkLogo != null)
-                {
-                    SpecialEventText = TMPTemplate.Create(
-                        "SpecialEventText",
-                        "",
-                        Color.white,
-                        alignment: TextAlignmentOptions.Center,
-                        parent: TohkLogo.transform);
-                    SpecialEventText.name = "SpecialEventText";
-                    SpecialEventText.fontSizeMin = 3f;
-                    SpecialEventText.transform.localPosition = new Vector3(0f, 0.8f, 0f);
-                    SpecialEventText?.gameObject?.SetActive(true);
-                }
-                if (!SpecialEventText) return;
-                SpecialEventText.enabled = TitleLogoPatch.amongUsLogo != null;
-                if (Event.IsInitialRelease)
-                {
-                    SpecialEventText.text = $"Happy Birthday to {Main.ModName}!";
-                    if (ColorUtility.TryParseHtmlString(Main.ModColor, out var col))
-                    {
-                        SpecialEventText.color = col;
-                    }
-                }
-                if (Event.IsChristmas && CultureInfo.CurrentCulture.Name == "ja-JP")
-                {
-                    //このソースコ―ドを見た人へ。口外しないでもらえると嬉しいです...
-                    //To anyone who has seen this source code. I would appreciate it if you would keep your mouth shut...
-                    SpecialEventText.text = $"何とは言いませんが、特別な日ですね。\n<size=15%>\n\n末永く爆発しろ</size>";
-                    SpecialEventText.color = UtilsRoleText.GetRoleColor(CustomRoles.Lovers);
-                }
             }
         }
 

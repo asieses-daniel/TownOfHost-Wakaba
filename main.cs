@@ -64,8 +64,8 @@ namespace TownOfHost
         //Sorry for many Japanese comments.
         public const string PluginGuid = "com.asieses-daniel.townofhost-wakaba";
         // Town Of Host-Wakaba 独自のバージョン(TOH-Kの番号とは無関係) / Wakaba's own version (unrelated to TOH-K's numbering)
-        public const string PluginVersion = "1.0.0";
-        public const string PluginShowVersion = "1.0.0";
+        public const string PluginVersion = "1.0.1";
+        public const string PluginShowVersion = "1.0.1";
         public const string ModVersion = PluginVersion;//リリースver用バージョン変更
         // 統計・実績・ログを保存するフォルダ名(TOH-Kとは別にする) / Folder for statistics, achievements and logs (kept apart from TOH-K)
         public const string DataFolderName = "TownOfHost_Wakaba";
@@ -95,7 +95,6 @@ namespace TownOfHost
         public static ConfigEntry<bool> Hiderecommendedsettings { get; private set; }
         public static ConfigEntry<bool> UseWebHook { get; private set; }
         public static ConfigEntry<bool> UseYomiage { get; private set; }
-        public static ConfigEntry<bool> CustomName { get; private set; }
         public static ConfigEntry<bool> ShowGameSettingsTMP { get; private set; }
         public static ConfigEntry<bool> CustomSprite { get; private set; }
         public static ConfigEntry<bool> HideSomeFriendCodes { get; private set; }
@@ -222,7 +221,6 @@ namespace TownOfHost
             Hiderecommendedsettings = Config.Bind("Client Options", "Hide recommended settings", false);
             UseWebHook = Config.Bind("Client Options", "UseWebHook", false);
             UseYomiage = Config.Bind("Client Options", "UseYomiage", false);
-            CustomName = Config.Bind("Client Options", "CustomName", true);
             ShowGameSettingsTMP = Config.Bind("Client Options", "Show GameSettings", true);
             CustomSprite = Config.Bind("Client Options", "CustomSprite", true);
             HideSomeFriendCodes = Config.Bind("Client Options", "Hide Some Friend Codes", false);

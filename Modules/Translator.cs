@@ -98,95 +98,9 @@ namespace TownOfHost
             ApplyWakabaRoleName(ref str, ref useWakabaText);
             var res = $"<INVALID:{str}>";
             var ch = res;
-            if (Event.OptionLoad.Contains(str) && !Event.Special) return res;
             if (translateMaps.TryGetValue(str, out var dic) && (!dic.TryGetValue((int)langId, out res) || res == "")) //strに該当する&無効なlangIdかresが空
             {
                 res = $"*{dic[0]}";
-            }
-            if (langId == SupportedLangs.Japanese && Main.CustomName.Value)
-            {
-                //このソースコ―ドを見た人へ。口外しないでもらえると嬉しいです...
-                //To anyone who has seen this source code. I would appreciate it if you would keep your mouth shut...
-                if (Event.IsChristmas)
-                {
-                    res = str switch
-                    {
-                        "Bakery" => "ケーキ作りのパン屋",
-                        "BakeryInfo" => "今日はパンじゃなくてケーキだよ！",
-                        "ChefInfo" => "全員にチキンを渡そう",
-                        "Arsonist" => "ライティングタクロース",
-                        "ArsonistInfo" => "全員にプレゼントを渡して逃げろ！",
-                        "ArsonistDouseButtonText" => "渡す",
-                        "EnterVentToWin" => "ベントに入って逃げろ！",
-                        "Message.Bakery1" => "パン屋がケーキを作ったよ！",
-                        "SuddenDeathIntro" => "他を落としていい子になれ",
-                        "ShyboyInfo" => "雪に埋まりたい",
-                        "UltraStarInfo" => "ｼｬｰﾝｼｬｰﾝｼｬｰﾝ",
-                        "PonkotuTellerInfo" => "あの子がサンタさん!?",
-                        "JesterInfo" => "あ～した雪ふ～れ",
-                        "BomberInfo" => "僕からもプレゼントがあるよ",
-                        "WorkaholicInfo" => "今日も仕事だよっ!!!",
-                        "MonochromerInfo" => "綺麗だね...うん...",
-                        _ => res
-                    };
-                }
-                if (Event.IsHalloween)
-                {
-                    res = str switch
-                    {
-                        "MadmateInfo" => "インポスターが有利になるようイタズラしろ",
-                        "Bakery" => "お菓子作りのパン屋",
-                        "BakeryInfo" => "今日はパンじゃなくてお菓子だよ！",
-                        "ChefInfo" => "パン屋とお菓子作りに苦戦中..",
-                        "TaskPlayerBInfo" => "タスクを誰よりも早く済ませた人にはお菓子が！？",
-                        "Message.Bakery1" => "ハッピーハロウィン！ パン屋がお菓子を作ったよ！",
-                        "SuddenDeathIntro" => "お菓子は全て我が頂くのだ",
-                        "ShrineMaidenInfo" => "オバケの声が聞こえる...",
-                        "ShyboyInfo" => "ﾓｸﾞﾓｸﾞﾓｸﾞﾓｸﾞﾓｸﾞ...",
-                        "PonkotuTellerInfo" => "えっそれ仮装なの!?",
-                        "CamouflagerInfo" => "同じ仮装にしちゃうぞ!",
-                        "MoleInfo" => "今...君の下にいるよ?",
-                        "VampireInfo" => "噛んじゃうぞぉ～",
-                        _ => res
-                    };
-                }
-                if (Event.White)
-                {
-                    res = str switch
-                    {
-                        "Bakery" => "ホワイトチョコ作りのパン屋",
-                        "BakeryInfo" => "今日はパンじゃなくてホワイトチョコだよ！",
-                        "ChefInfo" => "ホワイトチョコを配ろう！",
-                        "Message.Bakery1" => "パン屋がホワイトチョコを作ったよ！",
-                        "ShyboyInfo" => "ﾁｮ...ﾁｮｺ...!?",
-                        "BomberInfo" => "僕からもプレゼントだヨ...",
-                        "ArsonistInfo" => "今日は良く燃えそうだ...",
-                        "FoxAliveMeg3" => "テーブルにあるチョコに油揚げが入っていた。妖狐がいるに違いない",
-                        "Message.Bakery" => "パン屋によってチョコクロワッサンが配られました",
-                        "LoversInfo" => "あま～いひと時",
-                        "ManagementInfo" => "みんなチョコ貰いすぎ!!",
-                        "StackInfo" => "チョコの大袋",
-                        "VultureInfo" => "チョコだけじゃ物足りない",
-                        _ => res
-                    };
-                }
-                if (Event.GoldenWeek)
-                {
-                    res = str switch
-                    {
-                        "Bakery" => "鯉のぼり作りのパン屋",
-                        "BakeryInfo" => "今回はパンではなくこいのぼり制作！",
-                        "Message.Bakery1" => "パン屋がこいのぼりを大量に制作したよ...?",
-                        "ShyboyInfo" => "人だかりが多いよぉ...",
-                        "JesterInfo" => "あ～した天気になぁれ",
-                        "FoxAliveMeg3" => "桜餅の中に油揚げが入っていた。妖狐がいるに違いない",
-                        "WorkaholicInfo" => "ゴールデンウイーク?仕事。",
-                        "Fortune_Meg" => "クローバーでつつまれた桜餅の中に{0}が!!",
-                        "News_MeetingNews2" => "<size=90%>【船報】</size>\n<size=70%>{0}はゴールデンウイークはどう過ごすのか?調査してみました!",
-                        "spring.Ba" => "桜餅",
-                        _ => res
-                    };
-                }
             }
             if (!translateMaps.ContainsKey(str)) //translateMapsにない場合、StringNamesにあれば取得する
             {

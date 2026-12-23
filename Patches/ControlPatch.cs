@@ -62,12 +62,6 @@ namespace TownOfHost
                 Translator.ExportCustomTranslation();
                 Logger.seeingame("Exported Custom Translation File");
             }
-            if (GetKeysDown(KeyCode.Y, KeyCode.R) && !Event.Special)
-            {
-                Logger.Info($"YRWoKentisitaze", "KeyCommand");
-                Event.Special = GameStates.IsNotJoined;
-                // TOH-Kのロゴ画像に差し替える処理は、文字ロゴにしたため行わない
-            }
             //ログファイルのダンプ
             if (GetKeysDown(KeyCode.F1, KeyCode.LeftControl))
             {
